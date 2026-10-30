@@ -2,7 +2,7 @@
 export interface CasterProfile {
     type: 'arcane' | 'divine' | null;
     effectiveLevel: number;
-    slots: number[]; // Например, [2, 1] значит 2 спелла 1-го круга и 1 спелл 2-го круга
+    slots: number[]; // e.g. [2, 1]: two 1st-level spells and one 2nd-level spell
 }
 
 export interface SpellDefinition {
@@ -21,7 +21,7 @@ export interface SpellDefinition {
 export interface SpellbookData {
     knownSpellIds: string[]; 
     customSpells: SpellDefinition[];
-    preparedSpells?: { [spellId: string]: number }; // Ключ: spellId, Значение: количество подготовок
+    preparedSpells?: { [spellId: string]: number }; // spell id -> how many times it is prepared
 }
 
 export interface AbilityScore {

@@ -1,0 +1,242 @@
+{
+ "id": "minrothad",
+ "title": "The Minrothad Guilds",
+ "source": "GAZ9 The Minrothad Guilds (TSR 9236)",
+ "note": "Short summaries in our own words; page numbers are the book’s own (PB = Player’s Booklet, otherwise the DM’s Booklet).",
+ "places": [
+  {
+   "id": "minrothad-guilds",
+   "name": "The Minrothad Guilds",
+   "kind": "kingdom",
+   "x": 0.64922,
+   "y": 0.77735,
+   "summary": "A fog-wrapped island nation in the Sea of Dread run as a combine of guilds, controlling most of the world’s sea trade through strict neutrality, agents in every major port and the merchant-princes — captains who are also masters of sea magic. Once fiercely isolationist, it has opened its doors in the last decade. Water elves, wood elves, humans, halflings and dwarves each hold a family guild.",
+   "facts": [
+    [
+     "Government",
+     "The Council of Guild Leaders under the hereditary ruling guild master, always of the Meditor water elf clan"
+    ],
+    [
+     "Ruler",
+     "Oran Meditor, ruling guild master"
+    ],
+    [
+     "Founded",
+     "691 AC by the wood elf Gregus Verdier, who turned a loose trading confederation into family and political guilds"
+    ],
+    [
+     "Family guilds",
+     "Elsan (water elves), Verdier (wood elves), Corser (humans), Quickhand (halflings), Hammer (dwarves)"
+    ],
+    [
+     "Hazards",
+     "Constant fogs, waterspouts and whirlpools — many raised by merchant-prince weather magic — and pirates"
+    ],
+    [
+     "Faith",
+     "Calitha Starbrow, maker of the water elves, among others"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Oran Meditor",
+     "role": "Ruling guild master",
+     "text": "Once a figurehead, he has made the office real: he forced the family guilds to buy honest materials, cut taxes, replaced their puppets at the head of the political guilds and won over the Thieves Guild. He survived the last assassination attempt only just."
+    },
+    {
+     "name": "Ginol Meditor",
+     "role": "First advisor",
+     "text": "Oran’s uncle and deputy, who ruled while Oran recovered from the last attempt on his life."
+    },
+    {
+     "name": "Astra Meditor",
+     "role": "First consort",
+     "text": "Oran’s wife, who runs Meditor Hall and the state’s social and diplomatic life."
+    },
+    {
+     "name": "Truth Greenton",
+     "role": "Master of the Ruling Guild Master’s Agents",
+     "text": "Head of an elite intelligence force that answers only to Oran — and hires mainland adventurers."
+    },
+    {
+     "name": "Alf Shadower",
+     "role": "Guild master of the Thieves Guild",
+     "text": "A halfling who has thrown in with Oran against the family guilds."
+    },
+    {
+     "name": "Marden Bailey",
+     "role": "Former master of the Mercenary Guild",
+     "text": "A shaven-headed, frowning veteran living by the inner city gates.",
+     "secret": "A devil swine blackmailed by Verdier elves into leading a band of were-creature assassins against their political enemies."
+    },
+    {
+     "name": "Nosmo Beldan",
+     "role": "Merchant-prince, captain of the Agate",
+     "text": "One of the richest and least scrupulous merchant-princes, whom other captains avoid."
+    }
+   ],
+   "pages": "p. 2–3, 7, 55–58; PB p. 2–5, 20"
+  },
+  {
+   "id": "trader-island",
+   "name": "Trader’s Isle",
+   "kind": "island",
+   "x": 0.59603,
+   "y": 0.84525,
+   "summary": "The first-settled and largest island: two dead volcanoes, forested ridges (the Diamond Spurs) and palm-lined black sand beaches; home of the capital and of Harbortown.",
+   "pages": "PB p. 4"
+  },
+  {
+   "id": "city-of-minrothad",
+   "name": "City of Minrothad",
+   "kind": "capital",
+   "x": 0.62513,
+   "y": 0.80269,
+   "summary": "The capital and greatest port (25,000), a fairy-like city of white towers on a fortified island in the Alphatian Caldera — the flooded ruin of a volcano where Alphatian colonists founded New Alphatia — reached up the dredged Lithwillow River. Walls rise 400 feet from the water; goods are lifted from the inner harbour by water-powered elevators.",
+   "sites": [
+    [
+     "Meditor Hall",
+     "Palace and stronghold of the ruling guild master, eclectically furnished from across the world, with two Home Guard regiments."
+    ],
+    [
+     "The Hammerspan",
+     "The single great bridge to Market Town on the shore."
+    ],
+    [
+     "Upper Market",
+     "The best imports and crafts, among the townhouses of merchant-princes and guild leaders."
+    ],
+    [
+     "The hidden stair",
+     "A secret staircase behind the galley sheds, guarded by a bound earth elemental and rigged to collapse."
+    ]
+   ],
+   "pages": "p. 45–47"
+  },
+  {
+   "id": "harbortown",
+   "name": "Harbortown",
+   "kind": "town",
+   "x": 0.59918,
+   "y": 0.80613,
+   "summary": "The old human town (12,000) on Minroth Harbor, doubling in size behind new walls; Old Town of aristocratic brick houses and a tough waterfront. Guild Corser runs it and supporters of Oran or Guild Elsan are unwelcome.",
+   "secret": "Guild Corser is quietly bringing in disguised Glantrian wizards, Thyatian assassins and other hired experts to undermine Oran Meditor.",
+   "pages": "p. 47–48"
+  },
+  {
+   "id": "alfeisle",
+   "name": "Alfeisle",
+   "kind": "island",
+   "x": 0.76376,
+   "y": 0.84485,
+   "summary": "The long, forested island of the elves, its spine Gregus Ridge rising to the dead volcano Mount Olwin; dense highland valleys even the elves have not fully explored, and hidden reefs off the south and west.",
+   "pages": "p. 49"
+  },
+  {
+   "id": "seahome",
+   "name": "Seahome",
+   "kind": "city",
+   "x": 0.7506,
+   "y": 0.82154,
+   "summary": "The water elf city (almost 20,000), richest and most graceful in the Guilds: mansions on basalt column islands, and the city proper hidden in two great sea grottos whose pillars are carved like giant trees, ringed by pueblo-like buildings. Shipyards line the coast to the south.",
+   "sites": [
+    [
+     "Palace of Pearl and Ivory",
+     "At the back of Seahome Grotto, now the seat of the Elsan clan."
+    ]
+   ],
+   "secret": "Beneath the palace is the Grotto of the Pearl, where the water elves keep their clan relic, the Pearl of Power, reached also by a hidden sea passage north of the city.",
+   "pages": "p. 49–50"
+  },
+  {
+   "id": "verdon",
+   "name": "Verdon",
+   "kind": "town",
+   "x": 0.76098,
+   "y": 0.88174,
+   "summary": "The wood elf town (13,000) in the trees of southern Alfeisle, unwalled but defended by nets and surprise; lumberyards lie between it and its port. The Verdier guild master lives in a palatial house among teak trees.",
+   "secret": "Five miles away in the Vale of the Oak, keeper Rewen Verdier guards the Carven Oak, the wood elves’ pseudo-relic.",
+   "pages": "p. 51"
+  },
+  {
+   "id": "open-isle",
+   "name": "Open Isle",
+   "kind": "island",
+   "x": 0.73133,
+   "y": 0.76579,
+   "summary": "A flat, treeless, storm-swept island where halflings (and humans who copy their burrows) grow most of the Guilds’ spices, sugar and cork-oak.",
+   "pages": "p. 48"
+  },
+  {
+   "id": "malfton",
+   "name": "Malfton",
+   "kind": "town",
+   "x": 0.71409,
+   "y": 0.77998,
+   "summary": "The pride of the halflings, the only halfling-run port outside the Five Shires, with the best restaurants in the Guilds; young halflings are building a new town on Prospect Hill. Named for Malf Quickhand, who freed the halfling slaves.",
+   "pages": "p. 48–49; PB p. 2"
+  },
+  {
+   "id": "north-island",
+   "name": "North Island",
+   "kind": "island",
+   "x": 0.66831,
+   "y": 0.71512,
+   "summary": "A green, forested island close to the mainland with a reliable water supply, popular for resupply and refits since Gapton’s harbour was dredged.",
+   "pages": "p. 51"
+  },
+  {
+   "id": "gapton",
+   "name": "Gapton",
+   "kind": "town",
+   "x": 0.66183,
+   "y": 0.73377,
+   "summary": "The Guilds’ town of refuge (5,000) in case catastrophe strikes the islands: a deep-cellared keep stocked with grain and copies of irreplaceable records, home to many clerics and scholars and 1,000 Mercenary Guild marines; exports tea and goat-hair yarn.",
+   "facts": [
+    [
+     "Governor",
+     "Jerick Wessig, Mercenary Guild commander"
+    ]
+   ],
+   "pages": "p. 51–52"
+  },
+  {
+   "id": "fortress-island",
+   "name": "Fortress Island",
+   "kind": "island",
+   "x": 0.56582,
+   "y": 0.77066,
+   "summary": "A barren, sulphurous island where Mount Redtongue pours lava into the sea; the dwarves live in the cliffs of Stronghold, safe across the water from the volcano.",
+   "pages": "p. 52"
+  },
+  {
+   "id": "stronghold",
+   "name": "Stronghold",
+   "kind": "town",
+   "x": 0.56304,
+   "y": 0.78242,
+   "summary": "The dwarven town of Guild Hammer, piled into a cliff at the end of a narrow fjord behind layered sea defences; famous for tufa bricks, siege engines, fortifications and keen weapons.",
+   "secret": "Guild master Thor Stronghold is secretly experimenting with a deep lava vent for smelting and lava bricks.",
+   "pages": "p. 52–53"
+  },
+  {
+   "id": "fire-island",
+   "name": "Fire Island",
+   "kind": "island",
+   "x": 0.69315,
+   "y": 0.73235,
+   "summary": "Off-limits to shipping because of the volcano Mount Thymas (Redtop), which hurls burning debris miles out to sea; mist-cloaked and treacherous.",
+   "pages": "p. 53; PB p. 5"
+  },
+  {
+   "id": "cove-harbor",
+   "name": "Cove Harbor",
+   "kind": "town",
+   "x": 0.68258,
+   "y": 0.74025,
+   "summary": "A prosperous town (7,000) up the Reedy River.",
+   "secret": "The secret base of the Privateers Guild, whose pirates are semi-legal in Minrothad: shipyards turning out armed schooners, weekly auctions of stolen cargo on Auction Field, and Shantytown’s dives. Guild master Harnilvar Kasan rules from the fortified guild hall.",
+   "pages": "p. 53–54"
+  }
+ ]
+}

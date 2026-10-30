@@ -1,0 +1,293 @@
+{
+ "id": "ierendi",
+ "title": "Kingdom of Ierendi",
+ "source": "GAZ4 The Kingdom of Ierendi",
+ "note": "Short summaries in our own words; page numbers are the book’s own.",
+ "places": [
+  {
+   "id": "kingdom-of-ierendi",
+   "name": "Kingdom of Ierendi",
+   "kind": "kingdom",
+   "x": 0.41904,
+   "y": 0.80735,
+   "summary": "A tropical island kingdom about fifty miles south of the Five Shires, living on tourism, trade and a fine navy. Its king and queen are adventurers chosen each year by the Tournament of Adventurers, but real power lies with the Tribunal of noble families, whose consent every ministry needs. Native Makai, mainland settlers and swarms of visitors share islands of beaches, volcanoes, adventure parks and pirates.",
+   "facts": [
+    [
+     "Rulers",
+     "King Palfrit and Queen Marianne (this year), with the Tribunal"
+    ],
+    [
+     "Choosing the crown",
+     "The man and woman with the highest (secret) scores in the annual Tournament of Adventurers; the Tribunal does the scoring"
+    ],
+    [
+     "Navy",
+     "The Royal Navy and its Naval School; merman tribes act as scouts and allies"
+    ],
+    [
+     "Faiths",
+     "The People’s Temple; a small, fierce Sanctuary of Al-Kalim in Ierendi City"
+    ],
+    [
+     "Law",
+     "Mostly fines and forced labour; the Tribunal hears appeals and always toughens the sentence"
+    ]
+   ],
+   "people": [
+    {
+     "name": "King Palfrit",
+     "role": "King of Ierendi",
+     "text": "A greying adventurer from northern Darokin, gruff but well-meaning, who favours the Royal Brigade over the navy and has gone soft after a year on the throne."
+    },
+    {
+     "name": "Queen Marianne",
+     "role": "Queen of Ierendi",
+     "text": "Last of a dynasty of naval officers, snobbish and opinionated on strategy, a champion of the navy against the King."
+    },
+    {
+     "name": "Jarren Kindle",
+     "role": "High Admiral",
+     "text": "A hero of battles against pirate flotillas, expert in dealing with the Honor Island wizards."
+    },
+    {
+     "name": "Gherynid",
+     "role": "Plenipotentiary of Honor Island",
+     "text": "Honor Island’s envoy at court, who despises Ierendi’s tourist trade.",
+     "secret": "A Glantrian-trained fire elementalist who plans to ally with fire elementals and take over the region once she silences the conservatives at home."
+    },
+    {
+     "name": "Bartolomeo Fioti",
+     "role": "Ambassador of the Minrothad Guilds",
+     "text": "Easy-going “Bart”, who keeps Ierendi Minrothad’s chief partner and has turned his embassy into a showcase of bad taste."
+    }
+   ],
+   "pages": "p. 2, 9–10"
+  },
+  {
+   "id": "ierendi-island",
+   "name": "Ierendi Island",
+   "kind": "island",
+   "x": 0.3323,
+   "y": 0.74715,
+   "summary": "The main island: mountains along the west coast (Mt. Kikapua reaches 12,100 ft), the capital on the east, plantations and resorts along the south and east coasts.",
+   "facts": [
+    [
+     "Population",
+     "39,220, over 55,000 in tourist season"
+    ],
+    [
+     "Area",
+     "7,438 sq. mi."
+    ]
+   ],
+   "pages": "p. 19"
+  },
+  {
+   "id": "ierendi-city",
+   "name": "Ierendi City",
+   "kind": "capital",
+   "x": 0.36474,
+   "y": 0.80998,
+   "summary": "The capital (12,000), behind newly finished sea ramparts with twin lighthouse towers and a harbour mouth guarded by hidden spiked poles; the Naval School covers the north. A haggling marketplace, the Adventurers’ Club headquarters and the royal castle with its tunnels and vaults.",
+   "sites": [
+    [
+     "The royal castle",
+     "Apartments for the reigning king and queen; tunnels dug two centuries ago by a bored dwarf guest hold forgotten vaults."
+    ],
+    [
+     "The marketplace",
+     "West of the Adventurers’ Club: fruit, fish, seaweed bread — and smugglers and cursed trinkets among the stalls."
+    ],
+    [
+     "The Sanctuary",
+     "A small, fanatical congregation of Al-Kalim."
+    ]
+   ],
+   "secret": "Yavi, prayer leader of the Sanctuary, is an agent of the Emir of Abbashan, forging false tablets to discredit the People’s Temple.",
+   "pages": "p. 9, 18–29"
+  },
+  {
+   "id": "safari-island",
+   "name": "Safari Island",
+   "kind": "island",
+   "x": 0.5093,
+   "y": 0.71674,
+   "summary": "The northeastern island of resorts and the finest wilderness and adventure parks of the Known World: nine-tenths of it is a government monster preserve where licensed tours hunt, sight-see or harvest beasts for the spell-component trade.",
+   "facts": [
+    [
+     "Population",
+     "5,375"
+    ],
+    [
+     "Capital",
+     "Kobos (800)"
+    ],
+    [
+     "Villages",
+     "Calatupos, Pupami"
+    ]
+   ],
+   "sites": [
+    [
+     "Cliffs of Para",
+     "Lava cliffs and caves with stirge nurseries, for beginners."
+    ]
+   ],
+   "pages": "p. 37–44"
+  },
+  {
+   "id": "kobos",
+   "name": "Kobos",
+   "kind": "village",
+   "x": 0.50003,
+   "y": 0.75728,
+   "summary": "Capital of Safari Island on an inlet of the Wautili River: rustic inns, entertainment and transport to the parks and preserves.",
+   "pages": "p. 37"
+  },
+  {
+   "id": "alcove-island",
+   "name": "Alcove Island",
+   "kind": "island",
+   "x": 0.43757,
+   "y": 0.75971,
+   "summary": "An old pirate haven whose long sand bars trapped ships lured by false lanterns; now settlers hold the bay and run treasure-diving games for tourists, while pirates keep hidden lagoons and a secret cavern port in the east.",
+   "facts": [
+    [
+     "Population",
+     "1,200"
+    ],
+    [
+     "Capital",
+     "Kurutiba (600)"
+    ]
+   ],
+   "secret": "The wanted pirate Redfoot hides here.",
+   "pages": "p. 21, 45–47"
+  },
+  {
+   "id": "utter-island",
+   "name": "Utter Island",
+   "kind": "island",
+   "x": 0.48298,
+   "y": 0.82417,
+   "summary": "Home of a close-knit albino people who build endless sand palaces, pyramids and statues — hardened by a secret substance — as homes for their departed Immortal patron, and fear to damage any of them.",
+   "facts": [
+    [
+     "Population",
+     "3,000"
+    ],
+    [
+     "Capital",
+     "Gaamo (1,100)"
+    ]
+   ],
+   "pages": "p. 48–49"
+  },
+  {
+   "id": "white-island",
+   "name": "White Island",
+   "kind": "island",
+   "x": 0.38605,
+   "y": 0.84951,
+   "summary": "A gleaming white islet of birch forest and unnaturally deep pools, cut off by reefs, with only Whitenight Abbey: 108 male druids who speak a tongue akin to ancient Nithian and are, by any standard, insane. Visitors suffer terrifying dreams.",
+   "secret": "Their number never changes — a child simply appears when one dies — and the Immortals refuse to speak of them.",
+   "pages": "p. 50–51"
+  },
+  {
+   "id": "roister-island",
+   "name": "Roister Island",
+   "kind": "island",
+   "x": 0.36696,
+   "y": 0.91032,
+   "summary": "A hot, swampy southern island whose Makai harpoon leaping giant fish from catamarans — a favourite tourist sport — and harvest strange swamp plants despite the mau-mau mosquitoes.",
+   "facts": [
+    [
+     "Population",
+     "850 Makai"
+    ],
+    [
+     "Capital",
+     "Ronowac (700)"
+    ]
+   ],
+   "pages": "p. 52–53"
+  },
+  {
+   "id": "aloysius-island",
+   "name": "Aloysius Island",
+   "kind": "island",
+   "x": 0.43757,
+   "y": 0.90687,
+   "summary": "A beautiful sandy island run by the Tribunal as a penal colony, now opened to settlers after gold and gems were found; convicts in yellow-and-black stripes clear the forest, and the mau-mau mosquito turns its victims into starving zombies.",
+   "facts": [
+    [
+     "Population",
+     "2,100"
+    ],
+    [
+     "Capital",
+     "Jortan (800)"
+    ]
+   ],
+   "pages": "p. 54–55"
+  },
+  {
+   "id": "elegy-island",
+   "name": "Elegy Island",
+   "kind": "island",
+   "x": 0.28041,
+   "y": 0.77046,
+   "summary": "A quiet Makai island of fishing, farming and sheep, once the sacred burial ground of the Ierendi tribes in the sea caves of Nyx’s Post Pile — until a curse in the sixth century AC ended the burials. Now burials have begun again, and so have ghost stories.",
+   "facts": [
+    [
+     "Population",
+     "2,800"
+    ],
+    [
+     "Capital",
+     "Nula (600)"
+    ]
+   ],
+   "pages": "p. 56–57"
+  },
+  {
+   "id": "fletcher-island",
+   "name": "Fletcher Island",
+   "kind": "island",
+   "x": 0.40736,
+   "y": 0.74715,
+   "summary": "Named for Sama the Fletcher, an escaped convict who made arrows and feather art; now known for the finest Ierendi wines, cave-dwelling Fletcherites, bird feasts and “fire starter” lava crystals.",
+   "facts": [
+    [
+     "Population",
+     "1,800"
+    ],
+    [
+     "Capital",
+     "Vlaad (1,100)"
+    ]
+   ],
+   "pages": "p. 58–59"
+  },
+  {
+   "id": "honor-island",
+   "name": "Honor Island",
+   "kind": "island",
+   "x": 0.45092,
+   "y": 0.83532,
+   "summary": "A black volcanic island around Mt. Kala, settled in the seventh century AC by a closed colony of mages and goblin slaves who bar all visitors; their armoured fireships serve Ierendi as mercenaries, but the island is in fact sovereign.",
+   "facts": [
+    [
+     "Capital",
+     "Filtot (740)"
+    ],
+    [
+     "Area",
+     "10 sq. mi."
+    ]
+   ],
+   "secret": "About 2,000 spellcasters, 4,000 goblin slaves and over fifty elementals; they are refugees from an Alphatian subject nation southeast of the Isle of Dawn.",
+   "pages": "p. 60–64"
+  }
+ ]
+}

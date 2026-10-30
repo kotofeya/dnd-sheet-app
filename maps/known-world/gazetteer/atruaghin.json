@@ -1,0 +1,241 @@
+{
+ "id": "atruaghin",
+ "title": "The Atruaghin Clans",
+ "source": "GAZ14 The Atruaghin Clans (TSR 9306)",
+ "note": "Short summaries in our own words; page numbers are the book’s own.",
+ "places": [
+  {
+   "id": "atruaghin-clans",
+   "name": "The Atruaghin Clans",
+   "kind": "kingdom",
+   "x": 0.18059,
+   "y": 0.60323,
+   "summary": "The peoples of Atruaghin in the west, on and around a vast plateau raised half a mile into the sky by magic. Each clan keeps its own way of life under Atruaghin’s strict code; there is no king, no coin and little contact with outsiders, who mostly meet the Bear Clan and come away with misinformation.",
+   "facts": [
+    [
+     "Clans",
+     "Horse, Bear and Elk on the plateau; Turtle and Tiger on the lowland coast"
+    ],
+    [
+     "Religion",
+     "Atruaghin, the hero who became an Immortal, and the clans’ totem spirits; served by the shamani (clerics with something of magic and druidry)"
+    ],
+    [
+     "The legend",
+     "Atruaghin, a wanderer who united the warring tribes, left to see the world; humanoids enslaved his people; he returned, drove them out, and with the Immortals’ help raised the plateau as a refuge before becoming one with them"
+    ],
+    [
+     "Code",
+     "No Child of Atruaghin may kill another (the Tiger Clan excepted)"
+    ],
+    [
+     "Neighbours",
+     "Darokin (which built the World Elevator), the Five Shires, the Sind desert"
+    ]
+   ],
+   "pages": "p. 3–5",
+   "fan": [
+    {
+     "title": "Atruaghin Clans (Territories of) 1018",
+     "author": "Ryuk-uk Tshaa",
+     "url": "https://pandius.com/mystara.fr/gazetteers/brun/kw/atruaghin_clans/atruaghin_clan1018.htm",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "The clans in AC 1018: the Tiger Clan broken the year before by goblinoids of the Great Migration, Atruaghin warriors, Darokin mercenaries and Tenobar’s border troops, followed by religious unrest and treaties; Sindhi and Darokinian goods appearing among the Bear Clan. Leaders: Eleya Moonstalker (Horse), Powakuan Sleeps-With-Open-Eyes (Bear), Tulabal Shadowfall (Elk), Talinguk Rolls-His-Canoe (Turtle), King Naravipa Dagger Tooth (Tiger)."
+    }
+   ]
+  },
+  {
+   "id": "atruaghin-plateau",
+   "name": "Atruaghin Plateau",
+   "kind": "region",
+   "x": 0.15568,
+   "y": 0.5035,
+   "summary": "The great sheer-sided plateau Atruaghin raised from the earth, said to have grown its grass and forests in a single night of storm. Its edges are almost vertical cliffs thousands of feet high; the only easy way up is Darokin’s World Elevator.",
+   "pages": "p. 4–5, 34"
+  },
+  {
+   "id": "children-of-the-horse",
+   "name": "Children of the Horse",
+   "kind": "clan",
+   "x": 0.11342,
+   "y": 0.54412,
+   "summary": "Buffalo-hunting horse warriors of the northwestern plateau, who have no spoken language at all and talk only in hand signs — visitors who stay must learn them. They live in half-buried pit houses in the river valleys behind earth mounds and stockades, ride out to the plains in tipis three times a year for the great hunts, and waste nothing of a buffalo.",
+   "facts": [
+    [
+     "Leader",
+     "The war chief: the warrior with the most feathers in his warbonnet (one per foe killed face to face)"
+    ],
+    [
+     "Warfare",
+     "Ritual “counting coup” raids between tribes — horse theft and blunted weapons; killing with a bow brings no glory"
+    ],
+    [
+     "Medicine bundles",
+     "Makaki, pouches made from a totem animal’s heart and blessed by the shamani, give a small edge in danger"
+    ],
+    [
+     "Funerals",
+     "The dead are set adrift in bullboats over the cascades into Roaring Lake"
+    ]
+   ],
+   "pages": "p. 26–33"
+  },
+  {
+   "id": "thundering-plains",
+   "name": "Thundering Plains",
+   "kind": "plain",
+   "x": 0.11342,
+   "y": 0.55458,
+   "summary": "The buffalo lands of the Horse Clan, tall grass fed by rains and springs, where the herds raise dust miles into the sky; the hunting camps move across them with the seasons.",
+   "pages": "p. 26–28"
+  },
+  {
+   "id": "thunder-lake",
+   "name": "Thunder Lake",
+   "kind": "lake",
+   "x": 0.08963,
+   "y": 0.51445,
+   "summary": "One of the great lakes of the Horse Clan’s plateau, source of rivers that cut deep, forested valleys before plunging off the edge.",
+   "pages": "p. 26"
+  },
+  {
+   "id": "horn-lake",
+   "name": "Horn Lake",
+   "kind": "lake",
+   "x": 0.11676,
+   "y": 0.51202,
+   "summary": "The second great lake of the Horse Clan, feeding the Baldika River.",
+   "pages": "p. 26"
+  },
+  {
+   "id": "roaring-lake",
+   "name": "Roaring Lake",
+   "kind": "lake",
+   "x": 0.10075,
+   "y": 0.47796,
+   "summary": "The lake at the foot of the plateau where the Matai and Baldika rivers fall in great cascades — and where the Horse Clan’s dead come to rest in their bullboats.",
+   "pages": "p. 26, 30–31"
+  },
+  {
+   "id": "children-of-the-bear",
+   "name": "Children of the Bear",
+   "kind": "clan",
+   "x": 0.23196,
+   "y": 0.49377,
+   "summary": "The clan outsiders know best: farmers and builders on the dry northeastern plateau who live in walled adobe and stone towns of up to five storeys clinging to ledges on the cliff face, reached by ladders and pulleys, with miles of tunnels, wells and storerooms dug into the rock behind. They grow many-coloured corn, beans, wheat and cotton with simple stone tools, refusing metal ones, and make pottery and cloth that sell for far more than others’.",
+   "facts": [
+    [
+     "Government",
+     "A chief elected yearly; anyone may call a vote of confidence, and the loser becomes an ahtkasti, an exile wanderer"
+    ],
+    [
+     "Sacred house",
+     "Each town’s House of Atruaghin, where only shamani may enter; trespassers are put to death"
+    ],
+    [
+     "Hospitality",
+     "Guests leave an offering at the House; if Atruaghin rejects it by dawn, the guest is judged false and killed"
+    ],
+    [
+     "Festival",
+     "Sahkahn, the eight-day serpent dance that brings the spring rains"
+    ]
+   ],
+   "pages": "p. 34–40"
+  },
+  {
+   "id": "world-elevator",
+   "name": "World Elevator",
+   "kind": "landmark",
+   "x": 0.21239,
+   "y": 0.48842,
+   "summary": "A huge wooden lift built by Darokin up the plateau cliff in Bear Clan country, in exchange for exclusive trading rights: two counterweighted platforms, each big enough for three wagons and their teams, on a steel chain with a ratchet against runaway. The ride takes hours; the alternative is a perilous climb.",
+   "pages": "p. 34"
+  },
+  {
+   "id": "children-of-the-elk",
+   "name": "Children of the Elk",
+   "kind": "clan",
+   "x": 0.21017,
+   "y": 0.54923,
+   "summary": "Woodland farmers and hunters of the southern plateau edge, where pine forest gives way northward to woods and grassland: some twenty tribes, each almost independent, sworn to one clan chief, with feuds between tribes fought unarmed under Atruaghin’s law. Great flower-walled gardens feed each village; they work birch bark, wood and bone, and make wampum.",
+   "pages": "p. 56–62"
+  },
+  {
+   "id": "children-of-the-turtle",
+   "name": "Children of the Turtle",
+   "kind": "clan",
+   "x": 0.1519,
+   "y": 0.62464,
+   "summary": "Seafaring fishers and whalers of the southern coast below the plateau, who hunt whales from canoes and stout boats and amaze Minrothad and Ierendi sailors. Status rests on the great potlatch-like feasts (patshatl) a family can give; the chief formally owns all property, and prisoners become slaves (noshaki).",
+   "facts": [
+    [
+     "Classes",
+     "Hashaki (noble), treshaki (honoured), loshaki (disgraced) and noshaki (slaves)"
+    ],
+    [
+     "Climate",
+     "Mild and rainy, kept lush by the clouds that break on the plateau"
+    ]
+   ],
+   "pages": "p. 41–48"
+  },
+  {
+   "id": "singing-forest",
+   "name": "Singing Forest",
+   "kind": "forest",
+   "x": 0.14056,
+   "y": 0.63534,
+   "summary": "The lush coastal forest of the Turtle Clan.",
+   "pages": "p. 41"
+  },
+  {
+   "id": "bay-of-whales",
+   "name": "Bay of Whales",
+   "kind": "sea",
+   "x": 0.18459,
+   "y": 0.66526,
+   "summary": "The bay where the Turtle Clan hunts whales, from orca to sperm whale.",
+   "pages": "p. 41"
+  },
+  {
+   "id": "children-of-the-tiger",
+   "name": "Children of the Tiger",
+   "kind": "clan",
+   "x": 0.27422,
+   "y": 0.58183,
+   "summary": "The outcast clan of the southeastern jungles, the only one to use metal weapons and shields; they do not follow Atruaghin and raid the other clans, who will kill them on sight. Their stone cities hide under the canopy, each around a step pyramid whose top just clears the trees, home of the city’s ruling cleric. They despise all other peoples and are fascinated by death — even their ball game.",
+   "facts": [
+    [
+     "Arms",
+     "Gold-plated “sun face” shields with bladed edges, breastplates, blowguns and the xitchi bola"
+    ],
+    [
+     "Relations",
+     "An uneasy truce with the other clans; frequent skirmishes but no open war"
+    ]
+   ],
+   "secret": "The Story of Atruaghin says the Tiger Clan were corrupted by evil and that one day Atruaghin will return to lead the clans against them.",
+   "later": "In fan timelines the Tiger Clan is broken in AC 1017 by the goblinoid Great Migration, the other clans, Darokin mercenaries and Tenobar.",
+   "pages": "p. 5, 49–55",
+   "fan": [
+    {
+     "title": "Atruaghin Clans (Territories of) 1018",
+     "author": "Ryuk-uk Tshaa",
+     "url": "https://pandius.com/mystara.fr/gazetteers/brun/kw/atruaghin_clans/atruaghin_clan1018.htm",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "The clans in AC 1018: the Tiger Clan broken the year before by goblinoids of the Great Migration, Atruaghin warriors, Darokin mercenaries and Tenobar’s border troops, followed by religious unrest and treaties; Sindhi and Darokinian goods appearing among the Bear Clan. Leaders: Eleya Moonstalker (Horse), Powakuan Sleeps-With-Open-Eyes (Bear), Tulabal Shadowfall (Elk), Talinguk Rolls-His-Canoe (Turtle), King Naravipa Dagger Tooth (Tiger)."
+    }
+   ]
+  },
+  {
+   "id": "forest-of-death",
+   "name": "Forest of Death",
+   "kind": "forest",
+   "x": 0.25131,
+   "y": 0.61101,
+   "summary": "The jungle of the Tiger Clan, full of swamps, reptiles, great cats and monsters.",
+   "pages": "p. 49"
+  }
+ ]
+}

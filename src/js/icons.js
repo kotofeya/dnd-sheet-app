@@ -3,11 +3,14 @@
 // "ink wash" fills (currentColor at low opacity) and small rivet/bead details.
 // Icons follow the text colour (currentColor), so they work in light and dark mode.
 
-const ICON_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
-const wash = 'fill="currentColor" fill-opacity=".22"';
-const dot = (x, y, r = 0.8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
+import { registerActions } from './actions.js';
 
-const ICON_PATHS = {
+
+export const ICON_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
+export const wash = 'fill="currentColor" fill-opacity=".22"';
+export const dot = (x, y, r = 0.8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
+
+export const ICON_PATHS = {
     // --- Paperdoll slots -------------------------------------------------------
     // Great helm with eye slits, cross reinforcement and breathing holes.
     helm: `<path d="M5.5 21V8.2C5.5 5.6 8.4 3.5 12 3.5s6.5 2.1 6.5 4.7V21z" ${wash}/><path d="M7 11h3.8M13.2 11h3.8" stroke-width="2.2"/><path d="M12 3.5v4.6M12 11v10"/><path d="M5.5 21h13"/>${dot(9, 15.5)}${dot(9, 18)}${dot(15, 15.5)}${dot(15, 18)}`,
@@ -95,23 +98,43 @@ const ICON_PATHS = {
     // Arcana: an alchemist's round flask with a stopper and bubbles.
     flask: `<path d="M9.5 3h5M10.3 3v5.2L5.6 15.6A3.6 3.6 0 0 0 8.7 21h6.6a3.6 3.6 0 0 0 3.1-5.4l-4.7-7.4V3"/><path d="M7 14.2h10l1.4 2.3A2.6 2.6 0 0 1 16.2 20H7.8a2.6 2.6 0 0 1-2.2-3.5z" ${wash}/>${dot(10.5, 16.8, 0.7)}${dot(13.6, 18, 0.9)}${dot(12.6, 11.5, 0.6)}`,
     // Dominion: a five-pointed crown with jewels.
+    // --- World map (js/atlas.js) ---------------------------------------------------
+    // Map pin: a teardrop marker with a bead.
+    pin: `<path d="M12 21.5s-6.5-6.4-6.5-11.2a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11.2-6.5 11.2z" ${wash}/><circle cx="12" cy="10.2" r="2.4"/>`,
+    // Castle: two towers and a gate.
+    castle: `<path d="M3.5 21V8.5h2v1.6h1.6V8.5h2V12h5.8V8.5h2v1.6h1.6V8.5h2V21z" ${wash}/><path d="M10.2 21v-3.5a1.8 1.8 0 0 1 3.6 0V21M3 21h18"/>${dot(6.4, 14, 0.7)}${dot(17.6, 14, 0.7)}`,
+    // Temple: pediment and columns.
+    temple: `<path d="M3 9.5 12 4l9 5.5z" ${wash}/><path d="M4 9.5h16M5.5 19V11.5M9.8 19V11.5M14.2 19V11.5M18.5 19V11.5M3.5 19.5h17M3 21h18"/>`,
+    // Folded map.
+    map: `<path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2z" ${wash}/><path d="M9 4.5v13M15 6.5v13"/><path d="M5.5 12.5l1.5-1 1 1.4" stroke-width="1.1"/>`,
+    // Cave mouth: a dungeon or ruin.
+    cave: `<path d="M2.5 20.5c1-6.5 4.5-12 9.5-12s8.5 5.5 9.5 12z" ${wash}/><path d="M8 20.5c.4-3.6 1.9-6 4-6s3.6 2.4 4 6" fill="currentColor" fill-opacity=".55"/><path d="M6 9.5l1-2.5M12 6.5V4M18 9.5l-1-2.5" stroke-width="1.2"/>`,
+    // Pennant on a staff: a quest or goal.
+    flag: `<path d="M6 21.5V3"/><path d="M6 4h12l-3 4 3 4H6z" ${wash}/>${dot(6, 3, 1)}`,
+    // A cloaked figure, for people on the map.
+    figure: `<circle cx="12" cy="6.2" r="3" ${wash}/><path d="M6 21.5l2.2-8.2c.6-2.2 2-3.4 3.8-3.4s3.2 1.2 3.8 3.4l2.2 8.2z" ${wash}/><path d="M9.2 13.6 8 17.4M14.8 13.6l1.2 3.8M12 15.5v6"/>`,
+    // A dragon with spread wings.
+    dragon: `<path d="M12 13.5C10 8.5 6 6 1.8 6.8c1.8 1.5 2.7 3.3 2.9 5.6 1.8-.8 4-.4 5.4 1.4zM12 13.5c2-5 6-7.5 10.2-6.7-1.8 1.5-2.7 3.3-2.9 5.6-1.8-.8-4-.4-5.4 1.4z" ${wash}/><path d="M9.4 21c-.4-3.2 1-6.2 2.6-7.6 1.6 1.4 3 4.4 2.6 7.6z" ${wash}/><path d="M12 12.6c-1-1.2-1-3.2 0-4.4 1 1.2 1 3.2 0 4.4zM10.9 9.1 9.8 7.4M13.1 9.1l1.1-1.7M14.6 20.6c2 .3 3.8-.4 4.8-2"/>`,
+    // Ship: hull and sail.
+    ship: `<path d="M3 15.5h18l-2.5 4.5h-13z" ${wash}/><path d="M12 15.5V3.5"/><path d="M12 4.5l6.5 9H12z" ${wash}/><path d="M12 6.5 7 13h5" stroke-width="1.2"/>`,
     crown: `<path d="M3.5 18 2.8 7.5l5 4.2L12 4.5l4.2 7.2 5-4.2-.7 10.5z" ${wash}/><path d="M3.5 18h17M4 20.5h16"/>${dot(12, 4.5, 1)}${dot(2.8, 7.5, 0.9)}${dot(21.2, 7.5, 0.9)}${dot(8.5, 15, 0.7)}${dot(12, 15, 0.9)}${dot(15.5, 15, 0.7)}`,
     portrait: `<ellipse cx="12" cy="12" rx="8" ry="9.5" ${wash}/><ellipse cx="12" cy="12" rx="6.6" ry="8.1" stroke-width="1" opacity=".6"/><circle cx="12" cy="10" r="2.8"/><path d="M7.2 18.6c.9-2.7 2.8-4 4.8-4s3.9 1.3 4.8 4"/>`,
     // Information: a ringed seal with an italic i (deity details and other "about this" buttons).
+    book: `<path d="M4 5.5c2.6-1.2 5.3-1.2 8 .6 2.7-1.8 5.4-1.8 8-.6v13c-2.6-1.2-5.3-1.2-8 .6-2.7-1.8-5.4-1.8-8-.6z" ${wash}/><path d="M12 6.1v13"/><path d="M6.3 9c1.3-.4 2.5-.3 3.6.2M6.3 12c1.3-.4 2.5-.3 3.6.2M14.1 9.2c1.1-.5 2.3-.6 3.6-.2" stroke-width="1.1"/>`,
     info: `<circle cx="12" cy="12" r="9" ${wash}/><path d="M12.6 10.5 11 17.2" stroke-width="2"/><path d="M10.2 17.2h2.6"/>${dot(13.2, 7.4, 1.25)}`,
 };
 // Older names kept so existing calls keep working.
 ICON_PATHS.brain = ICON_PATHS.eye;
 
-const SVG_ICONS = Object.fromEntries(Object.entries(ICON_PATHS).map(([k, body]) => [k, `<svg ${ICON_ATTRS}>${body}</svg>`]));
+export const SVG_ICONS = Object.fromEntries(Object.entries(ICON_PATHS).map(([k, body]) => [k, `<svg ${ICON_ATTRS}>${body}</svg>`]));
 
-function getIcon(name, size = 16, className = '') {
+export function getIcon(name, size = 16, className = '') {
     const svg = SVG_ICONS[name] || '';
     return `<span class="ui-icon ${className}" style="width: ${size}px; height: ${size}px;">${svg}</span>`;
 }
 
 // Static markup uses <span data-icon="name" data-size="16"></span>; fill those in.
-function hydrateIcons(root = document) {
+export function hydrateIcons(root = document) {
     root.querySelectorAll('[data-icon]').forEach(el => {
         const svg = SVG_ICONS[el.dataset.icon];
         if (!svg) return;
@@ -125,6 +148,8 @@ function hydrateIcons(root = document) {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => hydrateIcons());
 else hydrateIcons();
 
-window.getIcon = getIcon;
-window.hydrateIcons = hydrateIcons;
-window.SVG_ICONS = SVG_ICONS;
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    getIcon, hydrateIcons
+});

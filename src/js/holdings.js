@@ -4,7 +4,27 @@
 // double cost in inaccessible regions, half in heavily settled ones). Staff pay: Dark Dungeons
 // Table 8-10 (the same list as the Companions tab).
 
-const HOLDING_TYPES = [
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    debouncedSave, escapeHtml, jsStr, sheetAlert, sheetConfirm, sheetDialog, sheetToast
+} from './state.js';
+import { syncInventoryUI } from './inventory.js';
+import { addChronicleEntry } from './chronicle.js';
+import { libraryTotal } from './arcana-rules.js';
+import {
+    compGp, compLog, monthlyCost, openCompanionEditor, renderCompanions, SPECIALIST_TYPES
+} from './companions.js';
+import { renderVessels, vesselsMonthlyBills } from './vessels.js';
+import {
+    CAL_MONTHS, calDateText, calendarState, calParts, renderCalendarModal, renderGameClock
+} from './calendar.js';
+import { switchTab } from './app.js';
+import { notesFormModal } from './notes.js';
+import { patchHtml } from './morph.js';
+
+
+export const HOLDING_TYPES = [
     { id: 'house', label: 'House / townhouse', icon: 'vault' },
     { id: 'cottage', label: 'Cottage / cabin', icon: 'vault' },
     { id: 'manor', label: 'Manor / villa', icon: 'crown' },
@@ -17,17 +37,17 @@ const HOLDING_TYPES = [
     { id: 'hideout', label: 'Hideout / guild house', icon: 'eye' },
     { id: 'other', label: 'Other', icon: 'vault' },
 ];
-const HOLDING_STATUS = [
+export const HOLDING_STATUS = [
     { id: 'owned', label: 'Owned' },
     { id: 'rented', label: 'Rented' },
     { id: 'building', label: 'Being built' },
     { id: 'ruined', label: 'Damaged / ruined' },
     { id: 'lost', label: 'Sold / lost' },
 ];
-const HOLDING_ROOMS = ['Library', 'Laboratory', 'Workshop', 'Chapel / shrine', 'Vault / treasury', 'Armoury', 'Stables', 'Kitchen',
+export const HOLDING_ROOMS = ['Library', 'Laboratory', 'Workshop', 'Chapel / shrine', 'Vault / treasury', 'Armoury', 'Stables', 'Kitchen',
     'Guest rooms', 'Servants\' quarters', 'Garden', 'Observatory', 'Summoning circle', 'Cellar / dungeon', 'Secret passage', 'Trophy hall', 'Training yard'];
 // Dark Dungeons Table 8-8 (Buildings).
-const BUILDING_PARTS = [
+export const BUILDING_PARTS = [
     { key: 'stone', name: 'Building, stone (2 storeys, 30\' × 40\')', cost: 3000 },
     { key: 'wood', name: 'Building, wood (2 storeys, 30\' × 40\')', cost: 1500 },
     { key: 'tower_s', name: 'Tower, small round', cost: 15000 },
@@ -58,36 +78,37 @@ const BUILDING_PARTS = [
     { key: 'win', name: 'Window, open', cost: 10 },
     { key: 'shutters', name: 'Shutters (window)', cost: 5 },
 ];
-const BUILD_REGIONS = [
+export const BUILD_REGIONS = [
     { id: 'remote', label: 'Remote but reachable (listed cost)', mult: 1 },
     { id: 'settled', label: 'Heavily settled region (half cost)', mult: 0.5 },
     { id: 'inaccessible', label: 'Inaccessible region (double cost)', mult: 2 },
 ];
 // Household staff: the specialists of Dark Dungeons Table 8-10 plus ordinary servants.
-function holdingStaffRoles() {
+export function holdingStaffRoles() {
+    /** @type {[string, number][]} */
     const roles = [['Servant / maid', 2], ['Cook', 5], ['Groom / stable hand', 2], ['Gardener', 2], ['Guard (light foot)', 2], ['Porter / labourer', 2]];
     if (typeof SPECIALIST_TYPES !== 'undefined') SPECIALIST_TYPES.forEach(([n, c]) => { if (!roles.some(r => r[0] === n)) roles.push([n, c]); });
     return roles;
 }
 
 // A listed job is paid its usual wage automatically; only jobs you make up yourself take your own wage.
-function holdingStandardRole(role) {
+export function holdingStandardRole(role) {
     const r = String(role || '').trim().toLowerCase();
     return r ? holdingStaffRoles().find(x => x[0].toLowerCase() === r) || null : null;
 }
-function staffWage(s) {
+export function staffWage(s) {
     const std = holdingStandardRole(s && s.role);
     return std ? std[1] : holdingNum(s && s.wage);
 }
 
-const holdingNum = v => { const n = Number(String(v ?? '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
-const holdingGp = n => (typeof compGp === 'function' ? compGp(n) : `${(Math.round(n * 100) / 100).toLocaleString('en-US')} gp`);
-const holdingSafeId = id => typeof id === 'string' && /^[\w-]+$/.test(id);
-function holdingId(prefix = 'home') { return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; }
-function holdingsSave() { if (typeof debouncedSave === 'function') debouncedSave(); renderHoldings(); }
-function holdingsLog(text, data = {}) { if (typeof addChronicleEntry === 'function') addChronicleEntry('holding', text, data); }
+export const holdingNum = v => { const n = Number(String(v ?? '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
+export const holdingGp = n => (typeof compGp === 'function' ? compGp(n) : `${(Math.round(n * 100) / 100).toLocaleString('en-US')} gp`);
+export const holdingSafeId = id => typeof id === 'string' && /^[\w-]+$/.test(id);
+export function holdingId(prefix = 'home') { return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; }
+export function holdingsSave() { if (typeof debouncedSave === 'function') debouncedSave(); renderHoldings(); }
+export function holdingsLog(text, data = {}) { if (typeof addChronicleEntry === 'function') addChronicleEntry('holding', text, data); }
 
-function holdingsState(ch = currentCharacter) {
+export function holdingsState(ch = currentCharacter) {
     if (!ch) return [];
     if (!Array.isArray(ch.holdings)) ch.holdings = [];
     ch.holdings.forEach(h => {
@@ -105,37 +126,37 @@ function holdingsState(ch = currentCharacter) {
     });
     return ch.holdings;
 }
-function findHolding(id) { return holdingsState().find(h => h.id === id) || null; }
-const holdingActive = h => !['lost'].includes(h.status);
+export function findHolding(id) { return holdingsState().find(h => h.id === id) || null; }
+export const holdingActive = h => !['lost'].includes(h.status);
 
 // What a holding costs each month: rent, staff wages and other running costs.
-function holdingMonthly(h) {
+export function holdingMonthly(h) {
     if (!holdingActive(h)) return 0;
     const staff = (h.staff || []).reduce((s, x) => s + staffWage(x) * Math.max(0, holdingNum(x.count) || 1), 0);
     return staff + (h.status === 'rented' ? holdingNum(h.rent) : 0) + holdingNum(h.upkeep);
 }
 // Everything paid as household costs each month: homes, and vessels in service (js/vessels.js).
-function householdBills(ch = currentCharacter) {
+export function householdBills(ch = currentCharacter) {
     const homes = holdingsState(ch).filter(h => holdingMonthly(h) > 0).map(h => ({ name: h.name, amount: holdingMonthly(h) }));
     const ships = typeof vesselsMonthlyBills === 'function' ? vesselsMonthlyBills(ch) : [];
     return [...homes, ...ships];
 }
-function holdingsMonthlyTotal(ch = currentCharacter) { return householdBills(ch).reduce((s, b) => s + b.amount, 0); }
+export function holdingsMonthlyTotal(ch = currentCharacter) { return householdBills(ch).reduce((s, b) => s + b.amount, 0); }
 
-function buildPlanCost(h) {
+export function buildPlanCost(h) {
     const region = BUILD_REGIONS.find(r => r.id === h.build.region) || BUILD_REGIONS[0];
     const base = BUILDING_PARTS.reduce((s, p) => s + p.cost * Math.max(0, holdingNum(h.build.parts[p.key])), 0) + holdingNum(h.build.extra);
     const cost = Math.round(base * region.mult);
     return { base, cost, days: cost > 0 ? Math.ceil(cost / 500) : 0, engineers: cost > 0 ? Math.ceil(cost / 100000) : 0, region };
 }
-function buildFinishT(h) { return h.build && Number.isFinite(Number(h.build.startT)) && h.build.days ? Number(h.build.startT) + Number(h.build.days) * 86400 : null; }
+export function buildFinishT(h) { return h.build && Number.isFinite(Number(h.build.startT)) && h.build.days ? Number(h.build.startT) + Number(h.build.days) * 86400 : null; }
 
-function holdingItems(h) { return (currentCharacter.inventory || []).filter(it => it && it.location === h.id); }
-function holdingCompanions(h) { return (currentCharacter.companions || []).filter(c => c && c.home === h.id); }
+export function holdingItems(h) { return (currentCharacter.inventory || []).filter(it => it && it.location === h.id); }
+export function holdingCompanions(h) { return (currentCharacter.companions || []).filter(c => c && c.home === h.id); }
 
 // ---------------------------------------------------------------------------
 // Rendering
-function renderHoldings() {
+export function renderHoldings() {
     const root = document.getElementById('holdings-root');
     if (!root || !currentCharacter) return;
     const list = holdingsState();
@@ -146,7 +167,7 @@ function renderHoldings() {
     <div class="card comp-summary">
         <div class="panel-head">
             <h2 style="display: inline-flex; align-items: center; gap: 8px;">${getIcon('vault', 18)} Homes &amp; Holdings</h2>
-            <div class="panel-head-tools"><button type="button" class="btn btn-sm btn-accent" onclick="openHoldingEditor()">+ Add a home</button></div>
+            <div class="panel-head-tools"><button type="button" class="btn btn-sm btn-accent" data-on-click="openHoldingEditor()">+ Add a home</button></div>
         </div>
         <p class="sub-caption">Houses, towers, shops and hideouts the character owns or rents, outside any dominion. Keep the household staff, rooms, stored goods and monthly costs of each. Rule a land? That goes on the Dominion tab.</p>
         <div class="tally">
@@ -157,12 +178,12 @@ function renderHoldings() {
         </div>
         ${monthlyBillsBar()}
     </div>`;
-    root.innerHTML = summary + (list.length ? list.map(holdingCard).join('') : `<div class="card"><div class="ledger-note">No homes yet. Add the inn room you rent, the tower you inherited or the house you plan to build.</div></div>`)
-        + `<div class="arc-source">Dark Dungeons Chapter 8: Table 8-8 (buildings), Table 8-10 (specialists) · Rules Cyclopedia Chapter 11 (strongholds)</div>`;
+    patchHtml(root, summary + (list.length ? list.map(holdingCard).join('') : `<div class="card"><div class="ledger-note">No homes yet. Add the inn room you rent, the tower you inherited or the house you plan to build.</div></div>`)
+        + `<div class="arc-source">Dark Dungeons Chapter 8: Table 8-8 (buildings), Table 8-10 (specialists) · Rules Cyclopedia Chapter 11 (strongholds)</div>`);
     if (typeof renderVessels === 'function') { try { renderVessels(); } catch (e) { console.error(e); } }
 }
 
-function holdingCard(h) {
+export function holdingCard(h) {
     const type = HOLDING_TYPES.find(t => t.id === h.type) || HOLDING_TYPES[HOLDING_TYPES.length - 1];
     const status = HOLDING_STATUS.find(s => s.id === h.status) || HOLDING_STATUS[0];
     const monthly = holdingMonthly(h);
@@ -178,48 +199,48 @@ function holdingCard(h) {
         const left = Math.max(0, Math.ceil((finish - now) / 86400));
         buildHtml = `<div class="hold-build">
             <div class="hold-build-line"><span>${left ? `Ready in ${left} day${left === 1 ? '' : 's'}, on ${escapeHtml(calDateText(calParts(finish), false))}` : 'Construction finished'}</span>
-            ${left ? '' : `<button type="button" class="btn btn-sm btn-accent" onclick="finishHoldingConstruction('${h.id}')">Move in</button>`}</div>
+            ${left ? '' : `<button type="button" class="btn btn-sm btn-accent" data-on-click="finishHoldingConstruction('${jsStr(h.id)}')">Move in</button>`}</div>
             <div class="comp-hp-bar"><span style="width: ${Math.round(done * 100)}%;"></span></div></div>`;
     }
     const staffHtml = h.staff.length ? h.staff.map(s => {
         const n = Math.max(0, holdingNum(s.count)) || 1;
-        return `<div class="hold-line"><button type="button" class="link-btn" onclick="openHoldingStaffEditor('${h.id}', '${s.id}')">${n > 1 ? `${n} × ` : ''}${escapeHtml(s.role || 'Worker')}</button>${s.name ? ` <span class="sub-caption">${escapeHtml(s.name)}</span>` : ''}<span class="hold-amount" title="${holdingStandardRole(s.role) ? 'Usual pay for this job' : 'Your own wage'}">${staffWage(s) ? `${holdingGp(staffWage(s) * n)} / month` : 'unpaid'}</span></div>`;
+        return `<div class="hold-line"><button type="button" class="link-btn" data-on-click="openHoldingStaffEditor('${jsStr(h.id)}', '${jsStr(s.id)}')">${n > 1 ? `${n} × ` : ''}${escapeHtml(s.role || 'Worker')}</button>${s.name ? ` <span class="sub-caption">${escapeHtml(s.name)}</span>` : ''}<span class="hold-amount" title="${holdingStandardRole(s.role) ? 'Usual pay for this job' : 'Your own wage'}">${staffWage(s) ? `${holdingGp(staffWage(s) * n)} / month` : 'unpaid'}</span></div>`;
     }).join('') : '<div class="ledger-note">No staff.</div>';
-    const compHtml = comps.length ? `<div class="hold-sub">Companions stationed here: ${comps.map(c => `<button type="button" class="link-btn" onclick="switchTab('tab-companions'); setTimeout(() => openCompanionEditor('${c.id}'), 50)">${escapeHtml(c.name || 'Companion')}</button>`).join(', ')} <span class="sub-caption">(paid on the Companions tab)</span></div>` : '';
+    const compHtml = comps.length ? `<div class="hold-sub">Companions stationed here: ${comps.map(c => `<button type="button" class="link-btn" data-on-click="openStationedCompanion('${jsStr(c.id)}')">${escapeHtml(c.name || 'Companion')}</button>`).join(', ')} <span class="sub-caption">(paid on the Companions tab)</span></div>` : '';
     const lib = currentCharacter.arcana?.library;
-    const roomsHtml = h.rooms.length ? h.rooms.map(r => `<div class="hold-line"><button type="button" class="link-btn" onclick="openHoldingRoomEditor('${h.id}', '${r.id}')">${escapeHtml(r.name || 'Room')}</button>${r.notes ? ` <span class="sub-caption">${escapeHtml(r.notes)}</span>` : ''}${/^library/i.test(r.name || '') && lib && lib.own ? ` <span class="tag" title="Your research library on the Arcana tab">research library ${escapeHtml(String(typeof libraryTotal === 'function' ? libraryTotal(lib) : (lib.value || 0)))} dc${lib.books && lib.books.length ? `, ${lib.books.length} book${lib.books.length > 1 ? 's' : ''}` : ''}</span>` : ''}<span class="hold-amount">${holdingNum(r.value) ? holdingGp(holdingNum(r.value)) : ''}</span></div>`).join('') : '<div class="ledger-note">No rooms or features noted.</div>';
+    const roomsHtml = h.rooms.length ? h.rooms.map(r => `<div class="hold-line"><button type="button" class="link-btn" data-on-click="openHoldingRoomEditor('${jsStr(h.id)}', '${jsStr(r.id)}')">${escapeHtml(r.name || 'Room')}</button>${r.notes ? ` <span class="sub-caption">${escapeHtml(r.notes)}</span>` : ''}${/^library/i.test(r.name || '') && lib && lib.own ? ` <span class="tag" title="Your research library on the Arcana tab">research library ${escapeHtml(String(typeof libraryTotal === 'function' ? libraryTotal(lib) : (lib.value || 0)))} gp${lib.books && lib.books.length ? `, ${lib.books.length} book${lib.books.length > 1 ? 's' : ''}` : ''}</span>` : ''}<span class="hold-amount">${holdingNum(r.value) ? holdingGp(holdingNum(r.value)) : ''}</span></div>`).join('') : '<div class="ledger-note">No rooms or features noted.</div>';
     const itemsHtml = items.length ? items.slice(0, 12).map(it => `${escapeHtml(it.name)}${Number(it.qty) > 1 ? ` ×${Number(it.qty)}` : ''}`).join(', ') + (items.length > 12 ? `, and ${items.length - 12} more` : '') : '<span class="ledger-note">Nothing stored. Set an item\'s location to this home on the Inventory tab.</span>';
     const facts = [type.label, h.location, h.status === 'rented' && holdingNum(h.rent) ? `rent ${holdingGp(holdingNum(h.rent))} / month` : '', holdingNum(h.value) ? `worth ${holdingGp(holdingNum(h.value))}` : ''].filter(Boolean);
     return `
     <div class="card hold-card${holdingActive(h) ? '' : ' gone'}" id="hold-${h.id}">
         <div class="panel-head">
             <h2 style="display: inline-flex; align-items: center; gap: 8px;">${getIcon(type.icon, 18)} ${escapeHtml(h.name || type.label)} <span class="comp-status hold-status-${status.id}">${escapeHtml(status.label)}</span></h2>
-            <div class="panel-head-tools"><button type="button" class="btn btn-sm" onclick="openHoldingEditor('${h.id}')">Edit</button></div>
+            <div class="panel-head-tools"><button type="button" class="btn btn-sm" data-on-click="openHoldingEditor('${jsStr(h.id)}')">Edit</button></div>
         </div>
         <p class="sub-caption">${facts.map(escapeHtml).join(' · ')}</p>
         ${h.description ? `<p class="hold-desc">${escapeHtml(h.description)}</p>` : ''}
         ${buildHtml}
         <div class="hold-grid">
             <div class="hold-col">
-                <div class="arc-row-head"><span class="eyebrow eyebrow-strong">Staff</span><button type="button" class="btn btn-sm" onclick="openHoldingStaffEditor('${h.id}')">+ Staff</button></div>
+                <div class="arc-row-head"><span class="eyebrow eyebrow-strong">Staff</span><button type="button" class="btn btn-sm" data-on-click="openHoldingStaffEditor('${jsStr(h.id)}')">+ Staff</button></div>
                 ${staffHtml}${compHtml}
             </div>
             <div class="hold-col">
-                <div class="arc-row-head"><span class="eyebrow eyebrow-strong">Rooms &amp; features</span><button type="button" class="btn btn-sm" onclick="openHoldingRoomEditor('${h.id}')">+ Room</button></div>
+                <div class="arc-row-head"><span class="eyebrow eyebrow-strong">Rooms &amp; features</span><button type="button" class="btn btn-sm" data-on-click="openHoldingRoomEditor('${jsStr(h.id)}')">+ Room</button></div>
                 ${roomsHtml}
             </div>
         </div>
         <div class="hold-foot">
             <div><span class="eyebrow eyebrow-strong">Stored here</span> ${itemsHtml}</div>
             <div class="hold-costs"><span class="eyebrow eyebrow-strong">Monthly costs</span> <strong>${holdingGp(monthly)}</strong>${holdingNum(h.upkeep) ? ` <span class="sub-caption">(incl. ${holdingGp(holdingNum(h.upkeep))} upkeep)</span>` : ''}
-                <button type="button" class="btn btn-sm" onclick="openBuildPlanner('${h.id}')" title="Dark Dungeons Table 8-8">${plan.cost ? `Building plan: ${holdingGp(plan.cost)}` : 'Plan construction'}</button></div>
+                <button type="button" class="btn btn-sm" data-on-click="openBuildPlanner('${jsStr(h.id)}')" title="Dark Dungeons Table 8-8">${plan.cost ? `Building plan: ${holdingGp(plan.cost)}` : 'Plan construction'}</button></div>
         </div>
     </div>`;
 }
 
 // ---------------------------------------------------------------------------
 // Editing
-async function openHoldingEditor(id = null) {
+export async function openHoldingEditor(id = null) {
     const h = id ? findHolding(id) : null;
     if (id && !h) return;
     const res = await notesFormModal({
@@ -262,7 +283,7 @@ async function openHoldingEditor(id = null) {
     holdingsSave();
 }
 
-async function openHoldingStaffEditor(hid, sid = null) {
+export async function openHoldingStaffEditor(hid, sid = null) {
     const h = findHolding(hid);
     if (!h) return;
     const s = sid ? h.staff.find(x => x.id === sid) : null;
@@ -291,7 +312,7 @@ async function openHoldingStaffEditor(hid, sid = null) {
     holdingsSave();
 }
 
-async function openHoldingRoomEditor(hid, rid = null) {
+export async function openHoldingRoomEditor(hid, rid = null) {
     const h = findHolding(hid);
     if (!h) return;
     const r = rid ? h.rooms.find(x => x.id === rid) : null;
@@ -313,7 +334,7 @@ async function openHoldingRoomEditor(hid, rid = null) {
 
 // ---------------------------------------------------------------------------
 // Construction planner (Dark Dungeons Table 8-8)
-async function openBuildPlanner(hid) {
+export async function openBuildPlanner(hid) {
     const h = findHolding(hid);
     if (!h) return;
     const fields = [
@@ -350,7 +371,7 @@ async function openBuildPlanner(hid) {
     if (typeof renderGameClock === 'function') renderGameClock();
 }
 
-function finishHoldingConstruction(hid) {
+export function finishHoldingConstruction(hid) {
     const h = findHolding(hid);
     if (!h) return;
     h.status = 'owned';
@@ -362,29 +383,29 @@ function finishHoldingConstruction(hid) {
 // ---------------------------------------------------------------------------
 // Money
 // Money for bills can come from the carried purse, the vault, or both (calendar option paySource).
-const PAY_SOURCES = [
+export const PAY_SOURCES = [
     ['purse', 'Purse'], ['vault', 'Vault'], ['vaultFirst', 'Vault, then purse'], ['purseFirst', 'Purse, then vault'],
 ];
-function coinsValue(c) {
+export function coinsValue(c) {
     c = c || {};
     return (Number(c.pp) || 0) * 5 + (Number(c.gp) || 0) + (Number(c.ep) || 0) / 2 + (Number(c.sp) || 0) / 10 + (Number(c.cp) || 0) / 100;
 }
-function holdingsPurse() { return coinsValue(currentCharacter.coins); }
-function holdingsVault() { return coinsValue(currentCharacter.vaultCoins); }
-function monthlyPaySource() {
+export function holdingsPurse() { return coinsValue(currentCharacter.coins); }
+export function holdingsVault() { return coinsValue(currentCharacter.vaultCoins); }
+export function monthlyPaySource() {
     const s = typeof calendarState === 'function' ? calendarState()?.settings?.paySource : null;
     return PAY_SOURCES.some(p => p[0] === s) ? s : 'purse';
 }
-function paySourceLabel(src) { return (PAY_SOURCES.find(p => p[0] === src) || PAY_SOURCES[0])[1].toLowerCase(); }
-function paySourceWallets(src) {
+export function paySourceLabel(src) { return (PAY_SOURCES.find(p => p[0] === src) || PAY_SOURCES[0])[1].toLowerCase(); }
+export function paySourceWallets(src) {
     const ch = currentCharacter;
     if (!ch.coins) ch.coins = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
     if (!ch.vaultCoins) ch.vaultCoins = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
     return src === 'vault' ? [ch.vaultCoins] : src === 'vaultFirst' ? [ch.vaultCoins, ch.coins] : src === 'purseFirst' ? [ch.coins, ch.vaultCoins] : [ch.coins];
 }
-function paySourceFunds(src) { return paySourceWallets(src).reduce((s, w) => s + coinsValue(w), 0); }
+export function paySourceFunds(src) { return paySourceWallets(src).reduce((s, w) => s + coinsValue(w), 0); }
 // Take up to `due` copper from one wallet (gold first, change given back); returns what is still owed.
-function spendCoins(coins, due) {
+export function spendCoins(coins, due) {
     const value = { pp: 500, gp: 100, ep: 50, sp: 10, cp: 1 };
     const have = Math.round(coinsValue(coins) * 100);
     if (have <= due) { ['pp', 'gp', 'ep', 'sp', 'cp'].forEach(k => { coins[k] = 0; }); return due - have; }
@@ -397,7 +418,7 @@ function spendCoins(coins, due) {
     if (due < 0) { let change = -due; for (const k of ['gp', 'sp', 'cp']) { const n = Math.floor(change / value[k]); coins[k] = (Number(coins[k]) || 0) + n; change -= n * value[k]; } }
     return 0;
 }
-async function holdingsPay(total, src = 'purse') {
+export async function holdingsPay(total, src = 'purse') {
     const funds = paySourceFunds(src);
     if (funds + 1e-9 < total) {
         const where = src === 'purse' ? 'Your purse holds' : src === 'vault' ? 'Your vault holds' : 'Your purse and vault together hold';
@@ -409,7 +430,7 @@ async function holdingsPay(total, src = 'purse') {
     if (typeof syncInventoryUI === 'function') { try { syncInventoryUI(); } catch (e) { console.error(e); } }
     return true;
 }
-function setPaySource(src) {
+export function setPaySource(src) {
     if (typeof calendarState !== 'function') return;
     calendarState().settings.paySource = PAY_SOURCES.some(p => p[0] === src) ? src : 'purse';
     if (typeof debouncedSave === 'function') debouncedSave();
@@ -417,18 +438,17 @@ function setPaySource(src) {
     renderHoldings();
     if (document.getElementById('calendar-modal') && typeof renderCalendarModal === 'function') renderCalendarModal();
 }
-function paySourceSelect() {
+export function paySourceSelect() {
     if (typeof calendarState !== 'function') return '';
     const cur = monthlyPaySource();
-    return `<label class="arc-check" title="Where wages, household costs and building costs are paid from">Pay from <select class="stat-input arc-input pay-source" aria-label="Pay bills from" onchange="setPaySource(this.value)">${PAY_SOURCES.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+    return `<label class="arc-check" title="Where wages, household costs and building costs are paid from">Pay from <select class="stat-input arc-input pay-source" aria-label="Pay bills from" data-on-change="setPaySource(this.value)">${PAY_SOURCES.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
 }
-window.setPaySource = setPaySource;
 
 // ---------------------------------------------------------------------------
 // Monthly bills: companions' wages (js/companions.js) and household costs (homes and vessels) are
 // paid together, from one button shown on both the Companions and Holdings tabs. The calendar
 // remembers the last month paid for each (wagesMonth, holdingsMonth).
-function monthlyBillsInfo() {
+export function monthlyBillsInfo() {
     const ch = currentCharacter;
     const comps = Array.isArray(ch?.companions) && typeof monthlyCost === 'function' ? ch.companions.filter(c => monthlyCost(c) > 0) : [];
     const wages = comps.reduce((s, c) => s + monthlyCost(c), 0);
@@ -448,14 +468,14 @@ function monthlyBillsInfo() {
     const due = parts.filter(p => p.behind > 0);
     return { cal, now, cur, parts, due, wages, household, total: wages + household, monthName: now ? CAL_MONTHS[now.month] : '' };
 }
-function monthlyBillsBadge(info = monthlyBillsInfo()) {
+export function monthlyBillsBadge(info = monthlyBillsInfo()) {
     if (!info.total) return '';
     if (!info.due.length) return `<span class="bills-badge paid" title="Wages and household costs are paid for this month">Paid${info.monthName ? ` for ${escapeHtml(info.monthName)}` : ''}</span>`;
     const most = Math.max(...info.due.map(p => p.behind));
     return `<span class="bills-badge due" title="${escapeHtml(info.due.map(p => `${p.kind === 'wages' ? 'Wages' : 'Household costs'}: ${p.behind} month${p.behind > 1 ? 's' : ''} unpaid`).join('\n'))}">Due${most > 1 ? `: ${most} months` : info.monthName ? ` for ${escapeHtml(info.monthName)}` : ''}</span>`;
 }
 // The bills line for the Companions and Holdings tabs: total, paid/due, one button, and where the money comes from.
-function monthlyBillsBar() {
+export function monthlyBillsBar() {
     const info = monthlyBillsInfo();
     if (!info.total) return `<div class="bills-bar"><span class="bills-setting">No monthly bills: nobody is on a monthly wage and no home or vessel has running costs.</span></div>`;
     const auto = info.cal && info.cal.settings && info.cal.settings.autoPay;
@@ -464,11 +484,11 @@ function monthlyBillsBar() {
     return `<div class="bills-bar">
         <span class="bills-total">Monthly bills <strong>${holdingGp(info.total)}</strong>${split}</span>
         ${monthlyBillsBadge(info)}
-        <button type="button" class="btn btn-sm${info.due.length ? ' btn-accent' : ''}" onclick="payMonthlyBills()" title="Companions' wages and the costs of your homes and vessels, together">${label}</button>
-        ${info.cal ? `<span class="bills-setting">Paid from the ${escapeHtml(paySourceLabel(monthlyPaySource()))}${auto ? ', automatically each month' : ''} · <button type="button" class="link-btn" onclick="openCalendarSettings()">Change</button></span>` : ''}
+        <button type="button" class="btn btn-sm${info.due.length ? ' btn-accent' : ''}" data-on-click="payMonthlyBills()" title="Companions' wages and the costs of your homes and vessels, together">${label}</button>
+        ${info.cal ? `<span class="bills-setting">Paid from the ${escapeHtml(paySourceLabel(monthlyPaySource()))}${auto ? ', automatically each month' : ''} · <button type="button" class="link-btn" data-on-click="openCalendarSettings()">Change</button></span>` : ''}
     </div>`;
 }
-async function payMonthlyBills() {
+export async function payMonthlyBills() {
     const info = monthlyBillsInfo();
     if (!info.total) return;
     // Pay what is owed (every unpaid month); when nothing is owed, pay the next month in advance.
@@ -503,10 +523,10 @@ async function payMonthlyBills() {
     if (typeof sheetToast === 'function') sheetToast(`Paid ${holdingGp(total)} from the ${paySourceLabel(src)}.`, { ms: 4000 });
 }
 // Older names, kept for anything that still calls them.
-const payHoldingCosts = payMonthlyBills;
+export const payHoldingCosts = payMonthlyBills;
 
 // For the calendar's "Due" list.
-function holdingsDue() {
+export function holdingsDue() {
     if (!currentCharacter || typeof calendarState !== 'function') return [];
     const c = calendarState();
     const p = calParts(c.t);
@@ -520,14 +540,14 @@ function holdingsDue() {
 }
 
 // Companions can be stationed at a home.
-function holdingHomeField() {
+export function holdingHomeField() {
     const homes = holdingsState().filter(holdingActive);
     if (!homes.length) return [];
     return [{ key: 'home', label: 'Stationed at', type: 'select', options: [{ value: '', label: 'With you / elsewhere' }, ...homes.map(h => ({ value: h.id, label: h.name }))] }];
 }
 
 // In the staff form: a listed job fills in (and locks) its usual wage as you type it.
-function syncStaffWageField() {
+export function syncStaffWageField() {
     if (!document.getElementById('staff-form-marker')) return;
     const role = document.getElementById('nf-role'), wage = document.getElementById('nf-wage'), note = document.getElementById('staff-wage-note');
     if (!role || !wage) return;
@@ -544,15 +564,22 @@ function syncStaffWageField() {
 }
 document.addEventListener('input', e => { if (e.target && e.target.id === 'nf-role') syncStaffWageField(); });
 document.addEventListener('change', e => { if (e.target && e.target.id === 'nf-role') syncStaffWageField(); });
-window.staffWage = staffWage;
 
-window.renderHoldings = renderHoldings;
-window.openHoldingEditor = openHoldingEditor;
-window.openHoldingStaffEditor = openHoldingStaffEditor;
-window.openHoldingRoomEditor = openHoldingRoomEditor;
-window.openBuildPlanner = openBuildPlanner;
-window.finishHoldingConstruction = finishHoldingConstruction;
-window.payHoldingCosts = payHoldingCosts;
-window.payMonthlyBills = payMonthlyBills;
-window.monthlyBillsBar = monthlyBillsBar;
-window.monthlyBillsInfo = monthlyBillsInfo;
+
+// A companion stationed at a holding: open the Companions tab and their editor.
+export function openStationedCompanion(id) {
+    switchTab('tab-companions');
+    setTimeout(() => openCompanionEditor(id), 50);
+}
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    holdingStaffRoles, holdingStandardRole, staffWage, holdingId, holdingsSave, holdingsLog,
+    holdingsState, findHolding, holdingMonthly, householdBills, holdingsMonthlyTotal, buildPlanCost,
+    buildFinishT, holdingItems, holdingCompanions, renderHoldings, holdingCard, openHoldingEditor,
+    openHoldingStaffEditor, openHoldingRoomEditor, openBuildPlanner, finishHoldingConstruction,
+    coinsValue, holdingsPurse, holdingsVault, monthlyPaySource, paySourceLabel, paySourceWallets,
+    paySourceFunds, spendCoins, holdingsPay, setPaySource, paySourceSelect, monthlyBillsInfo,
+    monthlyBillsBadge, monthlyBillsBar, payMonthlyBills, holdingsDue, holdingHomeField,
+    syncStaffWageField, openStationedCompanion
+});

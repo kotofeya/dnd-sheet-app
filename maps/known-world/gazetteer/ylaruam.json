@@ -1,0 +1,445 @@
+{
+ "id": "ylaruam",
+ "title": "Emirates of Ylaruam",
+ "source": "GAZ2 The Emirates of Ylaruam (TSR 9194)",
+ "note": "Short summaries in our own words; page numbers are the book’s own.",
+ "places": [
+  {
+   "id": "emirates-of-ylaruam",
+   "name": "Emirates of Ylaruam",
+   "kind": "kingdom",
+   "x": 0.82313,
+   "y": 0.51601,
+   "summary": "A confederation of six desert emirates under the Sultan in Ylaruam, built by the prophet-warrior Suleiman Al-Kalim, who united the Alasiyan and Makistani tribes in the 820s, drove out the Alphatian and Thyatian colonial overlords and gave his people the Eternal Truth and the Dream of turning the desert into a garden. Natives say “the Emirates”; Ylaruam is only the capital. Famous for horses, steel and the Eternal University; harsh to unbelievers and lawbreakers, hospitable to guests.",
+   "facts": [
+    [
+     "Government",
+     "The Sultan, chosen with the Council of Preceptors in Ylaruam; an emir over each emirate; tribal sheiks and chiefs"
+    ],
+    [
+     "Emirates",
+     "Alasiya, Makistan, Nithia, Abbashan, Nicostenia, Dythestenia"
+    ],
+    [
+     "Faith",
+     "The Eternal Truth of Al-Kalim, set down in the Nahmeh"
+    ],
+    [
+     "Factions",
+     "The ruling Preceptors (succession by wisdom) against the Kin (Al-Kalim’s blood descendants), centred on Abbashan"
+    ],
+    [
+     "Coin",
+     "Dinar (gold), dirham (silver), fals (copper); unbelievers pay a poll tax"
+    ],
+    [
+     "History",
+     "825 AC Al-Kalim takes Ylaruam; 826 Parsa, Ctesiphon, Cinsa-Men-Noo; 827 siege of Jaboor ends Alphatian rule; 830 siege of Tameronikas ends Thyatian rule; 831 the Confederation; 858 the Eternal University; 900 Al-Kalim’s “death”"
+    ]
+   ],
+   "secret": "Al-Kalim did not die in 900: his death was announced to hide his disappearance on the Path of the Dynast toward Immortality.",
+   "later": "Canon has the Kin faction take power in Ylaruam around AC 1050, with the Preceptors driven into the desert.",
+   "pages": "p. 3–5, 10, 29–30"
+  },
+  {
+   "id": "alasiyan-desert",
+   "name": "Alasiyan Desert",
+   "kind": "desert",
+   "x": 0.80255,
+   "y": 0.53373,
+   "summary": "The great desert basin draining all the region’s water underground; half hardy pasture after the violent spring storms, half dunes, salt flats and bare rock. Sandstorms of two or three days can drive travellers mad. The basin is slowly sinking; scholars say it may one day be an inland sea.",
+   "pages": "p. 6–7"
+  },
+  {
+   "id": "great-salt-basin",
+   "name": "Great Salt Basin",
+   "kind": "desert",
+   "x": 0.83686,
+   "y": 0.49829,
+   "summary": "The salt flats near sea level west of Ylaruam, among the most forbidding deserts of the Emirates.",
+   "pages": "p. 6"
+  },
+  {
+   "id": "emirate-of-alasiya",
+   "name": "Emirate of Alasiya",
+   "kind": "emirate",
+   "x": 0.75641,
+   "y": 0.48828,
+   "summary": "The largest emirate, covering the whole desert basin: a vast wasteland of nomad tribes with Ylaruam, small, cultured and safe, at its heart. Nomads trade horses, camels and hides for grain, cloth, carpets and coffee; salt, naphtha and tar are gathered in remote places.",
+   "facts": [
+    [
+     "Area",
+     "27,720 sq. mi."
+    ],
+    [
+     "Population",
+     "78,000 (Ylaruam 13,000 plus 7,000 in its suburbs)"
+    ],
+    [
+     "Tribal seats",
+     "Kuznetz, Deraan, Sulba, Tel al Kebir, Hedjazi"
+    ]
+   ],
+   "pages": "p. 6, 10–11"
+  },
+  {
+   "id": "emirate-of-makistan",
+   "name": "Emirate of Makistan",
+   "kind": "emirate",
+   "x": 0.70494,
+   "y": 0.46639,
+   "summary": "The fertile, grassy Ust-Urt Valley, settled about 100 AC by nomads of Ethengar stock. The Makistani are cheerful, hospitable, casual traders and deadly horse archers whose emir is still called “khan”; their towns are just big villages of sod, stone and tents, with no walls.",
+   "facts": [
+    [
+     "Area",
+     "6,552 sq. mi."
+    ],
+    [
+     "Population",
+     "31,500"
+    ],
+    [
+     "Towns",
+     "Parsa (capital, 2,000), Warqa, Uruk, Anram (1,500 each)"
+    ],
+    [
+     "Goods",
+     "Wheat, millet, rice; blankets, rugs, tents, laminated bows, lamellar armour"
+    ]
+   ],
+   "pages": "p. 8–9, 12"
+  },
+  {
+   "id": "emirate-of-nithia",
+   "name": "Emirate of Nithia",
+   "kind": "emirate",
+   "x": 0.88356,
+   "y": 0.46743,
+   "summary": "A wasteland along the northern foothills and a short, exhausted coastal plain, where few follow the Eternal Truth, squabbling chiefs squeeze a wretched peasantry, and slavers and cut-throats can be hired. Only Cinsa-Men-Noo prospers, from the caravan road and mines of marble, gold, silver, iron and copper. Primitive pure-blooded Nithians haunt the highland wastes.",
+   "facts": [
+    [
+     "Area",
+     "7,560 sq. mi."
+    ],
+    [
+     "Population",
+     "17,600"
+    ],
+    [
+     "Towns",
+     "Surra-Man-Raa (2,000), Cinsa-Men-Noo (1,100)"
+    ]
+   ],
+   "secret": "The Nithian Empire fell around 500 BC and the Immortals erased it from memory; its highland savages keep shamans who raise the dead and call on fire beings.",
+   "pages": "p. 8, 11"
+  },
+  {
+   "id": "emirate-of-abbashan",
+   "name": "Emirate of Abbashan",
+   "kind": "emirate",
+   "x": 0.89367,
+   "y": 0.52915,
+   "summary": "A growing emirate around a great interior oasis, ascetic and intensely hostile to foreigners, proud of its desert toughness and scornful of luxury. In 993 AC treaties added the ports of Jaboor and Fabia, and the emir now commissions new caravan routes inland to rival Ylaruam.",
+   "facts": [
+    [
+     "Area",
+     "4,536 sq. mi."
+    ],
+    [
+     "Population",
+     "30,000"
+    ],
+    [
+     "Towns",
+     "Abbashan (4,300), Fabia (2,500), Jaboor (2,000)"
+    ]
+   ],
+   "secret": "Abbashan is the centre of the Kin faction, aided by the Thugs, a fanatic cult of assassins and kidnappers working to overthrow the Preceptors.",
+   "pages": "p. 10–11"
+  },
+  {
+   "id": "emirate-of-nicostenia",
+   "name": "Emirate of Nicostenia",
+   "kind": "emirate",
+   "x": 0.89557,
+   "y": 0.5723,
+   "summary": "A former Thyatian colony on the southeast coast, cosmopolitan and mercantile, the only source of timber in the Emirates. Its ports import silks, porcelain and paper and export carpets, weapons, jewellery, perfume, horses and precious metals; coffee, tea, spices, sugar and wine go inland.",
+   "facts": [
+    [
+     "Area",
+     "3,780 sq. mi."
+    ],
+    [
+     "Population",
+     "65,000"
+    ],
+    [
+     "Towns",
+     "Tameronikas (capital, 4,000), Cubis (1,000)"
+    ]
+   ],
+   "pages": "p. 12"
+  },
+  {
+   "id": "emirate-of-dythestenia",
+   "name": "Emirate of Dythestenia",
+   "kind": "emirate",
+   "x": 0.83457,
+   "y": 0.58169,
+   "summary": "Barren highlands and badlands below the Altan Tepes, with nomads, a few caravan settlements and mines of the carbon-rich iron prized by Ylari swordsmiths. Lately raided by monster tribes and giants pushed north by Thyatian expeditions, so the emir hires mercenaries.",
+   "facts": [
+    [
+     "Area",
+     "4,032 sq. mi."
+    ],
+    [
+     "Population",
+     "7,600"
+    ],
+    [
+     "Capital",
+     "Ctesiphon (1,000)"
+    ]
+   ],
+   "pages": "p. 12"
+  },
+  {
+   "id": "ylaruam",
+   "name": "Ylaruam",
+   "kind": "capital",
+   "x": 0.77548,
+   "y": 0.50392,
+   "summary": "The capital, a small but lovely city of glittering gold-capped spires at the Ylaruam Oasis, where Al-Kalim made his tribal seat in 825 AC. Home of the Sultan and the Eternal University, one of the finest in the world, with scholars lecturing in its plazas and gardens; famous for dwarven jewellers and smiths, carpets and Ylari steel. Safe even for foreigners.",
+   "facts": [
+    [
+     "Population",
+     "13,000, with 7,000 more in the suburbs"
+    ]
+   ],
+   "sites": [
+    [
+     "The Sultan’s palace and the Vouchery District",
+     "Mosaics, fountains, gardens and the Great Throne Room with its arched ceiling."
+    ],
+    [
+     "The Eternal University",
+     "Founded 858 AC to research the paths to Immortality; its museum shows giant bones from the southwestern uplands."
+    ],
+    [
+     "The Council of Preceptors",
+     "Holds the Seal Ring that commands efreeti, lent to heroes in national crises."
+    ]
+   ],
+   "pages": "p. 3, 10, 30"
+  },
+  {
+   "id": "parsa",
+   "name": "Parsa",
+   "kind": "town",
+   "x": 0.69827,
+   "y": 0.47994,
+   "summary": "Capital of Makistan at the foot of the Ust-Urt Valley, an oasis caravan stop on the road between Ethengar, Rockhome, Darokin and the coast; Makistani live in hut-and-tent quarters. A comfortable stop but a poor market.",
+   "pages": "p. 8, 11, 30"
+  },
+  {
+   "id": "warqa",
+   "name": "Warqa",
+   "kind": "village",
+   "x": 0.69827,
+   "y": 0.42073,
+   "summary": "One of the Makistani valley towns, really a big unwalled village.",
+   "pages": "p. 12"
+  },
+  {
+   "id": "uruk",
+   "name": "Uruk",
+   "kind": "village",
+   "x": 0.6977,
+   "y": 0.43366,
+   "summary": "One of the Makistani valley towns, really a big unwalled village.",
+   "pages": "p. 12"
+  },
+  {
+   "id": "anram",
+   "name": "Anram",
+   "kind": "village",
+   "x": 0.69827,
+   "y": 0.45347,
+   "summary": "One of the Makistani valley towns, really a big unwalled village.",
+   "pages": "p. 12"
+  },
+  {
+   "id": "kuznetz",
+   "name": "Kuznetz",
+   "kind": "village",
+   "x": 0.77624,
+   "y": 0.54249,
+   "summary": "An Alasiyan tribal seat south of Ylaruam (about 1,050).",
+   "pages": "p. 3, 10"
+  },
+  {
+   "id": "deraan",
+   "name": "Deraan",
+   "kind": "village",
+   "x": 0.76633,
+   "y": 0.45034,
+   "summary": "An Alasiyan tribal seat in the north (about 1,100).",
+   "pages": "p. 10"
+  },
+  {
+   "id": "sulba",
+   "name": "Sulba",
+   "kind": "village",
+   "x": 0.73964,
+   "y": 0.49975,
+   "summary": "An Alasiyan tribal seat at an oasis west of Ylaruam (about 1,000).",
+   "pages": "p. 10"
+  },
+  {
+   "id": "tel-al-kebir",
+   "name": "Tel al Kebir",
+   "kind": "village",
+   "x": 0.7974,
+   "y": 0.47598,
+   "summary": "The largest Alasiyan tribal seat (about 1,900), on the caravan road north of Ylaruam.",
+   "pages": "p. 10"
+  },
+  {
+   "id": "hedjazi",
+   "name": "Hedjazi",
+   "kind": "village",
+   "x": 0.81818,
+   "y": 0.54937,
+   "summary": "An Alasiyan tribal seat at a desert oasis (about 1,200).",
+   "pages": "p. 10"
+  },
+  {
+   "id": "cinsa-men-noo",
+   "name": "Cinsa-Men-Noo",
+   "kind": "town",
+   "x": 0.80788,
+   "y": 0.46952,
+   "summary": "The nicest town in Nithia, on the caravan route north, living on trade and the nearby mines; locals cater to adventurers and expeditions, and the summer nomad camps make it a good market. Taken by Al-Kalim in 826 AC.",
+   "pages": "p. 5, 11, 29–30"
+  },
+  {
+   "id": "surra-man-raa",
+   "name": "Surra-Man-Raa",
+   "kind": "town",
+   "x": 0.92417,
+   "y": 0.47077,
+   "summary": "Nithia’s chief town on the coast, which merchants call a disgrace fit only for a cleansing by the Sultan’s army.",
+   "secret": "Deep in the Nithian royal catacombs nearby, an artifact placed by the Immortals makes all who pass within 24 miles forget what they know of Nithia — the Magians and Barimoor both covet it.",
+   "pages": "p. 11, 30"
+  },
+  {
+   "id": "abbashan",
+   "name": "Abbashan",
+   "kind": "city",
+   "x": 0.87022,
+   "y": 0.52956,
+   "summary": "The big oasis city of the emirate, clean, austere and unwelcoming to foreigners; a market only for coffee, weapons and fine horses, and a good place for cheap serviceable arms and armour.",
+   "pages": "p. 11, 29–30"
+  },
+  {
+   "id": "jaboor",
+   "name": "Jaboor",
+   "kind": "town",
+   "x": 0.91692,
+   "y": 0.52644,
+   "summary": "A modest coastal port, once the last Alphatian stronghold (taken by Al-Kalim in 827 AC), joined to Abbashan in 993.",
+   "pages": "p. 5, 11"
+  },
+  {
+   "id": "fabia",
+   "name": "Fabia",
+   "kind": "town",
+   "x": 0.91216,
+   "y": 0.56251,
+   "summary": "A modest coastal port of about 2,500, joined to Abbashan in 993 AC.",
+   "pages": "p. 11"
+  },
+  {
+   "id": "cubis",
+   "name": "Cubis",
+   "kind": "town",
+   "x": 0.90644,
+   "y": 0.58544,
+   "summary": "A Nicostenian trading port (about 1,000).",
+   "pages": "p. 12"
+  },
+  {
+   "id": "tameronikas",
+   "name": "Tameronikas",
+   "kind": "city",
+   "x": 0.90644,
+   "y": 0.61713,
+   "summary": "Capital of Nicostenia, a pleasant cosmopolitan port full of foreigners and quality imports; the last Thyatian stronghold, taken in 830 AC.",
+   "pages": "p. 5, 12, 29–30"
+  },
+  {
+   "id": "ctesiphon",
+   "name": "Ctesiphon",
+   "kind": "town",
+   "x": 0.77586,
+   "y": 0.56918,
+   "summary": "Capital of Dythestenia at a junction of caravan routes with year-round springs: “a nasty spot” rich from the mines, where outfitters and guides serve every kind of expedition.",
+   "pages": "p. 5, 12, 29–30"
+  },
+  {
+   "id": "kirkuk",
+   "name": "Kirkuk",
+   "kind": "town",
+   "x": 0.80255,
+   "y": 0.58544,
+   "summary": "A big, busy village of stone buildings and towers with a market twice a week, where four nomad tribes camp in summer for games, feasts and trade. The Gazetteer’s sample village for starting adventurers.",
+   "people": [
+    {
+     "name": "Mustapha",
+     "role": "Secretary of Kirkuk",
+     "text": "A knowledgeable local official and a good ally for newcomers."
+    },
+    {
+     "name": "Murad",
+     "role": "Mufti of Kirkuk",
+     "text": "The village’s religious authority, another useful informant."
+    },
+    {
+     "name": "Hannarr",
+     "role": "Dwarf of Kirkuk",
+     "text": "A dwarf living in Kirkuk who helps adventurers find their feet."
+    }
+   ],
+   "secret": "Beneath the ruins of the old Thyatian fort lies a treasure vault that may hold the Carnelian Idol of the mage Moracles, who died defending it against Al-Kalim.",
+   "pages": "p. 29, 38–52"
+  },
+  {
+   "id": "valley-of-death",
+   "name": "Valley of Death",
+   "kind": "landmark",
+   "x": 0.74822,
+   "y": 0.47702,
+   "summary": "A desert valley east of Parsa where the Brass Horsemen, golems of the fabled City of Brass, have been met; a lost civilisation lies buried deep beneath it.",
+   "pages": "p. 59, 64"
+  },
+  {
+   "id": "cynidicea",
+   "name": "Cynidicea",
+   "kind": "ruins",
+   "x": 0.71867,
+   "y": 0.47953,
+   "summary": "The buried lost city beneath the Valley of Death (module B4, The Lost City).",
+   "pages": "p. 64"
+  },
+  {
+   "id": "the-dead-place",
+   "name": "The Dead Place",
+   "kind": "battlefield",
+   "x": 0.87975,
+   "y": 0.45659,
+   "summary": "A taboo spot in the Nithian highlands known only to the degenerate Nithian tribes.",
+   "secret": "Where the Immortals fought and destroyed Thanatos’ hold on Nithia; he tore open wormholes to dozens of planes, and things still leak out.",
+   "pages": "p. 63"
+  }
+ ]
+}

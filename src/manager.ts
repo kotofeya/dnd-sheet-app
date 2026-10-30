@@ -1,7 +1,7 @@
 // src/manager.ts
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { Character } from './types'; // ИМПОРТИРУЕМ НАШИ ТИПЫ
+import { Character } from './types'; // the character's types
 
 export class CharacterManager {
     private readonly storageDirectory: string;

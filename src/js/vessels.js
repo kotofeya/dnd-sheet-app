@@ -2,11 +2,23 @@
 // Owned, found or bought vessels are kept as record sheets (Designer's Manual p. 64); the designer
 // works out a new skyship's statistics, cost and building time (pp. 4-16, worksheet p. 62).
 
-const COM = 'Champions of Mystara, Designer\'s Manual';
-const TON_CN = 20000;                                  // one ton = 20,000 cn (p. 4)
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    debouncedSave, escapeHtml, jsStr, okToDiscard, registerModalCloser, sheetConfirm, watchFormEdits
+} from './state.js';
+import { getEffectiveScore } from './paperdoll.js';
+import { addChronicleEntry } from './chronicle.js';
+import { holdingsPay, monthlyPaySource, paySourceLabel, renderHoldings } from './holdings.js';
+import { notesFormModal } from './notes.js';
+import { patchHtml } from './morph.js';
+
+
+export const COM = 'Champions of Mystara, Designer\'s Manual';
+export const TON_CN = 20000;                                  // one ton = 20,000 cn (p. 4)
 
 // Form spell results (p. 13). Iron and steel: the worksheet on p. 62 gives 40 tons, p. 13 gives 20.
-const VESSEL_FORMS = {
+export const VESSEL_FORMS = {
     clothform: { name: 'Clothform (cloth)', spell: 'Clothform', level: 4, area: 900, tons: 1250 / TON_CN, ac: 8, hp: 2 },
     woodform:  { name: 'Woodform (wood)', spell: 'Woodform', level: 5, area: 1000, tons: 25, ac: 6, hp: 12 },
     stoneform: { name: 'Stoneform (stone)', spell: 'Stoneform', level: 6, area: 1000, tons: 75, ac: 6, hp: 20 },
@@ -15,7 +27,7 @@ const VESSEL_FORMS = {
 };
 
 // Alphatian Windriders Table (p. 5), middle of each range. Dimensions from the ship descriptions.
-const WINDRIDERS = {
+export const WINDRIDERS = {
     sloop:      { name: 'Sloop', length: 55, beamDiv: 4, sailors: 38, marines: 30, tons: 85, cargo: 33, day: 140, enc: 70, hp: 30, ac: 6, sails: 8100 },
     schooner:   { name: 'Schooner', length: 70, beamDiv: 3, sailors: 45, marines: 45, tons: 150, cargo: 75, day: 120, enc: 60, hp: 54, ac: 6, sails: 11000 },
     brigantine: { name: 'Brigantine', length: 88, beamDiv: 3, sailors: 75, marines: 75, tons: 285, cargo: 170, day: 120, enc: 60, hp: 84, ac: 6, sails: 13500 },
@@ -24,7 +36,7 @@ const WINDRIDERS = {
 };
 
 // Flying Mounts Chart (p. 60): yards per round, Maneuvering Factor, load (cn), young cost, upkeep a month.
-const FLYING_MOUNTS = [
+export const FLYING_MOUNTS = [
     { name: 'Dragon, blue (small)', speed: 80, mf: 3, load: 9000, cost: 6600, upkeep: 90 },
     { name: 'Dragon, blue (large)', speed: 100, mf: 1, load: 13300, cost: 6600, upkeep: 130 },
     { name: 'Dragon, gold (small)', speed: 80, mf: 3, load: 11000, cost: 11750, upkeep: 110 },
@@ -41,14 +53,15 @@ const FLYING_MOUNTS = [
 ];
 
 // Spells commonly enchanted onto a frame (levels: Rules Cyclopedia; skyship spells pp. 51-53).
-const VESSEL_SPELLS = [
+/** @type {[string, number, string][]} */
+export const VESSEL_SPELLS = [
     ['Float in air', 1, 'lift'], ['Levitate', 2, 'lift'], ['Fly', 3, 'motive'], ['Shield', 1, ''], ['Invisibility', 2, ''],
     ['Displacer field', 2, ''], ['Phantasmal force', 2, ''], ['Climate', 3, ''], ['Haste', 3, ''], ['Create atmosphere', 4, ''],
     ['Dimension door', 4, ''], ['Automatic pilot', 5, ''], ['Teleport', 5, ''], ['Anti-magic shell', 6, ''],
     ['Weather control', 6, ''], ['Travel', 8, ''], ['Contingency', 9, ''],
 ];
 // How an enchantment may be limited (p. 15): cost per section.
-const VESSEL_USES = [
+export const VESSEL_USES = [
     { id: 'perm', label: 'Permanent', cost: (lvl) => 3000 * lvl },
     { id: 'charges', label: 'Charges (rechargeable)', cost: (lvl, n) => 100 * lvl * n },
     { id: 'chargesOnce', label: 'Charges (not rechargeable)', cost: (lvl, n) => 80 * lvl * n },
@@ -60,7 +73,7 @@ const VESSEL_USES = [
 
 // Fittings with a price in the rules: siege weapons and rams (Dark Dungeons Table 8-11), a simple cabin
 // from building parts (Table 8-8: a 10' × 10' polished wood floor and a wooden door). Weight in cn.
-const VESSEL_FITTINGS = [
+export const VESSEL_FITTINGS = [
     { name: 'Ballista', cost: 75, weight: 6000, note: '1d10+6, crew 4' },
     { name: 'Catapult, light', cost: 150, weight: 12000, note: '1d8+8, crew 1 artillerist + 5' },
     { name: 'Catapult, heavy', cost: 250, weight: 18000, note: '1d10+10, crew 1 artillerist + 7' },
@@ -71,32 +84,32 @@ const VESSEL_FITTINGS = [
     { name: 'Cabin, 10\' × 10\' (wood floor and door)', cost: 50, weight: 0, note: 'Dark Dungeons building parts' },
 ];
 // Rare spell components (p. 15): the DM may be generous or charge up to double the enchanting cost.
-const VESSEL_COMPONENTS = [['none', 'Included in the enchanting cost'], ['half', 'Half again (+50% of enchanting)'], ['double', 'Double (+100% of enchanting)']];
+export const VESSEL_COMPONENTS = [['none', 'Included in the enchanting cost'], ['half', 'Half again (+50% of enchanting)'], ['double', 'Double (+100% of enchanting)']];
 
-const VESSEL_STATUS = [
+export const VESSEL_STATUS = [
     ['owned', 'In service'], ['building', 'Being built'], ['design', 'Design only'], ['docked', 'Laid up / docked'], ['lost', 'Lost or destroyed'],
 ];
-const VESSEL_ORIGINS = [['built', 'Built'], ['found', 'Found on an adventure'], ['bought', 'Bought'], ['captured', 'Captured'], ['gift', 'Gift or reward']];
+export const VESSEL_ORIGINS = [['built', 'Built'], ['found', 'Found on an adventure'], ['bought', 'Bought'], ['captured', 'Captured'], ['gift', 'Gift or reward']];
 
 // Maneuvering Factors (p. 11): by length; one category better when moved by magic.
-const MF_STEPS = [[2, 5, 3], [10, 3, 1], [50, 1, 1 / 2], [250, 1 / 2, 1 / 3], [1250, 1 / 3, 1 / 5], [Infinity, 1 / 5, 1 / 10]];
-function mfIndex(length) { const L = Number(length) || 0; return MF_STEPS.findIndex(s => L <= s[0]); }
-function mfValue(idx, aero) { const i = Math.max(0, Math.min(MF_STEPS.length - 1, idx)); return MF_STEPS[i][aero ? 1 : 2]; }
-function mfText(v) {
+export const MF_STEPS = [[2, 5, 3], [10, 3, 1], [50, 1, 1 / 2], [250, 1 / 2, 1 / 3], [1250, 1 / 3, 1 / 5], [Infinity, 1 / 5, 1 / 10]];
+export function mfIndex(length) { const L = Number(length) || 0; return MF_STEPS.findIndex(s => L <= s[0]); }
+export function mfValue(idx, aero) { const i = Math.max(0, Math.min(MF_STEPS.length - 1, idx)); return MF_STEPS[i][aero ? 1 : 2]; }
+export function mfText(v) {
     if (!(v > 0)) return '—';
     if (v >= 1) return String(Math.round(v));
     const d = Math.round(1 / v);
     return `1/${d}`;
 }
 // Tonnage/Lift Capacity → maximum Air Speed (p. 62).
-function loadSpeedPct(ratio) {
+export function loadSpeedPct(ratio) {
     if (!(ratio > 0)) return 100;
     const steps = [[1, 100], [1.2, 90], [1.4, 80], [1.6, 70], [1.8, 60], [2, 50]];
     const hit = steps.find(s => ratio <= s[0] + 1e-9);
     return hit ? hit[1] : 0;
 }
 // Hull damage effects (Vessel Damage Summary, p. 63).
-function hullDamageNote(v) {
+export function hullDamageNote(v) {
     const max = Number(v.hpMax) || 0, cur = Number(v.hp ?? max);
     if (!max) return '';
     const lost = (max - cur) / max;
@@ -111,7 +124,7 @@ function hullDamageNote(v) {
 
 // ---------------------------------------------------------------------------
 // The designer's arithmetic
-function vesselDefaultsDesign() {
+export function vesselDefaultsDesign() {
     return {
         name: '', shape: 'ship', preset: '', length: 100, beam: 30, depth: 15, area: '', thickness: 1, aero: true,
         hull: 'woodform', plating: '', fxWeight: 0, fxHp: 0, fxAc: 0, fxLook: 0,
@@ -123,7 +136,7 @@ function vesselDefaultsDesign() {
     };
 }
 
-function vesselArea(d) {
+export function vesselArea(d) {
     const L = Number(d.length) || 0, B = Number(d.beam) || 0, D = Number(d.depth) || 0;
     if (d.shape === 'custom') return Math.max(0, Number(d.area) || 0);
     if (d.shape === 'flat') return L * B;
@@ -134,7 +147,7 @@ function vesselArea(d) {
     return D > B / 2 ? half + 2 * L * (D - B / 2) : half;
 }
 
-function vesselDesignCalc(d) {
+export function vesselDesignCalc(d) {
     const form = VESSEL_FORMS[d.hull] || VESSEL_FORMS.woodform;
     const plate = d.plating ? VESSEL_FORMS[d.plating] : null;
     const area = vesselArea(d);
@@ -269,13 +282,13 @@ function vesselDesignCalc(d) {
     };
 }
 
-const fmtTons = t => {
+export const fmtTons = t => {
     if (!(t > 0)) return '0 tons';
     if (t < 1) return `${Math.round(t * TON_CN).toLocaleString('en-US')} cn`;
     return `${(Math.round(t * 10) / 10).toLocaleString('en-US')} tons`;
 };
-const fmtVGp = n => `${Math.round(Number(n) || 0).toLocaleString('en-US')} gp`;
-function fmtDays(n) {
+export const fmtVGp = n => `${Math.round(Number(n) || 0).toLocaleString('en-US')} gp`;
+export function fmtDays(n) {
     n = Math.round(Number(n) || 0);
     if (n >= 336) return `${n.toLocaleString('en-US')} days (about ${Math.round(n / 336 * 10) / 10} years)`;
     if (n >= 28) return `${n.toLocaleString('en-US')} days (about ${Math.round(n / 28)} months)`;
@@ -284,7 +297,7 @@ function fmtDays(n) {
 
 // ---------------------------------------------------------------------------
 // State
-function vesselsState(ch = currentCharacter) {
+export function vesselsState(ch = currentCharacter) {
     if (!ch) return [];
     if (!Array.isArray(ch.vessels)) ch.vessels = [];
     ch.vessels.forEach(v => {
@@ -295,43 +308,43 @@ function vesselsState(ch = currentCharacter) {
     });
     return ch.vessels;
 }
-function vesselId() { return `ves_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; }
-function findVessel(id) { return vesselsState().find(v => v.id === id) || null; }
-function vesselsSave() {
+export function vesselId() { return `ves_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; }
+export function findVessel(id) { return vesselsState().find(v => v.id === id) || null; }
+export function vesselsSave() {
     if (typeof debouncedSave === 'function') debouncedSave();
     if (typeof renderHoldings === 'function') renderHoldings(); else renderVessels();   // household costs include vessel upkeep
 }
-function vesselsLog(text, data = {}) { if (typeof addChronicleEntry === 'function') addChronicleEntry('holding', text, data); }
-const vNum = v => { const n = Number(String(v ?? '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
+export function vesselsLog(text, data = {}) { if (typeof addChronicleEntry === 'function') addChronicleEntry('holding', text, data); }
+export const vNum = v => { const n = Number(String(v ?? '').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : 0; };
 // Monthly upkeep of vessels in service (crew wages, mounts' feed, repairs): paid with the household costs.
-function vesselsMonthlyBills(ch = currentCharacter) {
+export function vesselsMonthlyBills(ch = currentCharacter) {
     return vesselsState(ch).filter(v => ['owned', 'docked'].includes(v.status) && vNum(v.upkeep) > 0).map(v => ({ name: v.name || 'Vessel', amount: vNum(v.upkeep) }));
 }
 
 // ---------------------------------------------------------------------------
 // Rendering (a card under the homes on the Holdings tab)
-function renderVessels() {
+export function renderVessels() {
     const root = document.getElementById('vessels-root');
     if (!root || !currentCharacter) return;
     const list = vesselsState();
     const active = list.filter(v => v.status !== 'lost');
-    root.innerHTML = `
+    patchHtml(root, `
     <div class="card comp-summary">
         <div class="panel-head">
             <h2 style="display: inline-flex; align-items: center; gap: 8px;">${getIcon('wagon', 18)} Skyships &amp; Vessels</h2>
             <div class="panel-head-tools">
-                <button type="button" class="btn btn-sm" onclick="openVesselEditor()">+ Add a vessel you have</button>
-                <button type="button" class="btn btn-sm btn-accent" onclick="openSkyshipDesigner()">Design a skyship</button>
+                <button type="button" class="btn btn-sm" data-on-click="openVesselEditor()">+ Add a vessel you have</button>
+                <button type="button" class="btn btn-sm btn-accent" data-on-click="openSkyshipDesigner()">Design a skyship</button>
             </div>
         </div>
         <p class="sub-caption">Flying ships and other craft the character owns, captured or found. Design a new skyship to work out her size, lift, speed, cost and building time, or record one you already have from its record sheet.</p>
         <div class="tally"><span>Vessels <strong>${active.length}</strong></span>${vesselsMonthlyBills().length ? `<span>Upkeep <strong>${fmtVGp(vesselsMonthlyBills().reduce((s, b) => s + b.amount, 0))}</strong> / month (paid with household costs)</span>` : ''}</div>
     </div>
     ${list.length ? list.map(vesselCard).join('') : '<div class="card"><div class="ledger-note">No vessels yet.</div></div>'}
-    <div class="arc-source">${escapeHtml(COM)}: designing pp. 4-11, building pp. 12-16, flying mounts p. 60, worksheet p. 62, damage p. 63, record sheet p. 64</div>`;
+    <div class="arc-source">${escapeHtml(COM)}: designing pp. 4-11, building pp. 12-16, flying mounts p. 60, worksheet p. 62, damage p. 63, record sheet p. 64</div>`);
 }
 
-function vesselCard(v) {
+export function vesselCard(v) {
     const st = VESSEL_STATUS.find(s => s[0] === v.status) || VESSEL_STATUS[0];
     const origin = VESSEL_ORIGINS.find(o => o[0] === v.origin);
     const hpMax = vNum(v.hpMax), hp = v.hp === '' || v.hp == null ? hpMax : vNum(v.hp);
@@ -344,26 +357,26 @@ function vesselCard(v) {
             <div class="xp-bar" style="margin: 6px 0;"><div class="xp-bar-fill" style="width: ${Math.min(100, Math.round((b.done || 0) / b.sections * 100))}%;"></div></div>
             <div class="tally"><span>Enchanting spent <strong>${fmtVGp(b.spent || 0)}</strong> of ${fmtVGp(b.cost || 0)}</span>${b.otherCost ? `<span>Other costs <strong>${fmtVGp(b.otherCost)}</strong> ${b.otherPaid ? '(paid)' : ''}</span>` : ''}<span>About <strong>${Math.round(b.perSectionDays || 0)} days</strong> a section</span>${b.failures ? `<span>Failed sections <strong>${b.failures}</strong></span>` : ''}</div>
             <div class="arc-actions">
-                <button type="button" class="btn btn-sm btn-accent" onclick="vesselSectionDone('${v.id}', true)" title="Pay one section's enchanting and mark it finished">Section finished</button>
-                <button type="button" class="btn btn-sm" onclick="vesselSectionDone('${v.id}', false)" title="An enchantment failed: the section is discarded and must be made again (its cost is spent)">Section failed</button>
-                ${b.otherCost && !b.otherPaid ? `<button type="button" class="btn btn-sm" onclick="vesselPayOther('${v.id}')" title="Components, wages, fittings and the rest">Pay other costs</button>` : ''}
-                ${(b.done || 0) >= b.sections ? `<button type="button" class="btn btn-sm btn-accent" onclick="launchVessel('${v.id}')">Launch her!</button>` : ''}
+                <button type="button" class="btn btn-sm btn-accent" data-on-click="vesselSectionDone('${jsStr(v.id)}', true)" title="Pay one section's enchanting and mark it finished">Section finished</button>
+                <button type="button" class="btn btn-sm" data-on-click="vesselSectionDone('${jsStr(v.id)}', false)" title="An enchantment failed: the section is discarded and must be made again (its cost is spent)">Section failed</button>
+                ${b.otherCost && !b.otherPaid ? `<button type="button" class="btn btn-sm" data-on-click="vesselPayOther('${jsStr(v.id)}')" title="Components, wages, fittings and the rest">Pay other costs</button>` : ''}
+                ${(b.done || 0) >= b.sections ? `<button type="button" class="btn btn-sm btn-accent" data-on-click="launchVessel('${jsStr(v.id)}')">Launch her!</button>` : ''}
             </div>
         </div>` : '';
     return `
     <div class="card hold-card${v.status === 'lost' ? ' gone' : ''}">
         <div class="arc-row-head">
-            <div><button type="button" class="link-btn comp-name-btn" onclick="openVesselEditor('${v.id}')">${escapeHtml(v.name || 'Unnamed vessel')}</button>
+            <div><button type="button" class="link-btn comp-name-btn" data-on-click="openVesselEditor('${jsStr(v.id)}')">${escapeHtml(v.name || 'Unnamed vessel')}</button>
                 <span class="comp-status">${escapeHtml(st[1])}</span>${origin ? ` <span class="tag">${escapeHtml(origin[1])}</span>` : ''}</div>
             <span class="arc-actions" style="margin: 0;">
-                ${v.design ? `<button type="button" class="btn btn-sm" onclick="openSkyshipDesigner('${v.id}')">Designer</button>` : ''}
-                <button type="button" class="btn btn-sm" onclick="openVesselEditor('${v.id}')">Record sheet</button>
+                ${v.design ? `<button type="button" class="btn btn-sm" data-on-click="openSkyshipDesigner('${jsStr(v.id)}')">Designer</button>` : ''}
+                <button type="button" class="btn btn-sm" data-on-click="openVesselEditor('${jsStr(v.id)}')">Record sheet</button>
             </span>
         </div>
         ${v.description ? `<div class="nc-meta">${escapeHtml(v.description)}</div>` : ''}
         <div class="tally" style="margin: 6px 0; flex-wrap: wrap; row-gap: 4px;">
             ${line('AC', v.ac)}
-            ${hpMax ? `<span>Hull <strong>${hp} / ${hpMax}</strong> <button type="button" class="icon-btn" onclick="vesselHull('${v.id}', -1)" title="Damage">-</button><button type="button" class="icon-btn" onclick="vesselHull('${v.id}', 1)" title="Repair">+</button></span>` : ''}
+            ${hpMax ? `<span>Hull <strong>${hp} / ${hpMax}</strong> <button type="button" class="icon-btn" data-on-click="vesselHull('${jsStr(v.id)}', -1)" title="Damage">-</button><button type="button" class="icon-btn" data-on-click="vesselHull('${jsStr(v.id)}', 1)" title="Repair">+</button></span>` : ''}
             ${v.airDay || v.airEnc ? `<span>Air Speed <strong>${vNum(v.airDay)} (${vNum(v.airEnc)})</strong></span>` : ''}
             ${line('MF', v.mf)}
             ${line('Tonnage', v.tonnage)}
@@ -385,7 +398,7 @@ function vesselCard(v) {
 
 // ---------------------------------------------------------------------------
 // Record sheet editor (p. 64) for vessels you already have
-async function openVesselEditor(id = null, preset = null) {
+export async function openVesselEditor(id = null, preset = null) {
     const v = id ? findVessel(id) : null;
     const wr = preset ? WINDRIDERS[preset] : null;
     const values = v ? { ...v } : wr ? {
@@ -417,7 +430,7 @@ async function openVesselEditor(id = null, preset = null) {
             { key: 'defensesText', label: 'Defenses', wide: true, max: 300, placeholder: 'e.g. Shield (AC 5), invisibility 1/day' },
             { key: 'notes', label: 'Notes', type: 'textarea', wide: true, rows: 3, placeholder: 'Where she is moored, captain, history...' },
         ],
-        extraHtml: v ? '' : `<p class="sub-caption arc-note">Quick start from the Alphatian Windriders Table (p. 5): ${Object.entries(WINDRIDERS).map(([k, w]) => `<button type="button" class="link-btn" onclick="window.__vesselPreset='${k}'; document.querySelector('#notes-form-modal [data-act=cancel]').click();">${w.name}</button>`).join(' · ')}</p>`,
+        extraHtml: v ? '' : `<p class="sub-caption arc-note">Quick start from the Alphatian Windriders Table (p. 5): ${Object.entries(WINDRIDERS).map(([k, w]) => `<button type="button" class="link-btn" data-on-click="pickVesselPreset('${jsStr(k)}')">${w.name}</button>`).join(' · ')}</p>`,
     });
     if (window.__vesselPreset) { const p = window.__vesselPreset; delete window.__vesselPreset; return openVesselEditor(null, p); }
     if (!res) return;
@@ -437,7 +450,7 @@ async function openVesselEditor(id = null, preset = null) {
     vesselsSave();
 }
 
-function vesselHull(id, delta) {
+export function vesselHull(id, delta) {
     const v = findVessel(id); if (!v) return;
     const max = vNum(v.hpMax);
     const cur = v.hp === '' || v.hp == null ? max : vNum(v.hp);
@@ -446,7 +459,7 @@ function vesselHull(id, delta) {
 }
 
 // Building progress: each finished section is paid for (from the bills' money source).
-async function vesselSectionDone(id, ok) {
+export async function vesselSectionDone(id, ok) {
     const v = findVessel(id); if (!v || !v.build) return;
     const b = v.build;
     const cost = b.sections ? Math.round((b.cost || 0) / b.sections) : 0;
@@ -459,7 +472,7 @@ async function vesselSectionDone(id, ok) {
     if (ok) b.done = Math.min(b.sections, (b.done || 0) + 1); else b.failures = (b.failures || 0) + 1;
     vesselsSave();
 }
-async function vesselPayOther(id) {
+export async function vesselPayOther(id) {
     const v = findVessel(id); if (!v || !v.build || !v.build.otherCost || v.build.otherPaid) return;
     const src = typeof monthlyPaySource === 'function' ? monthlyPaySource() : 'purse';
     if (!(await sheetConfirm(`Pay the other building costs of ${v.name} (components, wages, fittings and the rest), ${fmtVGp(v.build.otherCost)}, from your ${typeof paySourceLabel === 'function' ? paySourceLabel(src) : 'purse'}?`, 'Pay'))) return;
@@ -468,7 +481,7 @@ async function vesselPayOther(id) {
     vesselsLog(`${v.name}: paid ${fmtVGp(v.build.otherCost)} of other building costs.`);
     vesselsSave();
 }
-function launchVessel(id) {
+export function launchVessel(id) {
     const v = findVessel(id); if (!v) return;
     v.status = 'owned';
     if (v.hp === '' || v.hp == null) v.hp = v.hpMax;
@@ -478,8 +491,8 @@ function launchVessel(id) {
 
 // ---------------------------------------------------------------------------
 // The skyship designer
-let skyDesign = null, skyDesignVessel = null;
-function openSkyshipDesigner(id = null) {
+export let skyDesign = null, skyDesignVessel = null;
+export function openSkyshipDesigner(id = null) {
     const v = id ? findVessel(id) : null;
     skyDesignVessel = v ? v.id : null;
     skyDesign = { ...vesselDefaultsDesign(), ...(v && v.design ? JSON.parse(JSON.stringify(v.design)) : {}) };
@@ -498,7 +511,7 @@ function openSkyshipDesigner(id = null) {
     wrap.innerHTML = `<div class="card notes-form-card sky-card">
         <div class="arc-row-head" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
             <h2 style="border: none; padding: 0; margin: 0; font-size: 1.1rem;">Skyship designer</h2>
-            <button type="button" class="icon-btn" onclick="requestCloseSkyshipDesigner()" aria-label="Close">${getIcon('close', 14)}</button>
+            <button type="button" class="icon-btn" data-on-click="requestCloseSkyshipDesigner()" aria-label="Close">${getIcon('close', 14)}</button>
         </div>
         <div class="sky-grid">
             <div id="sky-form"></div>
@@ -507,9 +520,9 @@ function openSkyshipDesigner(id = null) {
         <div class="notes-form-actions">
             <span class="sub-caption" style="margin: 0;">${escapeHtml(COM)}, pp. 4-16 and 62</span>
             <span style="flex: 1;"></span>
-            <button type="button" class="btn btn-sm" onclick="requestCloseSkyshipDesigner()">Cancel</button>
-            <button type="button" class="btn btn-sm" onclick="saveSkyshipDesign('design')">Save the design</button>
-            <button type="button" class="btn btn-sm btn-primary" onclick="saveSkyshipDesign('building')">Start building</button>
+            <button type="button" class="btn btn-sm" data-on-click="requestCloseSkyshipDesigner()">Cancel</button>
+            <button type="button" class="btn btn-sm" data-on-click="saveSkyshipDesign('design')">Save the design</button>
+            <button type="button" class="btn btn-sm btn-primary" data-on-click="saveSkyshipDesign('building')">Start building</button>
         </div>
     </div>`;
     wrap.addEventListener('click', e => { if (e.target === wrap) requestCloseSkyshipDesigner(); });
@@ -518,9 +531,9 @@ function openSkyshipDesigner(id = null) {
     renderSkyForm();
     renderSkyResult();
 }
-function closeSkyshipDesigner() { document.getElementById('skyship-designer')?.remove(); skyDesign = null; }
+export function closeSkyshipDesigner() { document.getElementById('skyship-designer')?.remove(); skyDesign = null; }
 // ✕, Cancel, Esc and a click outside: ask first if anything was changed.
-async function requestCloseSkyshipDesigner() {
+export async function requestCloseSkyshipDesigner() {
     const w = document.getElementById('skyship-designer');
     if (!w) return;
     if (!(await okToDiscard(w))) return;
@@ -528,7 +541,7 @@ async function requestCloseSkyshipDesigner() {
 }
 registerModalCloser('skyship-designer', requestCloseSkyshipDesigner);
 
-function skyField(key, label, type = 'number', opts = {}) {
+export function skyField(key, label, type = 'number', opts = {}) {
     const d = skyDesign;
     const val = d[key] ?? '';
     let input;
@@ -537,7 +550,7 @@ function skyField(key, label, type = 'number', opts = {}) {
     else input = `<input type="${type}" class="stat-input arc-input" data-k="${key}" value="${escapeHtml(String(val))}" ${opts.min !== undefined ? `min="${opts.min}"` : ''} ${opts.step ? `step="${opts.step}"` : ''} placeholder="${escapeHtml(opts.placeholder || '')}">`;
     return `<label class="arc-field ${opts.narrow ? 'arc-narrow' : ''} ${opts.wide ? 'sky-wide' : ''}" ${opts.hide ? 'style="display:none"' : ''}><span class="eyebrow">${escapeHtml(label)}</span>${input}</label>`;
 }
-function renderSkyForm() {
+export function renderSkyForm() {
     const el = document.getElementById('sky-form'); if (!el || !skyDesign) return;
     const d = skyDesign;
     el.innerHTML = `
@@ -615,8 +628,9 @@ function renderSkyForm() {
     };
 }
 // The lift and motive spells are kept in the enchantment list by themselves (rows the designer added: auto).
-function syncSkyRequiredSpells() {
+export function syncSkyRequiredSpells() {
     const d = skyDesign; if (!d) return;
+    /** @type {[string, number][]} */
     const need = [];
     const liftKind = d.lift === 'none' && d.motive === 'fly' ? 'fly' : d.lift;
     if (liftKind === 'fly' || d.motive === 'fly') need.push(['Fly', 3]);
@@ -625,26 +639,26 @@ function syncSkyRequiredSpells() {
     d.spells = (d.spells || []).filter(s => !s.auto || need.some(n => n[0] === s.name));
     need.forEach(([name, level]) => { if (!d.spells.some(s => String(s.name).toLowerCase() === name.toLowerCase())) d.spells.unshift({ name, level, use: 'perm', n: 1, auto: true }); });
 }
-function applySkyPreset(key) {
+export function applySkyPreset(key) {
     const w = WINDRIDERS[key]; if (!w) return;
     Object.assign(skyDesign, { shape: 'ship', aero: true, length: w.length, beam: Math.round(w.length / w.beamDiv), depth: Math.round(w.length / w.beamDiv / 2),
         hull: 'woodform', lift: 'float', motive: 'wind', windEnc: w.enc, crew: w.sailors, marines: w.marines,
         spells: [{ name: 'Float in air', level: 1, use: 'perm', n: 1, auto: true }, ...(key === 'manofwar' ? [{ name: 'Shield', level: 1, use: 'perm', n: 1 }] : [])] });
     renderSkyForm(); renderSkyResult();
 }
-function renderSkySpells() {
+export function renderSkySpells() {
     const el = document.getElementById('sky-spells'); if (!el || !skyDesign) return;
     const rows = skyDesign.spells || (skyDesign.spells = []);
-    el.innerHTML = rows.map((s, i) => `<div class="sky-spell-row">
-        <input type="text" class="stat-input arc-input" list="sky-spell-list" value="${escapeHtml(s.name || '')}" onchange="skySpellSet(${i}, 'name', this.value)" aria-label="Spell">
-        <input type="number" class="stat-input arc-input" min="1" max="9" value="${Number(s.level) || ''}" onchange="skySpellSet(${i}, 'level', this.value)" aria-label="Spell level" title="Spell level">
-        <select class="stat-input arc-input" onchange="skySpellSet(${i}, 'use', this.value)" aria-label="How often">${VESSEL_USES.map(u => `<option value="${u.id}" ${u.id === s.use ? 'selected' : ''}>${u.label}</option>`).join('')}</select>
-        <input type="number" class="stat-input arc-input" min="1" value="${Number(s.n) || 1}" onchange="skySpellSet(${i}, 'n', this.value)" aria-label="How many" title="Charges or uses" ${s.use === 'perm' ? 'disabled' : ''}>
-        <button type="button" class="icon-btn danger" onclick="skySpellRemove(${i})" aria-label="Remove">${getIcon('close', 13)}</button>
+    patchHtml(el, rows.map((s, i) => `<div class="sky-spell-row">
+        <input type="text" class="stat-input arc-input" list="sky-spell-list" value="${escapeHtml(s.name || '')}" data-on-change="skySpellSet(${i}, 'name', this.value)" aria-label="Spell">
+        <input type="number" class="stat-input arc-input" min="1" max="9" value="${Number(s.level) || ''}" data-on-change="skySpellSet(${i}, 'level', this.value)" aria-label="Spell level" title="Spell level">
+        <select class="stat-input arc-input" data-on-change="skySpellSet(${i}, 'use', this.value)" aria-label="How often">${VESSEL_USES.map(u => `<option value="${u.id}" ${u.id === s.use ? 'selected' : ''}>${u.label}</option>`).join('')}</select>
+        <input type="number" class="stat-input arc-input" min="1" value="${Number(s.n) || 1}" data-on-change="skySpellSet(${i}, 'n', this.value)" aria-label="How many" title="Charges or uses" ${s.use === 'perm' ? 'disabled' : ''}>
+        <button type="button" class="icon-btn danger" data-on-click="skySpellRemove(${i})" aria-label="Remove">${getIcon('close', 13)}</button>
     </div>`).join('') + `<datalist id="sky-spell-list">${VESSEL_SPELLS.map(([n]) => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>
-    <button type="button" class="btn btn-sm" onclick="skySpellAdd()">+ Enchantment</button>`;
+    <button type="button" class="btn btn-sm" data-on-click="skySpellAdd()">+ Enchantment</button>`);
 }
-function skySpellSet(i, key, value) {
+export function skySpellSet(i, key, value) {
     const s = skyDesign && skyDesign.spells[i]; if (!s) return;
     delete s.auto;                                  // edited by hand: the designer leaves it alone
     if (key === 'name') {
@@ -656,23 +670,23 @@ function skySpellSet(i, key, value) {
     else s[key] = Number(value) || 0;
     renderSkyResult();
 }
-function skySpellAdd() { skyDesign.spells.push({ name: '', level: 1, use: 'perm', n: 1 }); renderSkySpells(); }
-function skySpellRemove(i) { skyDesign.spells.splice(i, 1); renderSkySpells(); renderSkyResult(); }
+export function skySpellAdd() { skyDesign.spells.push({ name: '', level: 1, use: 'perm', n: 1 }); renderSkySpells(); }
+export function skySpellRemove(i) { skyDesign.spells.splice(i, 1); renderSkySpells(); renderSkyResult(); }
 
-function renderSkyFittings() {
+export function renderSkyFittings() {
     const el = document.getElementById('sky-fittings'); if (!el || !skyDesign) return;
     const rows = skyDesign.fittings || (skyDesign.fittings = []);
-    el.innerHTML = rows.map((f, i) => `<div class="sky-fit-row">
-        <input type="text" class="stat-input arc-input" list="sky-fit-list" value="${escapeHtml(f.name || '')}" onchange="skyFitSet(${i}, 'name', this.value)" aria-label="Fitting" placeholder="e.g. Catapult, light">
-        <input type="number" class="stat-input arc-input" min="1" value="${Number(f.qty) || 1}" onchange="skyFitSet(${i}, 'qty', this.value)" aria-label="How many" title="How many">
-        <input type="number" class="stat-input arc-input" min="0" value="${Number(f.cost) || 0}" onchange="skyFitSet(${i}, 'cost', this.value)" aria-label="Cost each (gp)" title="Cost each (gp)">
-        <input type="number" class="stat-input arc-input" min="0" value="${Number(f.weight) || 0}" onchange="skyFitSet(${i}, 'weight', this.value)" aria-label="Weight each (cn)" title="Weight each (cn)">
-        <button type="button" class="icon-btn danger" onclick="skyFitRemove(${i})" aria-label="Remove">${getIcon('close', 13)}</button>
+    patchHtml(el, rows.map((f, i) => `<div class="sky-fit-row">
+        <input type="text" class="stat-input arc-input" list="sky-fit-list" value="${escapeHtml(f.name || '')}" data-on-change="skyFitSet(${i}, 'name', this.value)" aria-label="Fitting" placeholder="e.g. Catapult, light">
+        <input type="number" class="stat-input arc-input" min="1" value="${Number(f.qty) || 1}" data-on-change="skyFitSet(${i}, 'qty', this.value)" aria-label="How many" title="How many">
+        <input type="number" class="stat-input arc-input" min="0" value="${Number(f.cost) || 0}" data-on-change="skyFitSet(${i}, 'cost', this.value)" aria-label="Cost each (gp)" title="Cost each (gp)">
+        <input type="number" class="stat-input arc-input" min="0" value="${Number(f.weight) || 0}" data-on-change="skyFitSet(${i}, 'weight', this.value)" aria-label="Weight each (cn)" title="Weight each (cn)">
+        <button type="button" class="icon-btn danger" data-on-click="skyFitRemove(${i})" aria-label="Remove">${getIcon('close', 13)}</button>
     </div>`).join('') + (rows.length ? '<div class="sub-caption sky-fit-head"><span>Fitting</span><span>How many</span><span>gp each</span><span>cn each</span></div>' : '')
     + `<datalist id="sky-fit-list">${VESSEL_FITTINGS.map(f => `<option value="${escapeHtml(f.name)}">${f.cost} gp${f.note ? ' · ' + escapeHtml(f.note) : ''}</option>`).join('')}</datalist>
-    <button type="button" class="btn btn-sm" onclick="skyFitAdd()">+ Fitting</button>`;
+    <button type="button" class="btn btn-sm" data-on-click="skyFitAdd()">+ Fitting</button>`);
 }
-function skyFitSet(i, key, value) {
+export function skyFitSet(i, key, value) {
     const f = skyDesign && skyDesign.fittings[i]; if (!f) return;
     if (key === 'name') {
         f.name = value;
@@ -682,14 +696,14 @@ function skyFitSet(i, key, value) {
     } else f[key] = Math.max(0, Number(value) || 0);
     renderSkyResult();
 }
-function skyFitAdd() { skyDesign.fittings.push({ name: '', qty: 1, cost: 0, weight: 0 }); renderSkyFittings(); }
-function skyFitRemove(i) { skyDesign.fittings.splice(i, 1); renderSkyFittings(); renderSkyResult(); }
+export function skyFitAdd() { skyDesign.fittings.push({ name: '', qty: 1, cost: 0, weight: 0 }); renderSkyFittings(); }
+export function skyFitRemove(i) { skyDesign.fittings.splice(i, 1); renderSkyFittings(); renderSkyResult(); }
 
-function renderSkyResult() {
+export function renderSkyResult() {
     const el = document.getElementById('sky-result'); if (!el || !skyDesign) return;
     const c = vesselDesignCalc(skyDesign);
     const row = (k, v, title = '') => `<div class="sky-row" ${title ? `title="${escapeHtml(title)}"` : ''}><span>${k}</span><strong>${v}</strong></div>`;
-    el.innerHTML = `
+    patchHtml(el, `
         <div class="eyebrow eyebrow-strong">Her statistics</div>
         ${row('Hull area', `${c.area.toLocaleString('en-US')} sq ft`)}
         ${row('Frame sections', `${c.sections.toLocaleString('en-US')}${c.mult > 1 ? ` (${c.baseSections + c.plateSections} × ${c.mult})` : ''}`, 'One form spell per section; each special effect doubles the number')}
@@ -724,10 +738,10 @@ function renderSkyResult() {
         <div class="eyebrow eyebrow-strong" style="margin-top: 10px;">Chance per spell, per section</div>
         ${c.chances.map(ch => row(`${escapeHtml(ch.name)} (${ch.level})`, `${ch.pct}%`)).join('')}
         <p class="sub-caption">On a failure the section is discarded and made again. Optional rule: roll once for the first section, then once for the rest; a failure there redoes 1d4 × 10% of them.</p>
-        ${c.warnings.map(w => `<p class="sub-caption arc-note" style="color: var(--danger);">${escapeHtml(w)}</p>`).join('')}`;
+        ${c.warnings.map(w => `<p class="sub-caption arc-note" style="color: var(--danger);">${escapeHtml(w)}</p>`).join('')}`);
 }
 
-function saveSkyshipDesign(mode) {
+export function saveSkyshipDesign(mode) {
     if (!skyDesign) return;
     const d = skyDesign;
     const c = vesselDesignCalc(d);
@@ -763,8 +777,20 @@ function saveSkyshipDesign(mode) {
     vesselsSave();
 }
 
-Object.assign(window, {
-    renderVessels, openVesselEditor, vesselHull, vesselSectionDone, launchVessel, openSkyshipDesigner, closeSkyshipDesigner, requestCloseSkyshipDesigner,
-    saveSkyshipDesign, skySpellSet, skySpellAdd, skySpellRemove, vesselsMonthlyBills, vesselDesignCalc,
-    skyFitSet, skyFitAdd, skyFitRemove, vesselPayOther,
+
+// A Windriders Table preset picked in the new-vessel dialog: close it and start from the preset.
+export function pickVesselPreset(key) {
+    window.__vesselPreset = key;
+    /** @type {HTMLElement | null} */ (document.querySelector('#notes-form-modal [data-act=cancel]'))?.click();
+}
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    mfIndex, mfValue, mfText, loadSpeedPct, hullDamageNote, vesselDefaultsDesign, vesselArea,
+    vesselDesignCalc, fmtDays, vesselsState, vesselId, findVessel, vesselsSave, vesselsLog,
+    vesselsMonthlyBills, renderVessels, vesselCard, openVesselEditor, vesselHull, vesselSectionDone,
+    vesselPayOther, launchVessel, openSkyshipDesigner, closeSkyshipDesigner,
+    requestCloseSkyshipDesigner, skyField, renderSkyForm, syncSkyRequiredSpells, applySkyPreset,
+    renderSkySpells, skySpellSet, skySpellAdd, skySpellRemove, renderSkyFittings, skyFitSet, skyFitAdd,
+    skyFitRemove, renderSkyResult, saveSkyshipDesign, pickVesselPreset
 });

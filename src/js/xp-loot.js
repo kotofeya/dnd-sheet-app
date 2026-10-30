@@ -1,4 +1,16 @@
-function addLootItemRow(qty = 1, value = '', name = '') {
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    debouncedSave, escapeHtml, getCreatureStage, getPrimeRequisiteBonus, getXpBonusClass, getXpTableFor,
+    jsStr, okToDiscard, refreshOrnaments, registerModalCloser, renderXpBar, resetFormEdits, safeSetVal,
+    watchFormEdits
+} from './state.js';
+import { mergeIdenticalValuables } from './inventory-valuables.js';
+import { syncInventoryUI } from './inventory.js';
+import { addChronicleEntry } from './chronicle.js';
+import { patchHtml } from './morph.js';
+
+export function addLootItemRow(qty = 1, value = '', name = '') {
     const container = document.getElementById('loot-items-container');
     if (!container) return;
 
@@ -12,7 +24,7 @@ function addLootItemRow(qty = 1, value = '', name = '') {
         <input type="number" class="stat-input loot-item-qty" value="${escapeHtml(qty)}" min="1" placeholder="Qty" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px; text-align: center;" title="Quantity" aria-label="Quantity">
         <input type="text" class="stat-input loot-item-desc" value="${escapeHtml(name)}" placeholder="Item (e.g. Ruby, Crown)" style="border: 1px solid var(--border-color); padding: 4px 6px; border-radius: 2px; text-align: left;" title="Description" aria-label="Gem or art object">
         <input type="number" class="stat-input loot-item-val" value="${escapeHtml(value)}" min="0" placeholder="GP each" style="border: 1px solid var(--border-color); padding: 4px 6px; border-radius: 2px; text-align: right;" title="Value per item in GP" aria-label="Value per item in GP">
-        <button type="button" class="icon-btn danger" onclick="removeLootItemRow('${rowId}')" title="Remove this item" aria-label="Remove this item">${getIcon('close', 15)}</button>
+        <button type="button" class="icon-btn danger" data-on-click="removeLootItemRow('${jsStr(rowId)}')" title="Remove this item" aria-label="Remove this item">${getIcon('close', 15)}</button>
     `;
 
     row.querySelectorAll('input').forEach(input => {
@@ -23,7 +35,7 @@ function addLootItemRow(qty = 1, value = '', name = '') {
     calculateLootTotal();
 }
 
-function removeLootItemRow(rowId) {
+export function removeLootItemRow(rowId) {
     const row = document.getElementById(rowId);
     if (row) {
         row.remove();
@@ -31,7 +43,33 @@ function removeLootItemRow(rowId) {
     }
 }
 
-function openLootModal() {
+// The places a share can go into: purse, vault, bags of holding, mounts and vehicles.
+export function lootPlaces() {
+    const ch = currentCharacter || /** @type {Character} */ ({});
+    return [['purse', 'Purse (carried)'], ['vault', 'Vault'],
+        ...(ch.bagsOfHolding || []).map(b => [`bag:${b.id}`, `${b.name || 'Bag of holding'}${b.location === 'Vault' ? ' (in the vault)' : ''}`]),
+        ...(ch.mounts || []).map(m => [`mount:${m.id}`, `On ${m.name || 'the mount'}`])];
+}
+export function fillLootPlaces() {
+    const sel = document.getElementById('loot-place'); if (!sel) return;
+    const keep = sel.value || window.__lootPlace || 'purse';
+    const places = lootPlaces();
+    patchHtml(sel, places.map(([v, l]) => `<option value="${escapeHtml(v)}">${escapeHtml(l)}</option>`).join(''));
+    sel.value = places.some(p => p[0] === keep) ? keep : 'purse';
+}
+// The coins object and the inventory location for a place id.
+export function lootTarget(id) {
+    const ch = currentCharacter;
+    const blank = () => ({ cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 });
+    if (id && id.startsWith('bag:')) { const b = (ch.bagsOfHolding || []).find(x => x.id === id.slice(4)); if (b) { if (!b.coins) b.coins = blank(); return { coins: b.coins, location: b.id, label: b.name || 'the bag of holding' }; } }
+    if (id && id.startsWith('mount:')) { const m = (ch.mounts || []).find(x => x.id === id.slice(6)); if (m) { if (!m.coins) m.coins = blank(); return { coins: m.coins, location: m.id, label: m.name || 'the mount' }; } }
+    if (id === 'vault') { if (!ch.vaultCoins) ch.vaultCoins = blank(); return { coins: ch.vaultCoins, location: 'Vault', label: 'the vault' }; }
+    if (!ch.coins) ch.coins = blank();
+    return { coins: ch.coins, location: 'Pouch', label: 'the purse' };
+}
+
+export function openLootModal() {
+    fillLootPlaces();
     const container = document.getElementById('loot-items-container');
     if (container && container.children.length === 0) {
         addLootItemRow(1, '', '');
@@ -43,12 +81,12 @@ function openLootModal() {
     setTimeout(() => document.getElementById('loot-cp')?.focus(), 30);
 }
 
-function closeLootModal() {
+export function closeLootModal() {
     document.getElementById('loot-calc-modal').style.display = 'none';
 }
 
 // Esc or a click outside: ask before throwing away what was typed, then clear the calculator.
-async function dismissLootModal() {
+export async function dismissLootModal() {
     const modal = document.getElementById('loot-calc-modal');
     if (!modal) return;
     if (modal.__edited) {
@@ -68,7 +106,7 @@ async function dismissLootModal() {
     if (typeof registerModalCloser === 'function') registerModalCloser('loot-calc-modal', dismissLootModal);
 })();
 
-function calculateLootTotal() {
+export function calculateLootTotal() {
     const cp = Number(document.getElementById('loot-cp').value) || 0;
     const sp = Number(document.getElementById('loot-sp').value) || 0;
     const ep = Number(document.getElementById('loot-ep').value) || 0;
@@ -100,16 +138,18 @@ function calculateLootTotal() {
     return { totalCoinsGP, coinShareGP, remainderGP, myTotalGP, pcs };
 }
 
-function applyLootCalculation() {
+export function applyLootCalculation() {
     const { myTotalGP, pcs } = calculateLootTotal();
     const treasureInput = document.getElementById('calc-xp-treasure');
     if (treasureInput) {
         treasureInput.value = myTotalGP;
     }
 
-    // Автоматическое зачисление монет в кошелек (доля персонажа)
+    // The character's share of the coins goes into the chosen place
     if (currentCharacter) {
-        if (!currentCharacter.coins) currentCharacter.coins = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
+        const placeId = document.getElementById('loot-place')?.value || 'purse';
+        window.__lootPlace = placeId;
+        const target = lootTarget(placeId);
         const cp = Number(document.getElementById('loot-cp')?.value) || 0;
         const sp = Number(document.getElementById('loot-sp')?.value) || 0;
         const ep = Number(document.getElementById('loot-ep')?.value) || 0;
@@ -117,13 +157,13 @@ function applyLootCalculation() {
         const pp = Number(document.getElementById('loot-pp')?.value) || 0;
         const shareCount = pcs || 1;
 
-        currentCharacter.coins.cp = (currentCharacter.coins.cp || 0) + Math.floor(cp / shareCount);
-        currentCharacter.coins.sp = (currentCharacter.coins.sp || 0) + Math.floor(sp / shareCount);
-        currentCharacter.coins.ep = (currentCharacter.coins.ep || 0) + Math.floor(ep / shareCount);
-        currentCharacter.coins.gp = (currentCharacter.coins.gp || 0) + Math.floor(gp / shareCount);
-        currentCharacter.coins.pp = (currentCharacter.coins.pp || 0) + Math.floor(pp / shareCount);
+        target.coins.cp = (Number(target.coins.cp) || 0) + Math.floor(cp / shareCount);
+        target.coins.sp = (Number(target.coins.sp) || 0) + Math.floor(sp / shareCount);
+        target.coins.ep = (Number(target.coins.ep) || 0) + Math.floor(ep / shareCount);
+        target.coins.gp = (Number(target.coins.gp) || 0) + Math.floor(gp / shareCount);
+        target.coins.pp = (Number(target.coins.pp) || 0) + Math.floor(pp / shareCount);
 
-        // Автоматическая запись заявленных личных драгоценностей
+        // Gems and jewellery the character keeps are added to the inventory
         if (!Array.isArray(currentCharacter.inventory)) currentCharacter.inventory = [];
         document.querySelectorAll('.loot-item-row').forEach(row => {
             const qty = Number(row.querySelector('.loot-item-qty')?.value) || 1;
@@ -136,20 +176,21 @@ function applyLootCalculation() {
                 currentCharacter.inventory.push({
                     name: desc,
                     qty: qty,
-                    weight: 1, // стандартный вес драгоценного камня в BECMI (1 cn)
+                    weight: 1, // a gem weighs 1 cn in BECMI
                     valueGP: val,
-                    location: 'Pouch',
+                    location: target.location,
                     isValuable: true
                 });
             }
         });
 
+        if (typeof mergeIdenticalValuables === 'function') mergeIdenticalValuables();
         if (typeof syncInventoryUI === 'function') syncInventoryUI();
         if (typeof debouncedSave === 'function') debouncedSave();
 
         // Record the share in the adventure log.
-        const coinTxt = [['pp', pp], ['gp', gp], ['ep', ep], ['sp', sp], ['cp', cp]]
-            .map(([k, v]) => [k, Math.floor(v / shareCount)]).filter(([, v]) => v > 0).map(([k, v]) => `${v.toLocaleString('en-US')} ${k}`);
+        const coinTxt = /** @type {[string, number][]} */ ([['pp', pp], ['gp', gp], ['ep', ep], ['sp', sp], ['cp', cp]])
+            .map(([k, v]) => /** @type {[string, number]} */ ([k, Math.floor(v / shareCount)])).filter(([, v]) => v > 0).map(([k, v]) => `${v.toLocaleString('en-US')} ${k}`);
         const gems = [...document.querySelectorAll('.loot-item-row')].map(row => {
             const qty = Number(row.querySelector('.loot-item-qty')?.value) || 1;
             const typed = row.querySelector('.loot-item-desc')?.value.trim() || '';
@@ -158,7 +199,7 @@ function applyLootCalculation() {
         }).filter(Boolean);
         if (coinTxt.length || gems.length) {
             const party = shareCount > 1 ? ` (share of ${shareCount})` : '';
-            addChronicleEntry('treasure', `Treasure${party}: ${[coinTxt.join(', '), gems.join(', ')].filter(Boolean).join('; ')}. Worth ${Number(myTotalGP).toLocaleString('en-US')} gp in all.`,
+            addChronicleEntry('treasure', `Treasure${party}${placeId !== 'purse' ? `, put in ${target.label}` : ''}: ${[coinTxt.join(', '), gems.join(', ')].filter(Boolean).join('; ')}. Worth ${Number(myTotalGP).toLocaleString('en-US')} gp in all.`,
                 { coins: Object.fromEntries(coinTxt.map(t => t.split(' ').reverse())), gems, shareOf: shareCount, totalGP: myTotalGP });
         }
     }
@@ -168,14 +209,14 @@ function applyLootCalculation() {
     closeLootModal();
 }
 
-function resetLootCalculator() {
+export function resetLootCalculator() {
     ['loot-cp', 'loot-sp', 'loot-ep', 'loot-gp', 'loot-pp'].forEach(id => safeSetVal(id, ''));
     const container = document.getElementById('loot-items-container');
     if (container) container.innerHTML = '';
     calculateLootTotal();
 }
 
-function updateXPPreview() {
+export function updateXPPreview() {
     if (!currentCharacter) return;
     const monster = Number(document.getElementById('calc-xp-monster').value) || 0;
     const treasure = Number(document.getElementById('calc-xp-treasure').value) || 0;
@@ -195,7 +236,7 @@ function updateXPPreview() {
     document.getElementById('xp-preview').innerText = `Preview: +${baseXP} Base, ${formatPercent(totalBonusPct)} Bonus = +${finalXP} XP Total`;
 }
 
-function updateXPDisplay() {
+export function updateXPDisplay() {
     if (!currentCharacter) {
         document.getElementById('prime-bonus-display').innerText = `+0%`;
         renderXpBar('', 1, 0, null);
@@ -219,7 +260,7 @@ function updateXPDisplay() {
     if (typeof refreshOrnaments === 'function') refreshOrnaments();
 }
 
-function updateSubClassDisplay() {
+export function updateSubClassDisplay() {
     const subCard = document.getElementById('subclass-xp-card');
     const subLvlGroup = document.getElementById('subclass-level-group');
     const arcaneStartGroup = document.getElementById('arcane-start-group');
@@ -265,7 +306,7 @@ function updateSubClassDisplay() {
     }
 }
 
-function updateSubXPPreview() {
+export function updateSubXPPreview() {
     if (!currentCharacter || !currentCharacter.subClass) return;
     const monsterInput = document.getElementById('sub-calc-xp-monster');
     const treasureInput = document.getElementById('sub-calc-xp-treasure');
@@ -293,7 +334,7 @@ function updateSubXPPreview() {
     previewDisplay.innerText = `Preview: +${baseXP} Base, ${formatPercent(totalBonusPct)} Bonus = +${finalXP} XP Total`;
 }
 
-// Привязка слушателей калькулятора
+// The calculator's fields
 ['loot-cp', 'loot-sp', 'loot-ep', 'loot-gp', 'loot-pp', 'loot-party-pcs'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('input', calculateLootTotal);
@@ -326,7 +367,7 @@ function updateSubXPPreview() {
 });
 
 
-async function copyLootSummary() {
+export async function copyLootSummary() {
     const cp = Number(document.getElementById('loot-cp')?.value) || 0;
     const sp = Number(document.getElementById('loot-sp')?.value) || 0;
     const ep = Number(document.getElementById('loot-ep')?.value) || 0;
@@ -338,7 +379,7 @@ async function copyLootSummary() {
     const shareGP = Math.floor(coinTotalGP / pcs);
     const remainderGP = coinTotalGP % pcs;
 
-    // Сбор драгоценностей и предметов искусства
+    // Gems and art objects
     let itemsList = [];
     document.querySelectorAll('.loot-item-row').forEach(row => {
         const qty = Number(row.querySelector('.loot-item-qty')?.value) || 1;
@@ -361,7 +402,7 @@ async function copyLootSummary() {
 
     const textToCopy = lines.join('\n');
 
-    // Отказоустойчивое копирование (Clipboard API + Fallback Textarea)
+    // Copy to the clipboard (Clipboard API, or a hidden text box where that is not available)
     let copied = false;
     try {
         if (navigator.clipboard && window.isSecureContext) {
@@ -388,7 +429,7 @@ async function copyLootSummary() {
         document.body.removeChild(ta);
     }
 
-    // Визуальный отклик на кнопке (зелёная галочка)
+    // Show on the button that it worked (a green tick)
     const btn = document.getElementById('loot-copy-btn');
     if (btn) {
         const originalHTML = btn.innerHTML;
@@ -401,11 +442,10 @@ async function copyLootSummary() {
     }
 }
 
-window.addLootItemRow = addLootItemRow;
-window.removeLootItemRow = removeLootItemRow;
-window.openLootModal = openLootModal;
-window.closeLootModal = closeLootModal;
-window.dismissLootModal = dismissLootModal;
-window.calculateLootTotal = calculateLootTotal;
-window.applyLootCalculation = applyLootCalculation;
-window.copyLootSummary = copyLootSummary;
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    addLootItemRow, removeLootItemRow, lootPlaces, fillLootPlaces, lootTarget, openLootModal,
+    closeLootModal, dismissLootModal, calculateLootTotal, applyLootCalculation, resetLootCalculator,
+    updateXPPreview, updateXPDisplay, updateSubClassDisplay, updateSubXPPreview, copyLootSummary
+});

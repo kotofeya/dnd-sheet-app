@@ -245,7 +245,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 1. CROSSBOW, HEAVY (Таблицы 6-20 и 6-21)
+    // 1. CROSSBOW, HEAVY (Tables 6-20 and 6-21)
     "crossbow_heavy": {
         id: "crossbow_heavy",
         name: "Crossbow, Heavy",
@@ -270,7 +270,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 2. CROSSBOW, LIGHT (Таблицы 6-22 и 6-23)
+    // 2. CROSSBOW, LIGHT (Tables 6-22 and 6-23)
     "crossbow_light": {
         id: "crossbow_light",
         name: "Crossbow, Light",
@@ -295,7 +295,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 3. DAGGER (Таблицы 6-24 и 6-25)
+    // 3. DAGGER (Tables 6-24 and 6-25)
     "dagger": {
         id: "dagger",
         name: "Dagger",
@@ -320,7 +320,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 1. HALBERD (Таблицы 6-26 и 6-27)
+    // 1. HALBERD (Tables 6-26 and 6-27)
     "halberd": {
         id: "halberd",
         name: "Halberd",
@@ -345,7 +345,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 2. HAMMER, THROWING (Таблицы 6-28 и 6-29)
+    // 2. HAMMER, THROWING (Tables 6-28 and 6-29)
     "hammer_throwing": {
         id: "hammer_throwing",
         name: "Hammer, Throwing",
@@ -370,7 +370,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 3. HAMMER, WAR (Таблицы 6-30 и 6-31)
+    // 3. HAMMER, WAR (Tables 6-30 and 6-31)
     "hammer_war": {
         id: "hammer_war",
         name: "Hammer, War",
@@ -395,7 +395,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 1. JAVELIN (Таблицы 6-32 и 6-33)
+    // 1. JAVELIN (Tables 6-32 and 6-33)
     "javelin": {
         id: "javelin",
         name: "Javelin",
@@ -420,7 +420,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 2. LANCE (Таблицы 6-34 и 6-35)
+    // 2. LANCE (Tables 6-34 and 6-35)
     "lance": {
         id: "lance",
         name: "Lance",
@@ -445,7 +445,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 3. MACE (Таблицы 6-36 и 6-37)
+    // 3. MACE (Tables 6-36 and 6-37)
     "mace": {
         id: "mace",
         name: "Mace",
@@ -470,7 +470,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 1. NET (Таблицы 6-38 и 6-39)
+    // 1. NET (Tables 6-38 and 6-39)
     "net": {
         id: "net",
         name: "Net",
@@ -495,7 +495,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 2. PIKE (Таблицы 6-40 и 6-41)
+    // 2. PIKE (Tables 6-40 and 6-41)
     "pike": {
         id: "pike",
         name: "Pike",
@@ -520,7 +520,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 3. PISTOL (Таблицы 6-42 и 6-43)
+    // 3. PISTOL (Tables 6-42 and 6-43)
     "pistol": {
         id: "pistol",
         name: "Pistol",
@@ -545,7 +545,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 1. POLEAXE (Таблицы 6-44 и 6-45)
+    // 1. POLEAXE (Tables 6-44 and 6-45)
     "poleaxe": {
         id: "poleaxe",
         name: "Poleaxe",
@@ -570,7 +570,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 2. SHIELD, HORNED (Таблица 6-46 — vs All Opponents)
+    // 2. SHIELD, HORNED (Table 6-46 — vs All Opponents)
     "shield_horned": {
         id: "shield_horned",
         name: "Shield, Horned",
@@ -595,7 +595,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 3. SHIELD, KNIFE (Таблица 6-47 — vs All Opponents)
+    // 3. SHIELD, KNIFE (Table 6-47 — vs All Opponents)
     "shield_knife": {
         id: "shield_knife",
         name: "Shield, Knife",
@@ -620,7 +620,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 1. SHIELD, SWORD (Таблица 6-48 — vs All Opponents)
+    // 1. SHIELD, SWORD (Table 6-48 — vs All Opponents)
     "shield_sword": {
         id: "shield_sword",
         name: "Shield, Sword",
@@ -645,7 +645,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 2. SHIELD, TUSKED (Таблица 6-49 — vs All Opponents)
+    // 2. SHIELD, TUSKED (Table 6-49 — vs All Opponents)
     "shield_tusked": {
         id: "shield_tusked",
         name: "Shield, Tusked",
@@ -670,7 +670,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 3. SLING (Таблицы 6-50 и 6-51)
+    // 3. SLING (Tables 6-50 and 6-51)
     "sling": {
         id: "sling",
         name: "Sling",
@@ -695,7 +695,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 1. SMOOTHBORE (Таблицы 6-52 и 6-53)
+    // 1. SMOOTHBORE (Tables 6-52 and 6-53)
     "smoothbore": {
         id: "smoothbore",
         name: "Smoothbore",
@@ -720,7 +720,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 2. SPEAR (Таблица 6-54 — vs All Opponents)
+    // 2. SPEAR (Table 6-54 — vs All Opponents)
     "spear": {
         id: "spear",
         name: "Spear",
@@ -745,7 +745,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 3. STAFF (Таблица 6-55 — vs All Opponents)
+    // 3. STAFF (Table 6-55 — vs All Opponents)
     "staff": {
         id: "staff",
         name: "Staff",
@@ -810,7 +810,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 3. SWORD, NORMAL (Таблицы 6-60 и 6-61)
+    // 3. SWORD, NORMAL (Tables 6-60 and 6-61)
     "sword_normal": {
         id: "sword_normal",
         name: "Sword, Normal",
@@ -835,7 +835,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 1. SWORD, SHORT (Таблицы 6-62 и 6-63)
+    // 1. SWORD, SHORT (Tables 6-62 and 6-63)
     "sword_short": {
         id: "sword_short",
         name: "Sword, Short",
@@ -860,7 +860,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 2. SWORD, TWO-HANDED (Таблицы 6-64 и 6-65)
+    // 2. SWORD, TWO-HANDED (Tables 6-64 and 6-65)
     "sword_two_handed": {
         id: "sword_two_handed",
         name: "Sword, Two-Handed",
@@ -885,7 +885,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 3. TRIDENT (Таблицы 6-66 и 6-67)
+    // 3. TRIDENT (Tables 6-66 and 6-67)
     "trident": {
         id: "trident",
         name: "Trident",
@@ -910,7 +910,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 1. UNARMED STRIKES (Таблицы 6-68 и 6-69)
+    // 1. UNARMED STRIKES (Tables 6-68 and 6-69)
     "unarmed_strikes": {
         id: "unarmed_strikes",
         name: "Unarmed Strikes",
@@ -935,7 +935,7 @@ export const WeaponsDatabase: Record<string, WeaponMasteryEntry> = {
         }
     },
 
-    // 2. WHIP (Таблицы 6-70 и 6-71)
+    // 2. WHIP (Tables 6-70 and 6-71)
     "whip": {
         id: "whip",
         name: "Whip",
@@ -1444,6 +1444,8 @@ const PC1_WEAPONS_AS: [string, string][] = [
     ["Brownie", "Fighter"], ["Redcap", "Fighter"],          // "no limit ... so long as they are of a suitable size"
     ["Faun", "Fighter"], ["Wood Imp", "Fighter"], ["Leprechaun", "Fighter"], ["Pixie", "Fighter"], ["Pooka", "Fighter"],
     ["Sidhe (Warrior)", "Fighter"], ["Sidhe (Rogue)", "Thief"], ["Woodrake", "Thief"],
+    // Maganshire assassin: "like a thief, use any missile fire or one handed melee weapon".
+    ["Assassin", "Thief"],
     ["Dryad", "Magic-User"], ["Sprite", "Halfling"],
     // PC2 Top Ballista: pegataurs any weapon; harpies melee weapons only (no missiles).
     ["Pegataur", "Fighter"], ["Harpy", "Fighter"],

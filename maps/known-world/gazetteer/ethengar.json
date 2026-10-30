@@ -1,0 +1,703 @@
+{
+ "id": "ethengar",
+ "title": "Ethengar Khanates",
+ "source": "GAZ12 The Golden Khan of Ethengar (TSR 9246)",
+ "note": "Short summaries in our own words; page numbers are the book’s own (PB = Player’s Booklet, otherwise the DM’s Book).",
+ "places": [
+  {
+   "id": "ethengar-khanates",
+   "name": "Ethengar Khanates",
+   "kind": "kingdom",
+   "x": 0.51864,
+   "y": 0.24032,
+   "summary": "The horse nomads of the high steppe plateau between Glantri, Rockhome, Vestland and the Heldann Freeholds. Eight tribes graze assigned lands under their own Khans, and since AC 996 all of them bow to Moglai of the Murkits, the Golden Khan, whose word is law. He presents himself to Outsiders as a peaceful modernizer who keeps the trade road safe, while his brataks map every pass for the day his hordes ride out.",
+   "facts": [
+    [
+     "Ruler",
+     "Moglai, the Golden Khan, Khan of Khans (since AC 996)"
+    ],
+    [
+     "Government",
+     "Autocracy; the tribal Khans advise but cannot overrule him, and keep envoys at his Court"
+    ],
+    [
+     "Tribes",
+     "Murkits, Bortaks, Kaeruts, Kiyats, Taijits, Uighurs, Yakkas, Yugatais (the Maghurs and Hajiks were wiped out in AC 985–986)"
+    ],
+    [
+     "Population",
+     "Fewer than one person per square mile, swelling to fifty in winter camps"
+    ],
+    [
+     "Wealth",
+     "All herds belong to the Khan: clans return them on the Day of Counting (Chagai 23) and receive their share on the Day of Blessings (Haimai 15)"
+    ],
+    [
+     "Coin",
+     "Tangs, struck at the Golden Court’s mint"
+    ],
+    [
+     "Calendar",
+     "A 12-year animal cycle; AC 1000 is the Year of the Tiger"
+    ],
+    [
+     "Trade toll",
+     "25 gp per cart, 5 gp per mule or beast on the Overland Trade Route"
+    ],
+    [
+     "Neighbours",
+     "Hatred for Glantri (and its Ethengar-born Prince of Krondahar); paranoia and raids with the Heldann Freeholds; cordial with Vestland; neutral-friendly with Rockhome; Darokin relieved, Ylaruam reserved"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Moglai the Golden Khan",
+     "role": "Great Khan of the Ethengars and Khan of the Murkits",
+     "text": "Disinherited at twelve, a fugitive on the Sea of Grass at eighteen, then an adventurer among Outsiders in Rockhome, Ylaruam, Thyatis, Karameikos and Darokin before returning at 21 to take back the Murkits. Shrewd, charming and unreadable; he rewards honesty, wears gold and silk (gold-covered lamellar in war) and is never far from Gundai, his saber-tooth tiger. Outsiders of any level get a personal audience.",
+     "secret": "His medallion of ESP tells him whether he is hearing the truth. He means to break the tribal basis of the hordes slowly, building the Keshak into heavy cavalry loyal only to him; he trusts the Kaeruts, Kiyats, Yakkas and Yugatais and suspects the Bortaks, Taijits and Uighurs."
+    },
+    {
+     "name": "Akmad Ibn Yussef",
+     "role": "Master of Council",
+     "text": "A Ylari wizard of Makistani and Alasiyan blood, Moglai’s adventuring companion and right hand, who stands at the Khan’s shoulder in black robes, speaks little in public and is widely suspected of being a sinister influence.",
+     "secret": "Beneath the cultivated menace he is a kindly, wholly loyal friend; it was he who told Moglai that an empire cannot be governed from the saddle."
+    },
+    {
+     "name": "Jamal",
+     "role": "Orkhan of the Keshak",
+     "text": "Commander of the thousand-strong Keshak and so of all the hordes: a tiny, superb archer and acrobat, once of Clan Atikai, who shot Moglai in the arm, owned up to it and was taken into his bodyguard."
+    }
+   ],
+   "sites": [
+    [
+     "Overland Trade Route",
+     "Links Darokin with Rockhome, the Heldann Freeholds and the Northern Reaches; once as dangerous as the Broken Lands, now one of the safest stretches."
+    ],
+    [
+     "Post houses",
+     "Palatial rest houses every 24 miles with fresh superb horses: a Khan’s messenger can cover 200 miles a day, 250 riding through the night."
+    ],
+    [
+     "The paved road",
+     "Rockhome dwarves, helped by Heldanner slaves, are paving the road along the Streel north from Bargha toward the Uighurs and 24 miles south; a wooden bridge now crosses the Krandai below Bargha."
+    ],
+    [
+     "Tobai groves",
+     "Rare clumps of wiry trees tended by shamans, who decide how many may be felled; bows and yurts of tobai wood are prized."
+    ]
+   ],
+   "later": "Fan almanacs set after AC 1000 have Glantri and the Khanates at war in AC 1015 and the Golden Khan dying soon after, starting a new War of Succession.",
+   "pages": "p. 3–12, 24–30; PB p. 20–23",
+   "fan": [
+    {
+     "title": "Ethengar Khanates (Mystaran Almanac)",
+     "author": "unknown (Mystaran Almanac)",
+     "url": "https://pandius.com/ethenga2.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "The almanac years after the Glantrian war of AC 1015: the Golden Khan is dead, Manghai holds the Murkits and claims his father’s title, Batu claims it through his wife, Ghazan has replaced Oktai at the head of the Taijits and Jemugu leads the Yakkas; Kadan is rumoured to be possessed and the tribes slide into a War of Succession."
+    },
+    {
+     "title": "Ethengar Khanates (atlas entry)",
+     "author": "Medu",
+     "url": "https://pandius.com/ethenga4.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "A Yugatai tribesman’s view of the post-war steppe: Temur waiting out the succession before striking Glantri, Huaji turning north against the Heldanners, and new trading posts at Chensi (across the Dol-Anur from Bramyra, run by Temur’s friend Noghai) and Urga near Estoniarsk."
+    },
+    {
+     "title": "Ethengar Buildings",
+     "author": "Robin",
+     "url": "https://pandius.com/ethbldng.html",
+     "text": "Collects the permanent stone and wooden buildings shown in the Gazetteer’s art (a walled fortress, a ritual pool, a temple door) and asks what and where they might be."
+    }
+   ]
+  },
+  {
+   "id": "sea-of-grass",
+   "name": "Sea of Grass",
+   "kind": "plain",
+   "x": 0.54221,
+   "y": 0.19994,
+   "summary": "The Ethengars’ name for their land: a windswept plateau 3,800–4,000 feet up, walled by the Colossus Mounts, the Makkres and the Altan Tepes, with easy ways out only to the north and east. The poisoned soil left by the ancient Glantrian cataclysm grows only patchy grass; it is thickest along the rivers, where the strongest clans graze and most border fights happen.",
+   "facts": [
+    [
+     "Winter",
+     "Four months of icy winds off the Colossus Mounts; clans gather in tribal camps"
+    ],
+    [
+     "Summer",
+     "Four months of heat that withers the grass and keeps clans moving daily"
+    ],
+    [
+     "Wildlife",
+     "Wolves, wild horses, goats, yaks, deer and ibex; griffons and wyverns near the hills; trolls from the Makkres"
+    ],
+    [
+     "Humanoids",
+     "Nomadic goblin and hobgoblin tribes, and raiders from Hobgobland and Yellow Orkia"
+    ]
+   ],
+   "pages": "p. 6–8"
+  },
+  {
+   "id": "sea-of-flowers",
+   "name": "Sea of Flowers",
+   "kind": "plain",
+   "x": 0.6156,
+   "y": 0.20967,
+   "summary": "A sheltered, well-watered hollow in the middle of the steppe, the most fertile land of all: carpeted with flowers in spring, yellow grass in summer. Murkit grazing, taken from the Maghurs; in spring and autumn the Golden Court spreads across its southern part.",
+   "pages": "p. 6; PB p. 20"
+  },
+  {
+   "id": "lake-talkai",
+   "name": "Lake Talkai",
+   "kind": "lake",
+   "x": 0.60315,
+   "y": 0.22548,
+   "summary": "A spring lake fed by water draining into the Sea of Flowers, crowded with birds and game; it dries up in summer and fine grass grows on its bed. Xantha lies on its southern shore.",
+   "pages": "p. 6"
+  },
+  {
+   "id": "land-of-purple-grass",
+   "name": "Land of Purple Grass",
+   "kind": "plain",
+   "x": 0.50485,
+   "y": 0.18,
+   "summary": "A hollow in the northwest covered all year in thick purple grass, the best grazing after the Sea of Flowers, so the Yugatais, Kaeruts and Taijits share and contest it with the wolf-riding Gostai goblins. Wild millet and barley are gathered here for winter fodder.",
+   "pages": "p. 7–8"
+  },
+  {
+   "id": "land-of-blossoms",
+   "name": "Land of Blossoms",
+   "kind": "plain",
+   "x": 0.70946,
+   "y": 0.22816,
+   "summary": "Where the Krandai comes in from Vestland: mineral-rich land whose cherry trees turn the riverbanks pink in early summer. Rich Kiyat grazing, spoiled by trolls hunting down from the Makkres.",
+   "pages": "p. 7"
+  },
+  {
+   "id": "land-of-black-sand",
+   "name": "Land of Black Sand",
+   "kind": "desert",
+   "x": 0.66942,
+   "y": 0.20237,
+   "summary": "Black sand and boulders where nothing grows, made by the cataclysm in Glantri around 1700 BC. Undead walk it and call to those outside; most Ethengars shun it, yet dead Khans are laid to rest here. Lightning over it warns of the Wind of Black Madness, which drives people and beasts into rage for hours once or twice a year.",
+   "people": [
+    {
+     "name": "Kaunchi",
+     "role": "Shaman of the Golden Khan",
+     "text": "A Murkit shaman with a horse spirit guide, painted with red frown lines and white fangs; he foretold Moglai’s greatness and found the meaning of Bargha. He goes into the Land of Black Sand to fight evil spirits and into the Spirit World to aid the spirits against Entropy, and answers questions only in riddles."
+    },
+    {
+     "name": "Kokachin",
+     "role": "High priestess of Yamuga the Yurt Dweller",
+     "text": "Brown hair streaked with bronze, rare among Ethengars; she keeps the undead at bay while Kaunchi battles spirits here, and otherwise tends Yamuga’s temple at the Court."
+    }
+   ],
+   "secret": "Permanent gates here link the Known World with the Spirit World and the Sphere of Entropy; spirits of Entropy, among them Jaku the Render, come out of it to prey on the Ethengars.",
+   "pages": "p. 3–5, 7–8, 28",
+   "fan": [
+    {
+     "title": "Ethengar Khanates",
+     "author": "unknown",
+     "url": "https://www.pandius.com/ethenga5.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "A later almanac in which Jaku the Render, having possessed Manghai, is finally exorcised and the true Khan’s soul restored."
+    }
+   ]
+  },
+  {
+   "id": "world-mountain",
+   "name": "World Mountain",
+   "kind": "landmark",
+   "x": 0.67701,
+   "y": 0.19684,
+   "summary": "A vast towering height in the Land of Black Sand where the Great Khans are laid to rest; Baka, the first Khan, was carried here after he was poisoned. On the Night of Spirits (Rinpoch 15) shamans try to climb it, the most auspicious way into the Spirit World.",
+   "secret": "A narrow bridge from its summit is a gate into the Spirit World, for those who know the way.",
+   "pages": "p. 4, 7, 21"
+  },
+  {
+   "id": "streel-river",
+   "name": "Streel River",
+   "kind": "river",
+   "x": 0.57935,
+   "y": 0.18,
+   "summary": "The steppe’s main river: shallow, broad and slow, it gathers the others and turns south into the Broken Lands. The Overland Trade Route and the paved road follow it; frozen in winter, marked with posts, it is a highway for the Khan’s messengers. Its banks are the Murkit–Taijit and Taijit–Yakka borders, and Taijit–Yakka clashes across it are frequent and bloody.",
+   "pages": "p. 7–8; PB p. 22"
+  },
+  {
+   "id": "krandai-river",
+   "name": "Krandai River",
+   "kind": "river",
+   "x": 0.64941,
+   "y": 0.25418,
+   "summary": "Flows in from Vestland through the Land of Blossoms and Chagon-Nah to meet the Streel at Bargha. Its waters carry gold down from the Makkres and Vestland hills; the Golden Khan sometimes hunts along it from a barge. Dwarves have balked at paving the road beside it to Rockhome, which could become an invasion route.",
+   "pages": "p. 7–8"
+  },
+  {
+   "id": "xantha",
+   "name": "Xantha",
+   "kind": "camp",
+   "x": 0.59434,
+   "y": 0.22997,
+   "summary": "The Golden Court’s spring and autumn site on the southern Sea of Flowers, by Lake Talkai: a moving city of yurts, pens and wide roads around the palisaded pavilions of the Golden Khan, ringed by herds for miles. Animals of every kind are reared here for the Khan’s table and hunts. The Court arrives on the Day of Partings (Haimai 16), leaves for Chagon-Nah at the start of summer and returns at its end.",
+   "facts": [
+    [
+     "Court",
+     "The Golden Khan, his three wives and children, the Keshak, the Twelve, hakomons, at least 30 Murkit clans and every tribe’s envoys"
+    ],
+    [
+     "Entry",
+     "No one passes the palisade without a Gold Dragon Tablet; Keshak quietly herd strangers to the Circle of Faith"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Sabak",
+     "role": "Leader of the Golden Khan’s hakomons",
+     "text": "An 85-year-old hakomon in red with glowing lines across his face who never lets his feet touch the ground, teleports about the Court and turns those who offend him into dogs or fleas. He oversees the enchanting of the Khan’s weapons."
+    },
+    {
+     "name": "Kadei and Koja",
+     "role": "Heads of the Silver and Gold Dragons",
+     "text": "Twins, foretold to great things, who run the two rival bratak schools at the Court and keep the Khan informed of everything in the Khanates. Servants offered to a visiting Khan are usually their brataks."
+    },
+    {
+     "name": "Gimluk the Horse Warrior",
+     "role": "Master of Engineers",
+     "text": "An old Wyrwarf dwarf who found the bleeding young Moglai near Rockhome and became his bodyguard; now he leads the hundred-strong Brotherhood of Dwarven Artisans who build the Khan’s siege engines. He hates horses, and his nickname came from punching one down."
+    },
+    {
+     "name": "Chibak",
+     "role": "Mastermind of the Ten Thousand Fists of Khan",
+     "text": "An unremarkable-looking cleric of Cretia who trains clerics to slip into Glantri and preach; he quests unbelievers to wander Glantri praising the Immortals. In ceremony he seems a foot taller, wreathed in crackling darkness.",
+     "secret": "He roams the Court with a ring of invisibility handing out curses; his power comes from ceremonial robes given by Cretia."
+    },
+    {
+     "name": "Hupti",
+     "role": "Master of Hounds",
+     "text": "A taciturn Murkit with a limp who keeps the Khan’s hundred dogs and runs the great hunts; Outsiders without a tablet get an hour’s start before she looses the dogs."
+    },
+    {
+     "name": "Ortu",
+     "role": "Cousin of the Golden Khan",
+     "text": "Son of Atikai, the uncle Moglai strangled; sworn to Moglai but sure he is the rightful Khan, and leader of a band of old-ways Murkit bullies.",
+     "secret": "He plots with Batu Khan, not seeing that Batu means to kill him and seize the title himself."
+    },
+    {
+     "name": "Manghai",
+     "role": "Announced heir of the Golden Khan",
+     "text": "Moglai’s proud eldest son, 18, married to Basti, daughter of Kadan Khan of the Kiyats; soon to serve as a plain Keshak warrior on his father’s orders.",
+     "secret": "Jaku the Render, wearing Kadan Khan’s body, means to name Manghai his heir and then possess him."
+    }
+   ],
+   "sites": [
+    [
+     "Reed Palace",
+     "Gilded and painted reed columns wrapped by golden dragons, held with over 300 silk cords; raised at Xantha and Chagon-Nah, stored at Bargha in winter. A hakomon keeps the sky above it clear."
+    ],
+    [
+     "Golden Pavilions",
+     "Three pavilions of gold and silk lined with fur: the eastern for private audiences, the western his bedchamber, the northern his steam yurt."
+    ],
+    [
+     "Circle of Faith",
+     "As close as Outsiders get without a Gold Tablet; from here they are escorted to the locked Outsiders’ Compound to wait for an audience."
+    ],
+    [
+     "Merchant Compound",
+     "Where traders are kept, let out only under Keshak escort."
+    ],
+    [
+     "Pavilions of the Twelve",
+     "Twelve silver pavilions of the Murkit officials who run the Court, provision it, move it and report on bravery in battle."
+    ],
+    [
+     "Temples",
+     "Of Tubak (a wooden house on a great cart), Cretia (a dark statue in foul incense) and Yamuga (a yurt over 100 feet across)."
+    ],
+    [
+     "The Townships",
+     "Palisaded yurts west of the Court: armouries, the mint, the Khan’s huntsmen and the Dwarf Enclave of about 300 dwarves building siege engines."
+    ],
+    [
+     "Market, gambling and steam yurts",
+     "A permanent horse fair, cock fights and beetle races, and Akkarla the Grotesque’s arena of miniature trolls."
+    ],
+    [
+     "Ortu’s Camp",
+     "Old-ways Murkits who beat up the Khan’s supporters who stray near."
+    ],
+    [
+     "Tribal camps",
+     "Each tribe’s camp, from a couple of yurts to 200 when its Khan visits; patrolled, because feuds follow the tribes here."
+    ]
+   ],
+   "secret": "The three famous Treasure Yurts are a trap: a one-way forcefield and a monster. The Khan’s real wealth is built into the palace and pavilions, kept in the Spirit World, or grazing on the steppe. Spies at Court include the Eyes of Krondahar (Glantrians of Ethengar blood), Heldann League assassins, the Taijit Tigers and the Yakka Bloodseekers.",
+   "pages": "p. 6, 15–20, 23"
+  },
+  {
+   "id": "chagon-nah",
+   "name": "Chagon-Nah",
+   "kind": "camp",
+   "x": 0.63604,
+   "y": 0.26945,
+   "summary": "The summer Court where the Hrap and Krandai meet in wetlands of islands, lakes and ponds, cool and full of birds, fish and game, taken from the Kiyats when they submitted. The Reed Palace rises on the central island, joined to the others by bridges; summer tournaments are held here and the Khan hunts cranes and pheasants with falcons and his saber-tooth tiger.",
+   "facts": [
+    [
+     "Season",
+     "Seimai (summer) to the start of autumn"
+    ],
+    [
+     "Gold",
+     "Murkits pan the rivers for gold washed down from the Makkres and keep it in armoured wagons for the Court"
+    ]
+   ],
+   "pages": "p. 7, 19, 23; PB p. 20–21"
+  },
+  {
+   "id": "bargha",
+   "name": "Bargha",
+   "kind": "camp",
+   "x": 0.54223,
+   "y": 0.27601,
+   "summary": "The winter Court on a hillock above the meeting of the Streel and Krandai, chosen because Kaunchi foretold greatness if the Murkits wintered there; the next spring the Maghurs were destroyed. A ring of yews, ashes and oaks brought from as far as Karameikos and Thyatis, grown to 50–100 feet by magic, shelters it; the frozen rivers make it the hub of winter messengers. The Reed Palace is stored here.",
+   "facts": [
+    [
+     "Season",
+     "Kaldmont to Thaumont; formal blessing on Komai 15, open court on the Day of the Golden Khan (Hiskmai 7)"
+    ],
+    [
+     "Road",
+     "Paved stretches run north and south of it along the Streel; a new wooden bridge crosses the Krandai below it"
+    ]
+   ],
+   "pages": "p. 7–8, 19, 21–22"
+  },
+  {
+   "id": "murkits",
+   "name": "Murkits",
+   "kind": "tribe",
+   "x": 0.5947,
+   "y": 0.26416,
+   "summary": "The ruling tribe of the Golden Khan, grazing the Sea of Flowers and the banks of the Streel. They are turning slowly from the old wandering life to a more settled one around the Court. Mark: conical helmets with horse-tail plumes.",
+   "facts": [
+    [
+     "Khan",
+     "Moglai, the Golden Khan"
+    ],
+    [
+     "Allies",
+     "Every tribe pays them tribute; closest to the Yakkas and Kaeruts"
+    ]
+   ],
+   "secret": "Ortu encourages Hulagu toward war to weaken his cousin and counts on the Bortaks if he rebels.",
+   "pages": "p. 11; PB p. 20"
+  },
+  {
+   "id": "bortaks",
+   "name": "Bortaks",
+   "kind": "tribe",
+   "x": 0.70901,
+   "y": 0.16127,
+   "summary": "Fierce northeastern tribe on some of the best grass on the steppe, tattooed with the sun on one cheek and the moon on the other; they rarely strike first but always avenge. Their horse-trading spies count warriors in the Heldann Freeholds, Vestland, Ostland and Zeaburg.",
+   "facts": [
+    [
+     "Khan",
+     "Batu Khan, 24, the youngest Khan"
+    ],
+    [
+     "Tie",
+     "Batu married Bakai, the Golden Khan’s eldest daughter"
+    ],
+    [
+     "Rivals",
+     "Look down on the Kiyats"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Batu Khan",
+     "role": "Khan of the Bortaks",
+     "text": "A vain, enormously fat young Khan in imported Thyatian platinum-and-silk robes who preaches caution against Uighur war in council.",
+     "secret": "He wants to be Great Khan: he pays Vestland gnolls to raid the Kiyats, has already failed to poison Manghai, secretly eggs Hulagu on and backs Ortu to start a Murkit civil war. The tribes would never follow him."
+    }
+   ],
+   "secret": "Batu Khan’s loyalty is a mask (see Batu Khan).",
+   "pages": "p. 9, 11, 24; PB p. 20",
+   "fan": [
+    {
+     "title": "Ethengar Khanates (later almanac)",
+     "author": "unknown",
+     "url": "https://www.pandius.com/ethenga5.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "A Bortak leader, Essen, betrays Batu and swears to Manghai."
+    }
+   ]
+  },
+  {
+   "id": "kaeruts",
+   "name": "Kaeruts",
+   "kind": "tribe",
+   "x": 0.5371,
+   "y": 0.18997,
+   "summary": "The red tribe of the north: clothes dyed blood red, red-brown horses. They graze the Land of Purple Grass, fight the Gostai goblins and have grown rich on the trade caravans; loosely allied with the Yugatais and Uighurs.",
+   "facts": [
+    [
+     "Khan",
+     "Huaji Khan, 34"
+    ],
+    [
+     "Hakomon",
+     "Bakalgu the Destroyer"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Huaji Khan",
+     "role": "Khan of the Kaeruts",
+     "text": "A headstrong fighter with dyed red hair and a red-tattooed face who goes goblin hunting every week; lately a surprisingly skilful diplomat, which people credit to the birth of his twin daughters.",
+     "secret": "He is charmed and kept dosed by Bakalgu on Moglai’s orders."
+    },
+    {
+     "name": "Bakalgu the Destroyer",
+     "role": "Hakomon of the Kaeruts",
+     "text": "A tiny masked hakomon with knee-length grey hair, eight-inch nails and skulls on his robes, whose meteor swarms keep the Gostai away.",
+     "secret": "The real ruler of the Kaeruts, teleporting in by night to keep Huaji under control for the Golden Khan."
+    }
+   ],
+   "secret": "The Kaeruts are hakomon puppets: Huaji has been under Bakalgu’s charm for two years.",
+   "pages": "p. 11, 24, 26; PB p. 21"
+  },
+  {
+   "id": "kiyats",
+   "name": "Kiyats",
+   "kind": "tribe",
+   "x": 0.68232,
+   "y": 0.24032,
+   "summary": "Once masters of the land from Chagon-Nah to the Makkres, now grazing the Land of Blossoms; trusted to spy on Vestland, where they trade horses in Rhoona and have built a temple to Cretia. At fourteen they cut off their little fingers as an offering to Cretia. Thought of as a tribe of spies.",
+   "facts": [
+    [
+     "Khan",
+     "Kadan Khan, 47, with no son"
+    ],
+    [
+     "Tie",
+     "His daughter Basti is married to Manghai, the Golden Khan’s heir"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Kadan Khan",
+     "role": "Khan of the Kiyats",
+     "text": "Long-moustached and much loved by his tribe, which has prospered under him.",
+     "secret": "For nine months his body has been worn by Jaku the Render, an evil spirit from the Land of Black Sand; his soul is trapped in a ruby in the Spirit World guarded by four evil spirits. Jaku spreads Cretia’s cult, drives Hulagu mad through dreams, and plans to name Manghai his heir and possess him."
+    }
+   ],
+   "secret": "The Khan of the Kiyats is an evil spirit (see Kadan Khan).",
+   "later": "Fan almanacs after AC 1000 keep Kadan rumoured possessed, and later have Jaku move into Manghai before being cast out.",
+   "pages": "p. 11, 27; PB p. 21"
+  },
+  {
+   "id": "taijits",
+   "name": "Taijits",
+   "kind": "tribe",
+   "x": 0.49529,
+   "y": 0.26951,
+   "summary": "Border tribe toward the Broken Lands and Glantri, charged with keeping the trade road open through the Broken Lands; they love hunting humanoids and pile their enemies’ heads in mounds. Never bareheaded: conical hats, or scarves in summer. Their old blood feud with the Yakkas began when a Yakka banquet dropped their Khan into a staked pit.",
+   "facts": [
+    [
+     "Khan",
+     "Oktai Khan, 26"
+    ],
+    [
+     "Enemies",
+     "The Yakkas, across the Streel"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Oktai Khan",
+     "role": "Khan of the Taijits",
+     "text": "A young Khan aged by worry, never without his twenty bodyguards, whose yurts are searched daily.",
+     "secret": "He works for Prince Jherek of Krondahar, reporting the Fists and the Yugatais to Glantri, sets his Yugatais allies up for Glantrian ambushes, and meets Moghul-Khan of Yellow Orkia, paying the humanoids with goods from caravans his own men rob to harry the Yakkas."
+    }
+   ],
+   "secret": "The Taijits’ Khan is a Glantrian spy and pays the Broken Lands humanoids (see Oktai Khan).",
+   "later": "In fan almanacs after AC 1000, Ghazan, son of Oktai, leads the Taijits and keeps up the feud with the Yakkas.",
+   "pages": "p. 11–12, 29; PB p. 22",
+   "fan": [
+    {
+     "title": "Ethengar Khanates (Mystaran Almanac)",
+     "author": "unknown (Mystaran Almanac)",
+     "url": "https://pandius.com/ethenga2.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "The almanac years after the Glantrian war of AC 1015: the Golden Khan is dead, Manghai holds the Murkits and claims his father’s title, Batu claims it through his wife, Ghazan has replaced Oktai at the head of the Taijits and Jemugu leads the Yakkas; Kadan is rumoured to be possessed and the tribes slide into a War of Succession."
+    }
+   ]
+  },
+  {
+   "id": "uighurs",
+   "name": "Uighurs",
+   "kind": "tribe",
+   "x": 0.62183,
+   "y": 0.17075,
+   "summary": "The most warlike tribe, in the north against the Heldann Freeholds, whose settlers once took their grass and cut down their only grove; every Uighur bears deep scars cut down both cheeks at fourteen. “To dwell in one place too long is to grow weak.”",
+   "facts": [
+    [
+     "Khan",
+     "Hulagu Khan, 38"
+    ],
+    [
+     "Raids",
+     "Ever more cattle raids and burned steadings in the Freeholds"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Hulagu Khan",
+     "role": "Khan of the Uighurs",
+     "text": "A scarred six-footer, once Moglai’s staunchest supporter and now his loudest critic, demanding war on the Heldanners and surrounded by advisers who only agree with him.",
+     "secret": "Jaku the Render feeds his bloodlust through nightmares; his “allies” — the Bortaks, Kiyats, Kaeruts and Ortu — urge him on but intend to stay behind him."
+    }
+   ],
+   "secret": "Hulagu Khan is being driven mad by Jaku the Render’s dreams.",
+   "pages": "p. 12, 26; PB p. 22"
+  },
+  {
+   "id": "yakkas",
+   "name": "Yakkas",
+   "kind": "tribe",
+   "x": 0.54132,
+   "y": 0.31232,
+   "summary": "Cheerful, opinionated tribe in the south, dressed in gaudy clothes, who trade horses and leather to Rockhome and Darokin for iron and steel and forge weapons for the Golden Khan; some of their camps lie under smithy smoke. Harried by Broken Lands raiders, they blame the Taijits.",
+   "facts": [
+    [
+     "Khan",
+     "Chagatai Khan, 55, Khan for 25 years"
+    ],
+    [
+     "Feud",
+     "The Taijits; twenty brawlers from both tribes were executed at Court"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Chagatai Khan",
+     "role": "Khan of the Yakkas",
+     "text": "A hard, calculating man of his word who joined Moglai only under threat and now shares his dream of empire; he impaled Oktai’s father and wants nothing more than proof of Taijit treachery."
+    }
+   ],
+   "secret": "The Bloodseekers, Yakka fanatics, hunt Taijits even at Court.",
+   "later": "Fan almanacs after AC 1000 name Jemugu as Khan of the Yakkas.",
+   "pages": "p. 12, 18–19, 25; PB p. 22",
+   "fan": [
+    {
+     "title": "Ethengar Khanates (Mystaran Almanac)",
+     "author": "unknown (Mystaran Almanac)",
+     "url": "https://pandius.com/ethenga2.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "The almanac years after the Glantrian war of AC 1015: the Golden Khan is dead, Manghai holds the Murkits and claims his father’s title, Batu claims it through his wife, Ghazan has replaced Oktai at the head of the Taijits and Jemugu leads the Yakkas; Kadan is rumoured to be possessed and the tribes slide into a War of Succession."
+    }
+   ]
+  },
+  {
+   "id": "yugatais",
+   "name": "Yugatais",
+   "kind": "tribe",
+   "x": 0.47149,
+   "y": 0.18802,
+   "summary": "Northwestern tribe on the Glantrian border, at constant war with the Gostai wolf riders, who flee into the Colossus Mounts where the Yugatais meet Glantrian mages instead. Saddles lined with wolf skin, large gold earrings. Last to accept the Golden Khan, and still suspected for it.",
+   "facts": [
+    [
+     "Khan",
+     "Temur Khan, 29"
+    ],
+    [
+     "Allies",
+     "Kaeruts and Taijits"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Temur Khan",
+     "role": "Khan of the Yugatais",
+     "text": "A small, green-eyed bratak who won the Khanship by slaying the Glantrian wizard who killed his father and brother; he spied out Glantri in disguise three years ago and drives goblins over the border as an excuse to follow.",
+     "secret": "He suspects a spy in his camp; it is his Taijit allies who betray him to Glantri."
+    }
+   ],
+   "pages": "p. 12, 30; PB p. 23",
+   "fan": [
+    {
+     "title": "Ethengar Khanates (atlas entry)",
+     "author": "Medu",
+     "url": "https://pandius.com/ethenga4.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "Temur’s own view after the war of AC 1015, with the Yugatai trading post at Chensi across from Bramyra."
+    }
+   ]
+  },
+  {
+   "id": "gostai-goblins",
+   "name": "Gostai goblins",
+   "kind": "tribe",
+   "x": 0.4915,
+   "y": 0.19727,
+   "summary": "Wolf-riding goblin nomads with yak herds who raid the Yugatais and Kaeruts across the Land of Purple Grass and escape into the Colossus Mounts in Glantri.",
+   "pages": "p. 7; PB p. 21, 23"
+  },
+  {
+   "id": "chongor",
+   "name": "Chongor",
+   "kind": "battlefield",
+   "x": 0.56312,
+   "y": 0.27437,
+   "summary": "Where in 1709 BC Akkila-Khan’s humanoids, joined by the rising Ethengar slaves, broke King Loark’s Great Horde, which splintered into the Broken Lands and beyond.",
+   "pages": "p. 3, 5"
+  },
+  {
+   "id": "maghurtai",
+   "name": "Maghurtai",
+   "kind": "battlefield",
+   "x": 0.64607,
+   "y": 0.22913,
+   "summary": "Where in AC 985 the newly united Murkits destroyed the Maghur tribe and put all its men to the sword, taking the Sea of Flowers.",
+   "pages": "p. 5, 7"
+  },
+  {
+   "id": "hajiktai",
+   "name": "Hajiktai",
+   "kind": "battlefield",
+   "x": 0.56,
+   "y": 0.25953,
+   "summary": "Where in AC 986 Moglai Khan wiped the Hajik tribe from the face of the steppe.",
+   "pages": "p. 5"
+  },
+  {
+   "id": "kiyatida",
+   "name": "Kiyatida",
+   "kind": "battlefield",
+   "x": 0.65163,
+   "y": 0.26902,
+   "summary": "Where in AC 991 Moglai helped the Bortaks against the Kiyats; the Bortaks accepted him as their ruler, and the surviving Kiyats swore allegiance and gave up Chagon-Nah.",
+   "pages": "p. 5; PB p. 21"
+  },
+  {
+   "id": "heldanntai",
+   "name": "Heldanntai",
+   "kind": "battlefield",
+   "x": 0.63604,
+   "y": 0.16415,
+   "summary": "Where in AC 994 the Uighurs and Moglai’s Murkits slaughtered the Heldann settlers who had moved onto Uighur grass.",
+   "pages": "p. 5"
+  },
+  {
+   "id": "taijitida",
+   "name": "Taijitida",
+   "kind": "battlefield",
+   "x": 0.51615,
+   "y": 0.29867,
+   "summary": "Where in AC 996 the Taijits attacked the Yakkas and were thrown back; Moglai then made both tribes his vassals and the rest followed, proclaiming him Khan of Khans.",
+   "pages": "p. 5; PB p. 22"
+  }
+ ]
+}

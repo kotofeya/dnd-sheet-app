@@ -2,9 +2,23 @@
 // Rules Cyclopedia (TSR 1071) Chapter 12, Strongholds and Dominions (pp. 134-139),
 // with Glantri's notes from GAZ3 (p. 14).
 
-const RC_DOMINIONS = 'Rules Cyclopedia, Chapter 12';
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    debouncedSave, escapeHtml, getCreatureStage, getXpTableFor, jsStr, safeSetVal, writeXp, xpAwardCap
+} from './state.js';
+import { updateCombatVitals } from './combat.js';
+import { updateXPDisplay } from './xp-loot.js';
+import { addChronicleEntry, openLevelUpDialog } from './chronicle.js';
+import { renderArcana } from './arcana.js';
+import { calendarState, calParts, renderGameClock } from './calendar.js';
+import { saveChanges, updateClassStats } from './app.js';
+import { patchHtml } from './morph.js';
 
-const NOBLE_TITLES = [
+
+export const RC_DOMINIONS = 'Rules Cyclopedia, Chapter 12';
+
+export const NOBLE_TITLES = [
     { id: '',         m: 'No title',  f: 'No title' },
     { id: 'Knight',   m: 'Knight',    f: 'Dame',        address: '"Sir" / "Madam"', holds: 'A knighthood, not a dominion.' },
     { id: 'Baron',    m: 'Baron',     f: 'Baroness',    address: '"Your Lordship" / "Your Ladyship"', domain: 'Barony', visit: 100, holds: 'Rules a dominion of at least one stronghold and the population to support it. May appoint seneschals.', glantri: 180 },
@@ -18,24 +32,24 @@ const NOBLE_TITLES = [
     { id: 'Emperor',  m: 'Emperor',   f: 'Empress',     address: '"Your Imperial Majesty"', domain: 'Empire', visit: 1500, holds: 'Ruler of a group of independent dominions, each ruled by a king, archduke, duke or lesser ruler.' },
 ];
 
-const HEX_TYPES = [
+export const HEX_TYPES = [
     { id: 'Civilized',  families: '500-5,000' },
     { id: 'Borderland', families: '200-1,200' },
     { id: 'Wilderness', families: '10-100' },
 ];
-const RESOURCE_TYPES = {
+export const RESOURCE_TYPES = {
     Animal:    { gp: 2, examples: 'dairy, fat and oil, fish, fowl, furs, herds, bees, horses, ivory' },
     Vegetable: { gp: 1, examples: 'farm produce, foodstuffs, oil, fodder, wood and timber, paper, wine' },
     Mineral:   { gp: 3, examples: 'copper, silver, gold, platinum, iron, lead, tin, gems, tar and oil, clay, stone, coal' },
 };
-const OFFICIAL_ROLES = [
+export const OFFICIAL_ROLES = [
     { role: 'Seneschal', pay: 4000 }, { role: 'Castellan', pay: 2000 }, { role: 'Guard captain', pay: 4000 },
     { role: 'Magist', pay: 3000 }, { role: 'Chief magistrate', pay: 2000 }, { role: 'Sage', pay: 2000 },
     { role: 'Chief steward', pay: 1000 }, { role: 'Artillerist', pay: 750 }, { role: 'Engineer', pay: 750 },
     { role: 'Chaplain', pay: 500 }, { role: 'Reeve', pay: 500 }, { role: 'Herald', pay: 400 }, { role: 'Other', pay: 0 },
 ];
 // Confidence level bands (RC p. 138). mult: income multipliers {std, res, tax}.
-const CONFIDENCE_BANDS = [
+export const CONFIDENCE_BANDS = [
     { min: 450, name: 'Ideal',       mult: { std: 1.1, res: 1.1, tax: 1.1 }, text: 'All income +10%. Enemy agents may be revealed (75% each). 25% chance a disaster does not happen. The level cannot drop below 400 at the next check, and +25 at the next check.' },
     { min: 400, name: 'Thriving',    mult: { std: 1.1, res: 1.1, tax: 1.1 }, text: 'All income +10%. Enemy agents may be revealed (75% each). 25% chance a disaster does not happen.' },
     { min: 350, name: 'Prosperous',  mult: { std: 1.1, res: 1.1, tax: 1.1 }, text: 'All income +10%. Agents revealed 25% each. 25% chance a disaster does not happen.' },
@@ -48,7 +62,7 @@ const CONFIDENCE_BANDS = [
     { min: 50,  name: 'Belligerent', mult: { std: 0.25, res: 0.25, tax: 0 }, text: 'No tax; standard and resource income one quarter or none; -10 each month. Officials, caravans and travellers are attacked; demihumans are hostile.' },
     { min: 0,   name: 'Turbulent',   mult: { std: 0, res: 0, tax: 0 }, text: 'Open revolution: 95% of peasants join the militia. No income unless collected by force. Confidence cannot reach 100 until the ruler is removed.' },
 ];
-const DOMINION_RULES = [
+export const DOMINION_RULES = [
     'Income each month: standard income (services, not cash) 10 gp per family; tax 1 gp per family at the normal rate; resources 2 gp (animal), 1 gp (vegetable) or 3 gp (mineral) per family for each resource. A new dominion\'s income starts after one month.',
     'Experience: 1 XP per gp of resource and tax income, none for standard income or for what vassals pay you. The DM may limit this to about one level per 12-18 months of rule.',
     'Expenses: 20% of all income to your liege (usually as troops), and a 10% tithe to the local clerical order (without it no cleric serves in the dominion). Officials, troops, feasts, holidays and visitors are paid from the treasury.',
@@ -58,7 +72,7 @@ const DOMINION_RULES = [
     'Each resource should be worked by at least 20% of the families. A hex bringing in over 15,000 gp of resources needs its own ruler.',
 ];
 
-function dominionState() {
+export function dominionState() {
     if (!currentCharacter) return null;
     const dm = currentCharacter.dominion && typeof currentCharacter.dominion === 'object' ? currentCharacter.dominion : (currentCharacter.dominion = {});
     if (!dm.nobility || typeof dm.nobility !== 'object') dm.nobility = {};
@@ -71,27 +85,27 @@ function dominionState() {
     if (dm.addXp === undefined) dm.addXp = true;
     return dm;
 }
-const domNum = v => Math.max(0, Number(v) || 0);
-const fmtGp = n => `${Math.round(Number(n) || 0).toLocaleString('en-US')} gp`;
-function domSave(rerender = true) {
+export const domNum = v => Math.max(0, Number(v) || 0);
+export const fmtGp = n => `${Math.round(Number(n) || 0).toLocaleString('en-US')} gp`;
+export function domSave(rerender = true) {
     if (typeof debouncedSave === 'function') debouncedSave();
     if (rerender) renderDominion();
 }
-function domLog(text, data = {}) {
+export function domLog(text, data = {}) {
     if (typeof addChronicleEntry === 'function') addChronicleEntry('dominion', text, data);
 }
-function nobleTitle(id) {
+export function nobleTitle(id) {
     return NOBLE_TITLES.find(t => t.id === id) || NOBLE_TITLES[0];
 }
-function titleName(nob) {
+export function titleName(nob) {
     const t = nobleTitle(nob.title);
     return nob.female ? t.f : t.m;
 }
-function confidenceBand(level) {
+export function confidenceBand(level) {
     const n = Number(level) || 0;
     return CONFIDENCE_BANDS.find(b => n >= b.min) || CONFIDENCE_BANDS[CONFIDENCE_BANDS.length - 1];
 }
-function populationGrowthPct(families) {
+export function populationGrowthPct(families) {
     const f = Number(families) || 0;
     if (f <= 0) return 0;
     if (f <= 100) return 25;
@@ -102,7 +116,7 @@ function populationGrowthPct(families) {
     return null;               // over 500: 1-5%, rolled
 }
 
-function dominionIncome(dm = dominionState()) {
+export function dominionIncome(dm = dominionState()) {
     const F = domNum(dm.families);
     const band = confidenceBand(dm.confidence);
     const resGp = dm.resources.reduce((s, r) => s + (RESOURCE_TYPES[r.type]?.gp || 0), 0);
@@ -120,7 +134,7 @@ function dominionIncome(dm = dominionState()) {
 }
 
 // ----- Nobility -----
-function setNobility(field, value) {
+export function setNobility(field, value) {
     const dm = dominionState(); if (!dm) return;
     const nob = dm.nobility;
     const before = titleName(nob);
@@ -134,7 +148,7 @@ function setNobility(field, value) {
 }
 
 // ----- Dominion -----
-function setDominionField(field, value) {
+export function setDominionField(field, value) {
     const dm = dominionState(); if (!dm) return;
     const bools = ['has', 'payLiege', 'tithe', 'addXp'];
     const nums = ['families', 'taxRate', 'confidence', 'baseConfidence', 'hexes', 'distance', 'saltTax', 'otherCosts', 'treasury', 'month', 'year'];
@@ -145,43 +159,43 @@ function setDominionField(field, value) {
     if (field === 'has' && value && !dm.name) domLog('Became the ruler of a dominion.');
     domSave();
 }
-function addResource() {
+export function addResource() {
     const dm = dominionState(); if (!dm) return;
     dm.resources.push({ id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`, type: 'Vegetable', name: '' });
     domSave();
 }
-function updateResource(id, field, value) {
+export function updateResource(id, field, value) {
     const dm = dominionState(); if (!dm) return;
     const r = dm.resources.find(x => x.id === id); if (!r) return;
     r[field] = String(value || '').slice(0, 80);
     domSave();
 }
-function removeResource(id) {
+export function removeResource(id) {
     const dm = dominionState(); if (!dm) return;
     dm.resources = dm.resources.filter(x => x.id !== id);
     domSave();
 }
-function addOfficial() {
+export function addOfficial() {
     const dm = dominionState(); if (!dm) return;
     const sel = document.getElementById('dom-official-role');
     const role = OFFICIAL_ROLES.find(r => r.role === sel?.value) || OFFICIAL_ROLES[0];
     dm.officials.push({ id: `off_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`, role: role.role, name: '', pay: role.pay });
     domSave();
 }
-function updateOfficial(id, field, value) {
+export function updateOfficial(id, field, value) {
     const dm = dominionState(); if (!dm) return;
     const o = dm.officials.find(x => x.id === id); if (!o) return;
     if (field === 'pay') o.pay = Math.max(0, Math.round(Number(value) || 0));
     else o[field] = String(value || '').slice(0, 80);
     domSave();
 }
-function removeOfficial(id) {
+export function removeOfficial(id) {
     const dm = dominionState(); if (!dm) return;
     dm.officials = dm.officials.filter(x => x.id !== id);
     domSave();
 }
 // Base confidence: d% + 150 + the six ability scores.
-function rollBaseConfidence() {
+export function rollBaseConfidence() {
     const dm = dominionState(); if (!dm || !currentCharacter) return;
     const abilities = ['strength', 'intelligence', 'wisdom', 'dexterity', 'constitution', 'charisma'].reduce((s, k) => s + (Number(currentCharacter.abilities?.[k]?.score) || 10), 0);
     const roll = 1 + Math.floor(Math.random() * 100);
@@ -190,7 +204,7 @@ function rollBaseConfidence() {
     domLog(`Base confidence set to ${dm.baseConfidence} (d% ${roll} + 150 + abilities ${abilities}): ${confidenceBand(dm.confidence).name}.`);
     domSave();
 }
-function newDominionYear() {
+export function newDominionYear() {
     const dm = dominionState(); if (!dm) return;
     const wasIdeal = confidenceBand(dm.confidence).name === 'Ideal';
     const base = Number(dm.baseConfidence) || Number(dm.confidence) || 0;
@@ -202,7 +216,7 @@ function newDominionYear() {
     domSave();
 }
 // Award XP that the bonus percentages do not apply to (one level per award at most).
-function awardRawXp(amount, text) {
+export function awardRawXp(amount, text) {
     if (!currentCharacter || amount <= 0) return 0;
     const table = getXpTableFor(currentCharacter);
     const lvl = Number(currentCharacter.level) || 1;
@@ -228,7 +242,7 @@ function awardRawXp(amount, text) {
     }
     return credited;
 }
-function endDominionMonth() {
+export function endDominionMonth() {
     const dm = dominionState(); if (!dm) return;
     if (typeof calendarState === 'function') { calendarState().dominionMonth = calParts(calendarState().t).monthAbs; if (typeof renderGameClock === 'function') renderGameClock(); }
     const inc = dominionIncome(dm);
@@ -259,7 +273,7 @@ function endDominionMonth() {
 }
 
 // ----- Render -----
-function renderNobilityCard() {
+export function renderNobilityCard() {
     const dm = dominionState();
     const nob = dm.nobility;
     const t = nobleTitle(nob.title);
@@ -277,12 +291,12 @@ function renderNobilityCard() {
         </div>
         <div class="arc-fields">
             <label class="arc-field"><span class="eyebrow">Title</span>
-                <select class="stat-input arc-input" onchange="setNobility('title', this.value)">${NOBLE_TITLES.map(x => `<option value="${x.id}" ${nob.title === x.id ? 'selected' : ''}>${escapeHtml(x.id ? `${x.m} / ${x.f}` : x.m)}</option>`).join('')}</select></label>
-            <label class="arc-check"><input type="checkbox" ${nob.female ? 'checked' : ''} onchange="setNobility('female', this.checked)"> Feminine form</label>
-            <label class="arc-field"><span class="eyebrow">Of (seat or land)</span><input type="text" class="stat-input arc-input" value="${escapeHtml(nob.of || '')}" placeholder="e.g. Mariksen" onchange="setNobility('of', this.value)"></label>
-            <label class="arc-field"><span class="eyebrow">Liege</span><input type="text" class="stat-input arc-input" value="${escapeHtml(nob.liege || '')}" placeholder="Who granted the title" onchange="setNobility('liege', this.value)"></label>
-            <label class="arc-field"><span class="eyebrow">Other titles and honours</span><input type="text" class="stat-input arc-input" value="${escapeHtml(nob.other || '')}" placeholder="Lesser titles, charges, orders" onchange="setNobility('other', this.value)"></label>
-            <label class="arc-check"><input type="checkbox" ${nob.glantri ? 'checked' : ''} onchange="setNobility('glantri', this.checked ? '1' : '')"> Glantrian nobility</label>
+                <select class="stat-input arc-input" data-on-change="setNobility('title', this.value)">${NOBLE_TITLES.map(x => `<option value="${x.id}" ${nob.title === x.id ? 'selected' : ''}>${escapeHtml(x.id ? `${x.m} / ${x.f}` : x.m)}</option>`).join('')}</select></label>
+            <label class="arc-check"><input type="checkbox" ${nob.female ? 'checked' : ''} data-on-change="setNobility('female', this.checked)"> Feminine form</label>
+            <label class="arc-field"><span class="eyebrow">Of (seat or land)</span><input type="text" class="stat-input arc-input" value="${escapeHtml(nob.of || '')}" placeholder="e.g. Mariksen" data-on-change="setNobility('of', this.value)"></label>
+            <label class="arc-field"><span class="eyebrow">Liege</span><input type="text" class="stat-input arc-input" value="${escapeHtml(nob.liege || '')}" placeholder="Who granted the title" data-on-change="setNobility('liege', this.value)"></label>
+            <label class="arc-field"><span class="eyebrow">Other titles and honours</span><input type="text" class="stat-input arc-input" value="${escapeHtml(nob.other || '')}" placeholder="Lesser titles, charges, orders" data-on-change="setNobility('other', this.value)"></label>
+            <label class="arc-check"><input type="checkbox" ${nob.glantri ? 'checked' : ''} data-on-change="setNobility('glantri', this.checked ? '1' : '')"> Glantrian nobility</label>
         </div>
         ${nob.title ? `
         <div class="tally" style="margin: 10px 0;">
@@ -296,12 +310,12 @@ function renderNobilityCard() {
     </div>`;
 }
 
-function renderDominionCard() {
+export function renderDominionCard() {
     const dm = dominionState();
     const head = `
         <div class="panel-head">
             <h2>Dominion</h2>
-            <label class="arc-check"><input type="checkbox" ${dm.has ? 'checked' : ''} onchange="setDominionField('has', this.checked)"> Rules a dominion</label>
+            <label class="arc-check"><input type="checkbox" ${dm.has ? 'checked' : ''} data-on-change="setDominionField('has', this.checked)"> Rules a dominion</label>
         </div>`;
     if (!dm.has) {
         return `<div class="card" id="dominion-card">${head}<p class="sub-caption">A stronghold, the land around it and the families who work it. Tick the box when your character rules one to track population, resources, income, confidence and the treasury month by month.</p><div class="arc-source">${escapeHtml(RC_DOMINIONS)}</div></div>`;
@@ -311,20 +325,20 @@ function renderDominionCard() {
     const growth = populationGrowthPct(dm.families);
     const resRows = dm.resources.map(r => `
         <div class="arc-book-row">
-            <select class="stat-input arc-input" style="max-width: 140px;" onchange="updateResource('${r.id}', 'type', this.value)">${Object.keys(RESOURCE_TYPES).map(k => `<option ${r.type === k ? 'selected' : ''}>${k}</option>`).join('')}</select>
-            <input type="text" class="stat-input arc-input" style="flex: 1;" value="${escapeHtml(r.name || '')}" placeholder="${escapeHtml(RESOURCE_TYPES[r.type]?.examples || '')}" onchange="updateResource('${r.id}', 'name', this.value)">
+            <select class="stat-input arc-input" style="max-width: 140px;" data-on-change="updateResource('${jsStr(r.id)}', 'type', this.value)">${Object.keys(RESOURCE_TYPES).map(k => `<option ${r.type === k ? 'selected' : ''}>${k}</option>`).join('')}</select>
+            <input type="text" class="stat-input arc-input" style="flex: 1;" value="${escapeHtml(r.name || '')}" placeholder="${escapeHtml(RESOURCE_TYPES[r.type]?.examples || '')}" data-on-change="updateResource('${jsStr(r.id)}', 'name', this.value)">
             <span class="eyebrow">${RESOURCE_TYPES[r.type]?.gp || 0} gp / family</span>
-            <button type="button" class="icon-btn danger" onclick="removeResource('${r.id}')" aria-label="Remove resource">${getIcon('close', 13)}</button>
+            <button type="button" class="icon-btn danger" data-on-click="removeResource('${jsStr(r.id)}')" aria-label="Remove resource">${getIcon('close', 13)}</button>
         </div>`).join('');
     const offRows = dm.officials.map(o => `
         <div class="arc-book-row">
             <span style="min-width: 120px;"><strong>${escapeHtml(o.role)}</strong></span>
-            <input type="text" class="stat-input arc-input" style="flex: 1;" value="${escapeHtml(o.name || '')}" placeholder="Name" onchange="updateOfficial('${o.id}', 'name', this.value)">
-            <input type="number" min="0" class="stat-input arc-input" style="max-width: 110px;" value="${domNum(o.pay)}" onchange="updateOfficial('${o.id}', 'pay', this.value)"><span class="eyebrow">gp / month</span>
-            <button type="button" class="icon-btn danger" onclick="removeOfficial('${o.id}')" aria-label="Remove official">${getIcon('close', 13)}</button>
+            <input type="text" class="stat-input arc-input" style="flex: 1;" value="${escapeHtml(o.name || '')}" placeholder="Name" data-on-change="updateOfficial('${jsStr(o.id)}', 'name', this.value)">
+            <input type="number" min="0" class="stat-input arc-input" style="max-width: 110px;" value="${domNum(o.pay)}" data-on-change="updateOfficial('${jsStr(o.id)}', 'pay', this.value)"><span class="eyebrow">gp / month</span>
+            <button type="button" class="icon-btn danger" data-on-click="removeOfficial('${jsStr(o.id)}')" aria-label="Remove official">${getIcon('close', 13)}</button>
         </div>`).join('');
-    const num = (field, label, val, attrs = '') => `<label class="arc-field arc-narrow"><span class="eyebrow">${label}</span><input type="number" class="stat-input arc-input" value="${escapeHtml(val ?? '')}" ${attrs} onchange="setDominionField('${field}', this.value)"></label>`;
-    const txt = (field, label, val, ph = '') => `<label class="arc-field"><span class="eyebrow">${label}</span><input type="text" class="stat-input arc-input" value="${escapeHtml(val || '')}" placeholder="${escapeHtml(ph)}" onchange="setDominionField('${field}', this.value)"></label>`;
+    const num = (field, label, val, attrs = '') => `<label class="arc-field arc-narrow"><span class="eyebrow">${label}</span><input type="number" class="stat-input arc-input" value="${escapeHtml(val ?? '')}" ${attrs} data-on-change="setDominionField('${jsStr(field)}', this.value)"></label>`;
+    const txt = (field, label, val, ph = '') => `<label class="arc-field"><span class="eyebrow">${label}</span><input type="text" class="stat-input arc-input" value="${escapeHtml(val || '')}" placeholder="${escapeHtml(ph)}" data-on-change="setDominionField('${jsStr(field)}', this.value)"></label>`;
     const band = inc.band;
     const conf = Number(dm.confidence) || 0;
     return `
@@ -333,7 +347,7 @@ function renderDominionCard() {
         <div class="arc-fields">
             ${txt('name', 'Name', dm.name, 'e.g. Barony of Mariksen')}
             ${txt('stronghold', 'Stronghold', dm.stronghold, 'Castle, tower...')}
-            <label class="arc-field"><span class="eyebrow">Land</span><select class="stat-input arc-input" onchange="setDominionField('hexType', this.value)"><option value="">Choose...</option>${HEX_TYPES.map(h => `<option ${dm.hexType === h.id ? 'selected' : ''}>${h.id}</option>`).join('')}</select></label>
+            <label class="arc-field"><span class="eyebrow">Land</span><select class="stat-input arc-input" data-on-change="setDominionField('hexType', this.value)"><option value="">Choose...</option>${HEX_TYPES.map(h => `<option ${dm.hexType === h.id ? 'selected' : ''}>${h.id}</option>`).join('')}</select></label>
             ${txt('terrain', 'Terrain', dm.terrain, 'Hills, woods...')}
             ${num('hexes', 'Hexes (24 mi)', dm.hexes, 'min="0"')}
             ${num('distance', 'Miles from capital', dm.distance, 'min="0"')}
@@ -347,20 +361,20 @@ function renderDominionCard() {
             ${num('saltTax', 'From vassals (gp/month)', dm.saltTax, 'min="0"')}
         </div>
         <p class="sub-caption arc-note">About ${(domNum(dm.families) * 5).toLocaleString('en-US')} people. Monthly growth ${growth === null ? '+1d5%' : `+${growth}%`}${growth === 0 ? '' : ''}.</p>
-        <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">Resources</span><button type="button" class="btn btn-sm" onclick="addResource()">+ Resource</button></div>
+        <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">Resources</span><button type="button" class="btn btn-sm" data-on-click="addResource()">+ Resource</button></div>
         <div class="arc-book">${resRows || '<div class="ledger-note">No resources yet (most dominions have 2-3).</div>'}</div>
 
         <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">Confidence</span><span class="eyebrow">${band.name}</span></div>
         <div class="arc-fields">
             ${num('confidence', 'Current (1-500)', dm.confidence, 'min="0" max="500"')}
             ${num('baseConfidence', 'Base this year', dm.baseConfidence, 'min="0" max="500"')}
-            <div class="arc-actions" style="margin: 0;"><button type="button" class="btn btn-sm" onclick="rollBaseConfidence()" title="d% + 150 + your six ability scores">Roll base</button><button type="button" class="btn btn-sm" onclick="newDominionYear()">New year: confidence check</button></div>
+            <div class="arc-actions" style="margin: 0;"><button type="button" class="btn btn-sm" data-on-click="rollBaseConfidence()" title="d% + 150 + your six ability scores">Roll base</button><button type="button" class="btn btn-sm" data-on-click="newDominionYear()">New year: confidence check</button></div>
         </div>
         <div class="xp-bar" style="margin: 8px 0 4px;" title="${conf} / 500"><div class="xp-bar-fill" style="width: ${Math.min(100, conf / 5)}%;"></div></div>
         <p class="sub-caption arc-note"><strong>${band.name}.</strong> ${escapeHtml(band.text)}</p>
 
         <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">Officials</span>
-            <span class="arc-actions" style="margin: 0; flex-wrap: nowrap;"><select id="dom-official-role" class="stat-input arc-input" style="max-width: 200px;">${OFFICIAL_ROLES.map(r => `<option>${r.role}</option>`).join('')}</select><button type="button" class="btn btn-sm" onclick="addOfficial()">+ Official</button></span></div>
+            <span class="arc-actions" style="margin: 0; flex-wrap: nowrap;"><select id="dom-official-role" class="stat-input arc-input" style="max-width: 200px;">${OFFICIAL_ROLES.map(r => `<option>${r.role}</option>`).join('')}</select><button type="button" class="btn btn-sm" data-on-click="addOfficial()">+ Official</button></span></div>
         <div class="arc-book">${offRows || '<div class="ledger-note">No officials hired.</div>'}</div>
 
         <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">Monthly accounts</span>${band.mult.std !== 1 || band.mult.tax !== 1 ? `<span class="eyebrow">adjusted for a ${band.name.toLowerCase()} dominion</span>` : ''}</div>
@@ -370,10 +384,10 @@ function renderDominionCard() {
             <div><span>Tax income</span><strong>${fmtGp(inc.tax)}</strong></div>
             ${inc.salt ? `<div><span>From vassals</span><strong>${fmtGp(inc.salt)}</strong></div>` : ''}
             <div class="dom-total"><span>Income</span><strong>${fmtGp(inc.income)}</strong></div>
-            <div><span><label class="arc-check"><input type="checkbox" ${dm.payLiege ? 'checked' : ''} onchange="setDominionField('payLiege', this.checked)"> 20% to the liege</label></span><strong>−${fmtGp(inc.liege)}</strong></div>
-            <div><span><label class="arc-check"><input type="checkbox" ${dm.tithe ? 'checked' : ''} onchange="setDominionField('tithe', this.checked)"> 10% tithe</label></span><strong>−${fmtGp(inc.tithe)}</strong></div>
+            <div><span><label class="arc-check"><input type="checkbox" ${dm.payLiege ? 'checked' : ''} data-on-change="setDominionField('payLiege', this.checked)"> 20% to the liege</label></span><strong>−${fmtGp(inc.liege)}</strong></div>
+            <div><span><label class="arc-check"><input type="checkbox" ${dm.tithe ? 'checked' : ''} data-on-change="setDominionField('tithe', this.checked)"> 10% tithe</label></span><strong>−${fmtGp(inc.tithe)}</strong></div>
             <div><span>Officials</span><strong>−${fmtGp(inc.officials)}</strong></div>
-            <div><span>Other costs <input type="number" min="0" class="stat-input arc-input" style="max-width: 110px; display: inline-block;" value="${domNum(dm.otherCosts)}" onchange="setDominionField('otherCosts', this.value)"></span><strong>−${fmtGp(inc.other)}</strong></div>
+            <div><span>Other costs <input type="number" min="0" class="stat-input arc-input" style="max-width: 110px; display: inline-block;" value="${domNum(dm.otherCosts)}" data-on-change="setDominionField('otherCosts', this.value)"></span><strong>−${fmtGp(inc.other)}</strong></div>
             <div class="dom-total"><span>Net to the treasury</span><strong style="color: var(--${inc.net >= 0 ? 'good' : 'danger'});">${inc.net >= 0 ? '+' : '−'}${fmtGp(Math.abs(inc.net))}</strong></div>
             <div><span>Experience (resource + tax)</span><strong>${inc.xp.toLocaleString('en-US')} XP</strong></div>
         </div>
@@ -388,8 +402,8 @@ function renderDominionCard() {
             <div class="arc-fields">
                 <label class="arc-field arc-narrow"><span class="eyebrow">Other family change</span><input type="number" id="dom-month-families" class="stat-input arc-input" value="0" title="Gain or loss of 1-10 families (weather, harvests, accidents)"></label>
                 <label class="arc-field arc-narrow"><span class="eyebrow">Confidence change</span><input type="number" id="dom-month-confidence" class="stat-input arc-input" value="0" title="±10 per item, ±50 a month at most"></label>
-                <label class="arc-check"><input type="checkbox" ${dm.addXp ? 'checked' : ''} onchange="setDominionField('addXp', this.checked)"> Add the XP to the character</label>
-                <button type="button" class="btn btn-sm btn-accent" onclick="endDominionMonth()">End month</button>
+                <label class="arc-check"><input type="checkbox" ${dm.addXp ? 'checked' : ''} data-on-change="setDominionField('addXp', this.checked)"> Add the XP to the character</label>
+                <button type="button" class="btn btn-sm btn-accent" data-on-click="endDominionMonth()">End month</button>
             </div>
             <p class="sub-caption" style="margin: 6px 0 0;">Adds the net income to the treasury, grows the population, applies the confidence change${dm.addXp ? ', credits the XP' : ''} and writes it to the Adventure Log.</p>
         </div>
@@ -398,17 +412,20 @@ function renderDominionCard() {
     </div>`;
 }
 
-function renderDominion() {
+export function renderDominion() {
     const root = document.getElementById('dominion-root');
     if (!root || !currentCharacter) return;
     dominionState();
     const active = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id : null;
-    root.innerHTML = renderNobilityCard() + renderDominionCard();
+    patchHtml(root, renderNobilityCard() + renderDominionCard());
     if (active) { const el = document.getElementById(active); if (el) el.focus(); }
 }
 
-Object.assign(window, {
-    renderDominion, dominionState, dominionIncome, confidenceBand, setNobility, setDominionField,
-    addResource, updateResource, removeResource, addOfficial, updateOfficial, removeOfficial,
-    rollBaseConfidence, newDominionYear, endDominionMonth, awardRawXp,
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    dominionState, domSave, domLog, nobleTitle, titleName, confidenceBand, populationGrowthPct,
+    dominionIncome, setNobility, setDominionField, addResource, updateResource, removeResource,
+    addOfficial, updateOfficial, removeOfficial, rollBaseConfidence, newDominionYear, awardRawXp,
+    endDominionMonth, renderNobilityCard, renderDominionCard, renderDominion
 });

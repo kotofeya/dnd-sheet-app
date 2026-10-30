@@ -1,0 +1,47 @@
+// js/main.js — the sheet's one entry module. It loads every part of the sheet in order (each part
+// imports what it uses itself), then starts the app.
+import './actions.js';
+import './morph.js';
+import './icons.js';
+import './state.js';
+import './character-rules.js';
+import './combat.js';
+import './weapons.js';
+import './training.js';
+import './magic.js';
+import './skills.js';
+import './paperdoll.js';
+import './items-data.js';
+import './catalogue.js';
+import './inventory-rules.js';
+import './inventory-valuables.js';
+import './inventory-containers.js';
+import './item-editor.js';
+import './inventory.js';
+import './money.js';
+import './xp-loot.js';
+import './chronicle.js';
+import './arcana-data.js';
+import './arcana-rules.js';
+import './arcana-school.js';
+import './arcana-research.js';
+import './arcana.js';
+import './dominion.js';
+import './creation.js';
+import './party.js';
+import './companions.js';
+import './army.js';
+import './battlemagic.js';
+import './holdings.js';
+import './vessels.js';
+import './everyday.js';
+import './summary.js';
+import './backups.js';
+import './atlas.js';
+import './datafolder.js';
+import './calendar.js';
+import './app.js';
+import './notes.js';
+import { initApp } from './app.js';
+
+initApp();

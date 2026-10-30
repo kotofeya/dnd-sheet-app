@@ -19,10 +19,22 @@ contextBridge.exposeInMainWorld('api', {
     loadBackupFile: (folder: string, file: string) => ipcRenderer.invoke('load-backup-file', folder, file),
     openBackupsFolder: (folder?: string) => ipcRenderer.invoke('open-backups-folder', folder),
     saveParties: (data: unknown) => ipcRenderer.invoke('save-parties', data),
-    // УБЕДИСЬ, ЧТО ЭТА СТРОКА ЕСТЬ:
+    // The characters folder: where it is, choosing another (e.g. in OneDrive), opening it.
+    dataFolderInfo: () => ipcRenderer.invoke('data-folder-info'),
+    chooseDataFolder: () => ipcRenderer.invoke('choose-data-folder'),
+    setDataFolder: (folder: string | null, bring: boolean) => ipcRenderer.invoke('set-data-folder', folder, bring),
+    openDataFolder: () => ipcRenderer.invoke('open-data-folder'),
+    appVersion: () => ipcRenderer.invoke('app-version'),
+    // World maps: a library of map images shared by all characters (maps folder beside the characters).
+    listMaps: () => ipcRenderer.invoke('list-maps'),
+    addMap: () => ipcRenderer.invoke('add-map'),
+    renameMap: (id: string, name: string) => ipcRenderer.invoke('rename-map', id, name),
+    removeMap: (id: string) => ipcRenderer.invoke('remove-map', id),
+    openMapsFolder: () => ipcRenderer.invoke('open-maps-folder'),
+    getGazetteer: (id: string) => ipcRenderer.invoke('get-gazetteer', id),
+    // The rule databases (src/data, compiled to dist/data):
     getClassesDB: () => ipcRenderer.invoke('get-classes-db'),
     getSpellsDB: () => ipcRenderer.invoke('get-spells-db'),
-    // УБЕДИСЬ, ЧТО ЭТА СТРОКА ЕСТЬ И НАПИСАНА БЕЗ ОПЕЧАТОК:
     getDeitiesDB: () => ipcRenderer.invoke('get-deities-db'),
     getWeaponsDB: () => ipcRenderer.invoke('get-weapons-db')
 });

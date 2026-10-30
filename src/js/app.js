@@ -1,13 +1,56 @@
-function switchTab(tabId) {
+// js/app.js — the sheet itself: the tabs, the File menu, loading, saving and creating characters,
+// the class, level and Immortal fields, and starting up (initApp, called by js/main.js).
+// The character file's rules (upgrading old files, requirements) are in character-rules.js.
+
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    calculateModifier, clampInt, debouncedSave, escapeHtml, getClassOption, getCreatureStage,
+    getPrimeRequisiteBonus, getThac0TableFor, getXpBonusClass, getXpTableFor, lowestXpFor, readXp,
+    refreshOrnaments, registerModalCloser, safeSetText, safeSetVal, setSaveHandler, sheetAlert,
+    sheetConfirm, sheetToast, writeXp, xpAwardCap
+} from './state.js';
+import {
+    conDrainModifier, deityAlignmentWarning, getOverMaxScores, getUnmetMinScores, hasDivineCasting,
+    newCharacterId, normalizeCharacter, UUID_RE
+} from './character-rules.js';
+import {
+    addUnarmedCombatWeapons, getHpFormula, renderCombatManoeuvres, renderMassCombat, renderStatusStrip,
+    renderTabJumps, updateCombatVitals
+} from './combat.js';
+import { renderWeaponFeatsGrid, syncWeaponFeatsUI, updateWeaponCostPreview } from './weapons.js';
+import {
+    renderClassProficiencies, renderSpellbooks, renderTurnUndead, updateClassFeaturesDisplay
+} from './magic.js';
+import { syncSkillsUI } from './skills.js';
+import {
+    applyItemAbilityEffects, getEquippedSaveBonuses, migrateLegacyEquipment, syncPaperdollUI
+} from './paperdoll.js';
+import { syncInventoryUI, syncMovementLoadOptions } from './inventory.js';
+import { updateSubClassDisplay, updateXPDisplay, updateXPPreview } from './xp-loot.js';
+import { addChronicleEntry, openLevelUpDialog, renderChronicle } from './chronicle.js';
+import { renderArcana } from './arcana.js';
+import { renderDominion } from './dominion.js';
+import { openCreationGuide } from './creation.js';
+import { renderCompanions } from './companions.js';
+import { renderArmyUnits } from './army.js';
+import { renderBattleMagic } from './battlemagic.js';
+import { renderHoldings } from './holdings.js';
+import { renderAtlas } from './atlas.js';
+import { renderGameClock } from './calendar.js';
+import { syncNotesUI } from './notes.js';
+
+export function switchTab(tabId) {
+    try { if (document.getElementById(tabId)) localStorage.setItem('sheet-last-tab', tabId); } catch (e) { /* storage unavailable */ }
     try {
-        // 1. Скрываем все вкладки и снимаем классы
+        // 1. Hide every tab and clear the active marks
         document.querySelectorAll('.tab-content').forEach(tab => {
             tab.classList.remove('active-tab');
             tab.style.display = '';          // visibility comes from .active-tab in style.css
         });
         document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
 
-        // 2. Отображаем выбранную вкладку напрямую
+        // 2. Show the chosen tab
         const targetTab = document.getElementById(tabId);
         if (targetTab) {
             targetTab.classList.add('active-tab');
@@ -15,7 +58,7 @@ function switchTab(tabId) {
             console.warn(`Tab content "#${tabId}" not found in DOM!`);
         }
 
-        // 3. Подсвечиваем активную кнопку
+        // 3. Highlight its button
         const allBtns = document.querySelectorAll('.tab-btn');
         allBtns.forEach(btn => {
             if (tabButtonTarget(btn) === tabId) {
@@ -24,7 +67,7 @@ function switchTab(tabId) {
         });
         syncTabAria();
 
-        // 4. Безопасные вызовы модулей под защитой try/catch
+        // 4. Let the tab's parts draw themselves (each guarded, so one failure does not stop the rest)
         if (tabId === 'tab-features' && typeof updateClassFeaturesDisplay === 'function') {
             try { updateClassFeaturesDisplay(); } catch (e) { console.error(e); }
         }
@@ -51,22 +94,31 @@ function switchTab(tabId) {
         if (tabId === 'tab-dominion') {
             try { if (typeof renderDominion === 'function') renderDominion(); } catch (e) { console.error(e); }
         }
+        if (tabId === 'tab-mass') {
+            try { if (typeof renderMassCombat === 'function') renderMassCombat(); } catch (e) { console.error(e); }
+            try { if (typeof renderBattleMagic === 'function') renderBattleMagic(); } catch (e) { console.error(e); }
+            try { if (typeof renderArmyUnits === 'function') renderArmyUnits(); } catch (e) { console.error(e); }
+        }
         if (tabId === 'tab-notes') {
             try { if (typeof syncNotesUI === 'function') syncNotesUI(); } catch (e) { console.error(e); }
         }
+        if (tabId === 'tab-map' && typeof renderAtlas === 'function') {
+            // The map is the whole tab: bring it into view below the status strip.
+            try { Promise.resolve(renderAtlas()).then(() => { const card = document.querySelector('#atlas-root .atlas-card'); const strip = document.getElementById('status-strip'); if (card && document.getElementById('atlas-view')) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - (strip ? strip.offsetHeight : 0) - 8) }); }); } catch (e) { console.error(e); }
+        }
+        if (typeof renderTabJumps === 'function') setTimeout(renderTabJumps, 30);
     } catch (err) {
         console.error('Critical error in switchTab:', err);
     }
 }
 
-window.switchTab = switchTab;
 
 // The tab bar is a tablist: each tab button names the panel it shows and says whether it is selected.
-function tabButtonTarget(btn) {
-    const m = (btn.getAttribute('onclick') || '').match(/switchTab\(\s*['"]([^'"]+)['"]/);
+export function tabButtonTarget(btn) {
+    const m = (btn.getAttribute('data-on-click') || '').match(/switchTab\(\s*['"]([^'"]+)['"]/);
     return m ? m[1] : '';
 }
-function syncTabAria() {
+export function syncTabAria() {
     const bar = document.querySelector('.tabs');
     if (!bar) return;
     bar.setAttribute('role', 'tablist');
@@ -102,25 +154,24 @@ document.addEventListener('keydown', e => {
     switchTab(tabButtonTarget(next));
 });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncTabAria); else syncTabAria();
-window.syncTabAria = syncTabAria;
 
 // ---- File menu (Export, Import, History, Backups, Delete) ----------------------------------
-function fileMenuEl() { return document.getElementById('file-menu'); }
-function fileMenuItems() { return [...(fileMenuEl()?.querySelectorAll('[role="menuitem"]') || [])].filter(b => b.style.display !== 'none' && !b.disabled); }
-function openFileMenu(focusFirst = true) {
+export function fileMenuEl() { return document.getElementById('file-menu'); }
+export function fileMenuItems() { return [...(fileMenuEl()?.querySelectorAll('[role="menuitem"]') || [])].filter(b => b.style.display !== 'none' && !b.disabled); }
+export function openFileMenu(focusFirst = true) {
     const menu = fileMenuEl(), btn = document.getElementById('file-menu-btn');
     if (!menu || !btn) return;
     menu.hidden = false;
     btn.setAttribute('aria-expanded', 'true');
     if (focusFirst) fileMenuItems()[0]?.focus();
 }
-function closeFileMenu(returnFocus = true) {
+export function closeFileMenu(returnFocus = true) {
     const menu = fileMenuEl(), btn = document.getElementById('file-menu-btn');
     if (!menu || menu.hidden) return;
     menu.hidden = true;
     if (btn) { btn.setAttribute('aria-expanded', 'false'); if (returnFocus) btn.focus(); }
 }
-function toggleFileMenu() {
+export function toggleFileMenu() {
     const menu = fileMenuEl();
     if (!menu) return;
     if (menu.hidden) openFileMenu(true); else closeFileMenu(true);
@@ -161,15 +212,13 @@ function toggleFileMenu() {
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
-window.toggleFileMenu = toggleFileMenu;
-window.closeFileMenu = closeFileMenu;
 
 // ---- Class, level and XP lock --------------------------------------------------------------
 // Normally these change through XP awards and the level-up window; "Edit" in the header unlocks
 // them for a correction by hand. A new blank sheet starts unlocked.
-const LV_LOCK_FIELDS = ['char-class', 'char-subclass', 'char-level', 'char-sublevel', 'char-xp', 'char-subxp'];
-let levelsLocked = true;
-function applyLevelsLock() {
+export const LV_LOCK_FIELDS = ['char-class', 'char-subclass', 'char-level', 'char-sublevel', 'char-xp', 'char-subxp'];
+export let levelsLocked = true;
+export function applyLevelsLock() {
     const hasChar = Boolean(currentCharacter);
     const group = document.getElementById('lv-lock-group');
     if (group) group.style.display = hasChar ? '' : 'none';
@@ -193,15 +242,13 @@ function applyLevelsLock() {
         btn.setAttribute('aria-label', locked ? 'Edit class, level and XP by hand' : 'Done: lock class, level and XP');
     }
 }
-function setLevelsLocked(locked) { levelsLocked = Boolean(locked); applyLevelsLock(); }
-function toggleLevelsLock() {
+export function setLevelsLocked(locked) { levelsLocked = Boolean(locked); applyLevelsLock(); }
+export function toggleLevelsLock() {
     setLevelsLocked(!levelsLocked);
     if (!levelsLocked) document.getElementById('char-level')?.focus();
 }
-window.toggleLevelsLock = toggleLevelsLock;
-window.setLevelsLocked = setLevelsLocked;
 
-async function loadRoster() {
+export async function loadRoster() {
     const roster = await window.api.getCharactersList();
     const select = document.getElementById('character-roster');
     select.innerHTML = '<option value="">-- Select Character --</option>';
@@ -217,7 +264,7 @@ async function loadRoster() {
     });
 }
 
-function populateDeitiesDropdown(keepValue) {
+export function populateDeitiesDropdown(keepValue) {
     const select = document.getElementById('char-deity');
     if (!select) return;
     const currentValue = keepValue || (currentCharacter ? currentCharacter.deity : select.value);
@@ -235,31 +282,8 @@ function populateDeitiesDropdown(keepValue) {
     });
 }
 
-// Which alignments may serve this Immortal as a cleric (Codex Immortalis "Followers' Alignment").
-function deityClericAlignments(deity) {
-    const f = String((deity && deity.followers) || '');
-    const ALL = ['lawful', 'neutral', 'chaotic'];
-    const m = f.match(/clerics?[^;.]*?(must be|cannot be|can't be|can be)\s+([^;.(]*)/i);
-    let names = null, rule = '';
-    if (m) {
-        names = (m[2].match(/lawful|neutral|chaotic/gi) || []).map(x => x.toLowerCase());
-        rule = m[1].toLowerCase();
-        if (/^can(not|'t) be/.test(rule)) names = ALL.filter(a => !names.includes(a));
-        else if (rule === 'can be' && !names.length) names = null;
-    } else if (!/\bany\b/i.test(f)) {
-        names = (f.match(/lawful|neutral|chaotic/gi) || []).map(x => x.toLowerCase());
-    }
-    return names && names.length ? [...new Set(names)] : null;
-}
 
-function deityAlignmentWarning(deityName, alignment) {
-    const deity = GlobalDeitiesDatabase && GlobalDeitiesDatabase[deityName];
-    const ok = deityClericAlignments(deity);
-    if (!ok || !alignment) return '';
-    return ok.includes(String(alignment).toLowerCase()) ? '' : `${deityName}'s clerics must be ${ok.map(a => a[0].toUpperCase() + a.slice(1)).join(' or ')}.`;
-}
-
-function openDeityInfo(name) {
+export function openDeityInfo(name) {
     const deityName = name || (currentCharacter && currentCharacter.deity) || document.getElementById('char-deity')?.value;
     const d = deityName && GlobalDeitiesDatabase ? GlobalDeitiesDatabase[deityName] : null;
     if (!d) { sheetAlert('Choose a deity first.'); return; }
@@ -271,7 +295,7 @@ function openDeityInfo(name) {
         (byLevel[e.level] = byLevel[e.level] || []).push(`<span title="${escapeHtml(s.source || '')}">${escapeHtml(s.name)}</span>${e.replaces ? ` <span class="deity-repl">(in place of ${escapeHtml(e.replaces.replace(/\*/g, ''))})</span>` : ''}`);
     });
     const ord = n => ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'][n - 1] || n + 'th';
-    const spellsHtml = Object.keys(byLevel).sort((a, b) => a - b).map(l => `<div class="deity-row"><span class="deity-label">${ord(Number(l))}</span><span>${byLevel[l].join(', ')}</span></div>`).join('');
+    const spellsHtml = Object.keys(byLevel).sort((a, b) => Number(a) - Number(b)).map(l => `<div class="deity-row"><span class="deity-label">${ord(Number(l))}</span><span>${byLevel[l].join(', ')}</span></div>`).join('');
     const warn = currentCharacter ? deityAlignmentWarning(deityName, currentCharacter.alignment) : '';
     const old = document.getElementById('deity-info'); if (old) old.remove();
     const wrap = document.createElement('div');
@@ -303,18 +327,14 @@ function openDeityInfo(name) {
     document.body.appendChild(wrap);
     wrap.querySelector('[data-close]')?.focus();
 }
-function closeDeityInfo() {
+export function closeDeityInfo() {
     document.getElementById('deity-info')?.remove();
     document.getElementById('deity-info-btn')?.focus();
 }
 if (typeof registerModalCloser === 'function') registerModalCloser('deity-info', closeDeityInfo);
-window.closeDeityInfo = closeDeityInfo;
 
-function hasDivineCasting(character) {
-    return getCasterProfiles(character).some(p => p.type === 'divine');
-}
 
-function updateDeityDisplay() {
+export function updateDeityDisplay() {
     const deityGroup = document.getElementById('deity-group');
     const select = document.getElementById('char-deity');
     if (!deityGroup || !currentCharacter) return;
@@ -346,7 +366,7 @@ function updateDeityDisplay() {
     if (infoBtn) infoBtn.disabled = !currentCharacter.deity;
 }
 
-function updateSubclassOptions() {
+export function updateSubclassOptions() {
     const subSelect = document.getElementById('char-subclass');
     if (!subSelect || !currentCharacter) return;
 
@@ -392,26 +412,9 @@ function updateSubclassOptions() {
     }
 }
 
-const ABILITY_ABBR = { strength: 'Str', intelligence: 'Int', wisdom: 'Wis', dexterity: 'Dex', constitution: 'Con', charisma: 'Cha' };
-
-// Returns e.g. ["Str 10", "Int 13"] for each minimum score the character does not meet.
-function getUnmetMinScores(classInfo, character) {
-    if (!classInfo || !classInfo.minScores || !character) return [];
-    return Object.entries(classInfo.minScores)
-        .filter(([key, min]) => (Number(character.abilities?.[key]?.score) || 0) < min)
-        .map(([key, min]) => `${ABILITY_ABBR[key]} ${min}`);
-}
-
-// Returns e.g. ["Str 13"] for each racial maximum (PC1 Table 1) the character goes over.
-function getOverMaxScores(classInfo, character) {
-    if (!classInfo || !classInfo.maxScores || !character) return [];
-    return Object.entries(classInfo.maxScores)
-        .filter(([key, max]) => (Number(character.abilities?.[key]?.score) || 0) > max)
-        .map(([key, max]) => `${ABILITY_ABBR[key]} ${max}`);
-}
 
 // Warn (without blocking) when the class's entry requirements are not met.
-function renderClassRequirements() {
+export function renderClassRequirements() {
     const el = document.getElementById('class-req-warning');
     if (!el || !currentCharacter) return;
     const classInfo = ClassesDatabase[currentCharacter.characterClass];
@@ -428,9 +431,8 @@ function renderClassRequirements() {
     el.style.display = notes.length ? 'block' : 'none';
     el.style.color = (unmet.length || subUnmet.length || over.length) ? 'var(--warn)' : 'var(--text-muted)';
 }
-window.renderClassRequirements = renderClassRequirements;
 
-function updateClassStats() {
+export function updateClassStats() {
     const className = document.getElementById('char-class').value;
     const level = clampInt(document.getElementById('char-level').value, 1, 36, 1);
     const classInfo = ClassesDatabase[className];
@@ -463,8 +465,9 @@ function updateClassStats() {
             const labels = { death: 'death ray/poison', wands: 'wands', paralysis: 'paralysis/turn to stone', breath: 'breath', spells: 'spells' };
             const vals = Object.values(itemSave);
             const same = vals.every(v => v === vals[0]);
-            const text = !vals.some(Boolean) ? '' : same ? `Includes +${vals[0]} from magic items worn.`
-                : `Includes from magic items worn: ${Object.entries(itemSave).filter(([, v]) => v).map(([k, v]) => `+${v} ${labels[k]}`).join(', ')}.`;
+            const src = 'magic items worn';
+            const text = !vals.some(Boolean) ? '' : same ? `Includes ${vals[0] > 0 ? '+' : ''}${vals[0]} from ${src}.`
+                : `Includes from ${src}: ${Object.entries(itemSave).filter(([, v]) => v).map(([k, v]) => `+${v} ${labels[k]}`).join(', ')}.`;
             note.textContent = text; note.style.display = text ? 'block' : 'none';
         }
 
@@ -516,7 +519,7 @@ function updateClassStats() {
     if (typeof renderStatusStrip === 'function') renderStatusStrip();   // THAC0 is set here
 }
 
-function saveChanges() {
+export function saveChanges() {
     if (!currentCharacter) return;
 
     currentCharacter.name = document.getElementById('char-name').value;
@@ -584,6 +587,9 @@ function saveChanges() {
     saveQueue = saveQueue
         .then(() => window.api.saveCharacter({ data: snapshot, oldFilename, snapshot: keepRestorePoint }))
         .then(result => {
+            if (result && result.overwroteNewer && typeof sheetToast === 'function') {
+                sheetToast(`${snapshot.name || 'This character'} had been changed elsewhere (another computer?). That version is kept in File > History.`, { ms: 10000 });
+            }
             if (result && currentCharacter === charRef && currentFileName !== result.filename) {
                 currentFileName = result.filename;
                 loadRoster();
@@ -596,18 +602,10 @@ function saveChanges() {
     return saveQueue;
 }
 
-let saveQueue = Promise.resolve();
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export let saveQueue = Promise.resolve();
 
-function newCharacterId() {
-    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
-    const b = window.crypto.getRandomValues(new Uint8Array(16));
-    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
-    const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
-    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
 
-function showSaveError(message) {
+export function showSaveError(message) {
     let el = document.getElementById('save-error-toast');
     if (!el) {
         el = document.createElement('div');
@@ -620,53 +618,14 @@ function showSaveError(message) {
     el.textContent = message;
 }
 
-const ABILITY_KEYS = ['strength', 'intelligence', 'wisdom', 'dexterity', 'constitution', 'charisma'];
-
-// Fill in missing structures and recompute ability modifiers from scores,
-// so an old or hand-edited file cannot crash saving or show stale modifiers.
-function normalizeCharacter(char) {
-    if (!char || typeof char !== 'object') return char;
-    if (!char.characterClass && typeof char.class === 'string') char.characterClass = char.class;
-    if (!char.abilities || typeof char.abilities !== 'object') char.abilities = {};
-    if (!Array.isArray(char.chronicle)) char.chronicle = [];
-    ABILITY_KEYS.forEach(key => {
-        const a = char.abilities[key];
-        const score = clampInt(a && typeof a === 'object' ? a.score : a, 3, 18, 10);
-        char.abilities[key] = { score, modifier: calculateModifier(score) };
-    });
-    char.level = clampInt(char.level, 1, 36, 1);
-    // Only creature heroes with a stage below 0 XP (young centaur) may have negative XP.
-    const lowestXp = Math.min(0, ...((ClassesDatabase[char.characterClass]?.preStages || []).map(s => s.xp)));
-    char.experiencePoints = Math.max(lowestXp, Number(char.experiencePoints) || 0);
-    if (!char.hitPoints || typeof char.hitPoints !== 'object') char.hitPoints = { current: 8, maximum: 8 };
-    if (!char.savingThrows || typeof char.savingThrows !== 'object') char.savingThrows = {};
-    if (!char.combatDetails || typeof char.combatDetails !== 'object') char.combatDetails = {};
-    char.conDrain = clampInt(char.conDrain, 0, 18, 0);
-    applyConDrain(char);
-    sanitizeIds(char);
-    if (Array.isArray(char.inventory)) {
-        const seen = new Set();
-        char.inventory.forEach(it => {
-            if (!it || typeof it !== 'object') return;
-            if (it.qty === undefined || it.qty === null || it.qty === '' || !Number.isFinite(Number(it.qty))) it.qty = 1;
-            if (it.id) { if (seen.has(it.id)) it.id = `it_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`; seen.add(it.id); }
-        });
-    }
-    return char;
-}
 
 // Compendium "Level Drain -> Constitution Drain": drained points lower CON (and so the
 // CON modifier used for hit points). CON 0 means death. The hit points lost from a
 // lower CON modifier are shown so the player can reduce Max HP.
-function applyConDrain(char) {
-    if (!char || !char.abilities || !char.abilities.constitution) return;
-    const score = typeof getEffectiveScore === 'function' ? getEffectiveScore(char, 'constitution') : char.abilities.constitution.score;
-    const drain = clampInt(char.conDrain, 0, 18, 0);
-    const effective = Math.max(0, score - drain);
-    const baseMod = calculateModifier(score);
-    const mod = effective > 0 ? calculateModifier(effective) : -3;
-    char.abilities.constitution.modifier = mod;
-
+export function applyConDrain(char) {
+    const d = conDrainModifier(char);
+    if (!d) return;
+    const { drain, effective, baseMod, mod } = d;
     const modEl = document.getElementById('con-mod');
     if (modEl && document.getElementById('con-score')) modEl.value = mod;
     const note = document.getElementById('con-drain-note');
@@ -679,70 +638,18 @@ function applyConDrain(char) {
         : `Effective CON ${effective}${hpLoss ? ` · reduce Max HP by ${hpLoss}` : ''}`;
     note.style.display = 'block';
 }
-window.applyConDrain = applyConDrain;
 
-// Ids are placed inside inline onclick="fn('id')" handlers, so they must be
-// plain word characters. Anything else (e.g. from a hand-edited or shared file)
-// is rewritten, and every reference to it is updated to match.
-function sanitizeIds(char) {
-    const clean = id => String(id ?? '').replace(/[^\w-]/g, '_');
-    const remap = {};
-    ['bagsOfHolding', 'mounts'].forEach(key => {
-        if (!Array.isArray(char[key])) return;
-        char[key].forEach(entry => {
-            if (!entry || typeof entry !== 'object') return;
-            const safe = clean(entry.id);
-            if (safe !== entry.id) { remap[entry.id] = safe; entry.id = safe; }
-        });
-    });
-    if (Array.isArray(char.inventory)) {
-        char.inventory.forEach(item => {
-            if (item && remap[item.location] !== undefined) item.location = remap[item.location];
-        });
-    }
-    // Arcana and dominion lists also put their ids in onclick handlers.
-    const freshId = () => `id_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-    const cleanList = list => { if (Array.isArray(list)) list.forEach(e => { if (e && typeof e === 'object') e.id = (e.id === undefined || e.id === null || e.id === '') ? freshId() : clean(e.id); }); };
-    cleanList(char.chronicle);
-    if (char.arcana && typeof char.arcana === 'object') {
-        cleanList(char.arcana.research);
-        if (char.arcana.mentor && typeof char.arcana.mentor === 'object') cleanList(char.arcana.mentor.spells);
-        if (char.arcana.craft && typeof char.arcana.craft === 'object') cleanList(char.arcana.craft.book);
-    }
-    cleanList(char.companions);
-    if (char.calendar && typeof char.calendar === 'object') { cleanList(char.calendar.timers); cleanList(char.calendar.events); }
-    if (char.campaignNotes && typeof char.campaignNotes === 'object') {
-        cleanList(char.campaignNotes.journalEntries);
-        cleanList(char.campaignNotes.npcs);
-        cleanList(char.campaignNotes.factions);
-    }
-    if (char.dominion && typeof char.dominion === 'object') {
-        cleanList(char.dominion.resources);
-        cleanList(char.dominion.officials);
-    }
-    const book = char.spellbook;
-    if (book && typeof book === 'object') {
-        const spellRemap = {};
-        if (Array.isArray(book.customSpells)) {
-            book.customSpells.forEach(sp => {
-                if (!sp || typeof sp !== 'object') return;
-                const safe = clean(sp.id);
-                if (safe !== sp.id) { spellRemap[sp.id] = safe; sp.id = safe; }
-            });
-        }
-        if (Array.isArray(book.knownSpellIds)) book.knownSpellIds = book.knownSpellIds.map(clean);
-        if (book.preparedSpells && typeof book.preparedSpells === 'object') {
-            const fixed = {};
-            Object.entries(book.preparedSpells).forEach(([k, v]) => { fixed[clean(spellRemap[k] ?? k)] = v; });
-            book.preparedSpells = fixed;
-        }
-    }
-}
-window.normalizeCharacter = normalizeCharacter;
 
-function loadCharacterToUI(char) {
+export function loadCharacterToUI(char) {
     currentCharacter = char ? normalizeCharacter(char) : char;
     if (!char) return;
+    // The roster shows the character on screen, and the sheet reopens it next time.
+    setTimeout(() => {
+        const sel = document.getElementById('character-roster');
+        if (sel && currentFileName && [...sel.options].some(o => o.value === currentFileName)) sel.value = currentFileName;
+        try { if (currentFileName) localStorage.setItem('sheet-last-character', currentFileName); } catch (e) { /* storage unavailable */ }
+        if (document.getElementById('tab-map')?.classList.contains('active-tab') && typeof renderAtlas === 'function') renderAtlas();
+    }, 0);
     migrateLegacyEquipment(char);
 
     safeSetVal('char-name', char.name || "Unknown");
@@ -829,9 +736,11 @@ function loadCharacterToUI(char) {
     if (typeof renderStatusStrip === 'function') renderStatusStrip();
 }
 
-// Слушатели ростера
+// The roster
 document.getElementById('character-roster').addEventListener('change', async (e) => {
     if (!e.target.value) {
+        // "-- Select Character --" while a character is open: keep showing which one it is.
+        if (currentCharacter && currentFileName) { e.target.value = currentFileName; return; }
         document.getElementById('delete-char-btn').style.display = 'none';
         return;
     }
@@ -857,7 +766,7 @@ document.getElementById('new-char-btn').addEventListener('click', () => {
     else createNewCharacterSheet();
 });
 
-function createNewCharacterSheet() {
+export function createNewCharacterSheet() {
     debouncedSave.flush();
     currentFileName = null; 
     document.getElementById('delete-char-btn').style.display = 'none';
@@ -875,7 +784,6 @@ function createNewCharacterSheet() {
     setLevelsLocked(false);                // a blank sheet: choose class and level freely
     saveChanges();
 }
-window.createNewCharacterSheet = createNewCharacterSheet;
 
 document.getElementById('delete-char-btn').addEventListener('click', async () => {
     if (!currentFileName || !currentCharacter) return;
@@ -898,7 +806,7 @@ document.getElementById('delete-char-btn').addEventListener('click', async () =>
 });
 
 
-// Кнопка начисления базового опыта
+// The Add XP button
 document.getElementById('add-xp-btn').addEventListener('click', () => {
     if (!currentCharacter) return;
     const monsterXP = Number(document.getElementById('calc-xp-monster').value) || 0;
@@ -979,7 +887,7 @@ document.getElementById('add-xp-btn').addEventListener('click', () => {
     saveChanges();
 });
 
-// Кнопка начисления опыта подкласса
+// The sub-class Add XP button
 document.getElementById('sub-add-xp-btn').addEventListener('click', () => {
     if (!currentCharacter || !currentCharacter.subClass) return;
     const monsterXP = Number(document.getElementById('sub-calc-xp-monster').value) || 0;
@@ -1063,7 +971,7 @@ document.getElementById('sub-add-xp-btn').addEventListener('click', () => {
     debouncedSave();
 });
 
-// Глобальные слушатели ввода
+// Edits anywhere on the sheet
 document.addEventListener('input', (e) => {
     if (!currentCharacter || e.target.id === 'character-roster') return;
 
@@ -1075,7 +983,7 @@ document.addEventListener('input', (e) => {
         document.getElementById(`${statPrefix}-mod`).value = newMod;
 
         const statMap = { 'str': 'strength', 'int': 'intelligence', 'wis': 'wisdom', 'dex': 'dexterity', 'con': 'constitution', 'cha': 'charisma' };
-        if (!currentCharacter.abilities) currentCharacter.abilities = {};
+        if (!currentCharacter.abilities) currentCharacter.abilities = /** @type {any} */ ({});
         if (!currentCharacter.abilities[statMap[statPrefix]]) currentCharacter.abilities[statMap[statPrefix]] = {};
         
         currentCharacter.abilities[statMap[statPrefix]].score = newScore;
@@ -1189,7 +1097,21 @@ document.addEventListener('change', (e) => {
     if (!currentCharacter) return;
 
     if (e.target.id === 'char-class') {
+        // A 1st-level character still at its starting XP begins the new class at its own start:
+        // a creature hero at its youngest stage (negative XP), anyone else at 0.
+        const startXp = cls => lowestXpFor({ characterClass: cls });
+        const prevClass = currentCharacter.characterClass;
+        const xpNow = Number(currentCharacter.experiencePoints) || 0;
+        if ((Number(currentCharacter.level) || 1) === 1 && (xpNow === 0 || xpNow === startXp(prevClass))) {
+            currentCharacter.experiencePoints = startXp(e.target.value);
+            writeXp('char-xp', currentCharacter.experiencePoints);
+        }
         currentCharacter.characterClass = e.target.value;
+        // Negative XP belongs only to creature heroes below 1st level.
+        if ((Number(currentCharacter.experiencePoints) || 0) < startXp(e.target.value)) {
+            currentCharacter.experiencePoints = startXp(e.target.value);
+            writeXp('char-xp', currentCharacter.experiencePoints);
+        }
         updateSubclassOptions();
         if (!hasDivineCasting(currentCharacter)) {
             currentCharacter.deity = "";
@@ -1247,7 +1169,7 @@ document.addEventListener('change', (e) => {
     if (e.target.classList.contains('stat-input') || e.target.type === 'checkbox') debouncedSave(); 
 });
 
-const levelInput = document.getElementById('char-level');
+export const levelInput = document.getElementById('char-level');
     if (levelInput) {
         levelInput.addEventListener('input', () => {
             syncWeaponFeatsUI();
@@ -1258,7 +1180,7 @@ const levelInput = document.getElementById('char-level');
         });
     }
 
-async function initApp() {
+export async function initApp() {
     try {
         const getDbFn = window.api.getClassesDB || window.api.getClassesDb;
         if (typeof getDbFn === 'function') ClassesDatabase = await getDbFn();
@@ -1271,6 +1193,7 @@ async function initApp() {
 
         const getWeaponsFn = window.api.getWeaponsDB || window.api.getWeaponsDb;
         if (typeof getWeaponsFn === 'function') GlobalWeaponsDatabase = await getWeaponsFn();
+        addUnarmedCombatWeapons();
     } catch (e) {
         console.error("Initialization error:", e);
     }
@@ -1278,19 +1201,40 @@ async function initApp() {
     syncWeaponFeatsUI();
     populateDeitiesDropdown();
     await loadRoster();
+    showAppVersion();
+    // Reopen the character (and tab) used last time.
+    try {
+        const last = localStorage.getItem('sheet-last-character');
+        const sel = document.getElementById('character-roster');
+        if (last && !currentCharacter && sel && [...sel.options].some(o => o.value === last)) {
+            sel.value = last;
+            sel.dispatchEvent(new Event('change'));
+            const tab = localStorage.getItem('sheet-last-tab');
+            if (tab && document.getElementById(tab)) setTimeout(() => switchTab(tab), 50);
+        }
+    } catch (e) { /* storage unavailable: start empty */ }
+}
+// "Mystara Character Sheet 1.1" in the title bar, and the version at the foot of the File menu.
+export async function showAppVersion() {
+    try {
+        const v = typeof window.api.appVersion === 'function' ? String(await window.api.appVersion() || '') : '';
+        if (!v) return;
+        const short = v.replace(/\.0$/, '');
+        document.title = `Mystara Character Sheet ${short}`;
+        const el = document.getElementById('app-version');
+        if (el) el.textContent = `Version ${short}`;
+    } catch (e) { /* older app: no version */ }
 }
 
-window.switchTab = switchTab;
-initApp();
 
-// ЭКСПОРТ В JSON
-function exportCharacterJSON() {
+// EXPORT TO A JSON FILE
+export function exportCharacterJSON() {
     if (!currentCharacter) {
         sheetAlert('Choose a character to export first.');
         return;
     }
 
-    // Принудительно сохраняем актуальные значения из полей перед выгрузкой
+    // Save what is in the fields first, so the file is up to date
     if (typeof saveChanges === 'function') saveChanges();
 
     const rawName = currentCharacter.name || 'Hero';
@@ -1311,8 +1255,8 @@ function exportCharacterJSON() {
     URL.revokeObjectURL(downloadUrl);
 }
 
-// ИМПОРТ ИЗ JSON
-function triggerImportJSON() {
+// IMPORT FROM A JSON FILE
+export function triggerImportJSON() {
     const fileInput = document.getElementById('import-json-file');
     if (fileInput) {
         fileInput.value = '';
@@ -1320,7 +1264,7 @@ function triggerImportJSON() {
     }
 }
 
-function handleImportFile(event) {
+export function handleImportFile(event) {
     const file = event.target?.files?.[0];
     if (!file) return;
 
@@ -1331,7 +1275,7 @@ function handleImportFile(event) {
             if (typeof text !== 'string') return;
             const importedData = JSON.parse(text);
 
-            // Базовая валидация структуры листа персонажа BECMI
+            // A basic check that this is a character file
             if (!importedData || typeof importedData !== 'object' || (!importedData.characterClass && !importedData.class)) {
                 sheetAlert('That file does not look like a character file from this sheet (it has no class). Nothing was imported.');
                 return;
@@ -1354,6 +1298,15 @@ function handleImportFile(event) {
     reader.readAsText(file);
 }
 
-window.exportCharacterJSON = exportCharacterJSON;
-window.triggerImportJSON = triggerImportJSON;
-window.handleImportFile = handleImportFile;
+
+setSaveHandler(saveChanges);
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    switchTab, tabButtonTarget, syncTabAria, fileMenuEl, fileMenuItems, openFileMenu, closeFileMenu,
+    toggleFileMenu, applyLevelsLock, setLevelsLocked, toggleLevelsLock, loadRoster,
+    populateDeitiesDropdown, openDeityInfo, closeDeityInfo, updateDeityDisplay, updateSubclassOptions,
+    renderClassRequirements, updateClassStats, saveChanges, showSaveError, applyConDrain,
+    loadCharacterToUI, createNewCharacterSheet, initApp, showAppVersion, exportCharacterJSON,
+    triggerImportJSON, handleImportFile
+});

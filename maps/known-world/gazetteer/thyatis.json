@@ -1,0 +1,569 @@
+{
+ "id": "thyatis",
+ "title": "The Empire of Thyatis",
+ "source": "Dawn of the Emperors: Thyatis and Alphatia (TSR 1037)",
+ "note": "Short summaries in our own words; page numbers are those of Book One (the DM’s Sourcebook).",
+ "places": [
+  {
+   "id": "empire-of-thyatis",
+   "name": "Empire of Thyatis",
+   "kind": "kingdom",
+   "x": 0.75727,
+   "y": 0.65066,
+   "summary": "The great human empire of the southeast: a proud, corrupt, militaristic and very efficient state of dukes, counts and barons around the capital on Vanya’s Girdle, with colonies and client lands abroad and a centuries-old rivalry with Alphatia across the Sea of Dawn. Thyatians prize law, gladiatorial games, wealth and victory; the tribes of Thyatis, Kerendas and Hattias founded it after throwing off Alphatian rule.",
+   "facts": [
+    [
+     "Ruler",
+     "Emperor Thincol I Torion, a former gladiator, and Empress Gabriela"
+    ],
+    [
+     "Capital",
+     "Thyatis City (600,000)"
+    ],
+    [
+     "Founded",
+     "AC 0, when the rebels Lucinius and Zendrolion drove out the Alphatians; Zendrolion became the first emperor"
+    ],
+    [
+     "Rival",
+     "Alphatia — the two empires harry each other without quite going to war"
+    ],
+    [
+     "Faith",
+     "Vanya, Valerias, Asterius, Tarastia and many other Immortals"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Thincol I Torion",
+     "role": "Emperor of Thyatis",
+     "text": "Born Thrainkell Torson in Oceansend in AC 938, he became the darling of the arena as Thincol the Brave. When the Alphatian Spike assault took the palace in AC 959 he led gladiators and soldiers in the counterattack that freed the city, then married the surviving princess and took the throne. He has strengthened the army, dominated his neighbours and harried Alphatia ever since."
+    },
+    {
+     "name": "Gabriela Torion",
+     "role": "Empress of Thyatis",
+     "text": "The youngest daughter of Emperor Gabrionus V, who saw her family killed in the Spike assault while disguised as her maid. She married her rescuer Thincol, who soon set her aside as a puppet."
+    },
+    {
+     "name": "Eusebius Torion",
+     "role": "Prince of Thyatis, Count of Lucinius",
+     "text": "The heir: a former cavalry captain from West Reach, cold, calm and capable, now learning to rule at his father’s side.",
+     "secret": "He plans to “retire” his father in ten years or so — for now only by kidnapping and locking him away — and is quietly placing loyal men in the imperial guard and the army."
+    },
+    {
+     "name": "Stefania Torion",
+     "role": "Princess of Thyatis",
+     "text": "Thincol’s eldest daughter, named after Stefan Karameikos when he was still the emperor’s friend; raised to be married off for alliances, she rebelled against it."
+    },
+    {
+     "name": "Demetrion Karagenteropolus",
+     "role": "Magist to the Emperor",
+     "text": "A 36th-level wizard from Julinius who came out of retirement on Sclaras to fight the Spike assault and now advises the emperor honestly on magic.",
+     "secret": "When he disapproves of imperial schemes he leaks them to adventurers under the name Stefanius."
+    },
+    {
+     "name": "Tredorian",
+     "role": "Alphatian prince, hostage at court",
+     "text": "Empress Eriadna’s son, exchanged for Thincol’s youngest daughter Asteriela; a slow-spoken youth learning to fight and training as a Knight of the Air.",
+     "secret": "He is coming to see Thincol as a second father — just as Asteriela is drifting to Eriadna."
+    }
+   ],
+   "secret": "The Hattian creed of racial purity was not born among the Hattians: the Immortal Thanatos has spent centuries wearing the faces of Hattian hatemongers, simply for the fun of the trouble it causes.",
+   "pages": "p. 5–8, 23–27"
+  },
+  {
+   "id": "duchy-of-thyatis",
+   "name": "Duchy of Thyatis",
+   "kind": "region",
+   "x": 0.84023,
+   "y": 0.70417,
+   "summary": "The most populous and wealthiest duchy of the empire (1,500,000 with its towns), a thousand years a centre of trade and war, with the capital at its heart.",
+   "pages": "p. 17"
+  },
+  {
+   "id": "thyatis-city",
+   "name": "Thyatis City",
+   "kind": "capital",
+   "x": 0.828,
+   "y": 0.7139,
+   "summary": "The capital (600,000) where the Mesonion River meets Vanya’s Girdle: concrete boulevards, palaces, vast tenement blocks and the empire’s greatest harbour, built around the Emperor’s Hill. It never sleeps. Locals never call it “Thyatis City” — to them it simply is the empire, and saying otherwise marks you as a hick.",
+   "people": [
+    {
+     "name": "Angelarian Canolocarius",
+     "role": "Senator",
+     "text": "Scion of a family that grew rich by doing anything for money and paying the right officials."
+    },
+    {
+     "name": "Helena Daphnotarthius",
+     "role": "Cleric of Valerias",
+     "text": "Raised at the Seagirt garrison in the Pearl Islands, torn between Thyatian discipline and Nuari freedom."
+    },
+    {
+     "name": "Tanarobi Nuar",
+     "role": "Pearl Islands consul",
+     "text": "A respected Nuari warrior representing his islands at court.",
+     "secret": "He works secretly against the Thyatians, though he likes many of them."
+    },
+    {
+     "name": "Dylan son of Penn",
+     "role": "Gladiator and adventurer",
+     "text": "A Hinterlander of the Raven tribe whose chieftain father surrendered Raven Scarp to the Thyatian invaders twelve years ago."
+    },
+    {
+     "name": "Theodosius Kantinomeiros",
+     "role": "Con man",
+     "text": "An orphan of the Order of the Grey Lady who ran away to live by his wits, and swindles adventurers out of their gear."
+    }
+   ],
+   "sites": [
+    [
+     "Emperor’s Hill",
+     "The imperial palace and the richest estates, among them that of Anaxibius, the most popular gladiator in Thyatis."
+    ],
+    [
+     "The Heart",
+     "The entertainment quarter: the Coliseum (over 50,000 seats, with monster pens beneath), the Imperial Library, the Collegium Arcanum and the Gabrionus Theatre."
+    ],
+    [
+     "The Machine",
+     "The Government District and the Senate, where the empire is planned, rewritten and bribed into motion."
+    ],
+    [
+     "The Blocks and Merchants’ Row",
+     "Tenements and markets of the common Citizens, who receive free bread daily."
+    ],
+    [
+     "The Estates",
+     "Temples and great houses, including the High Temple of Vanya and the Foresters’ walled Park."
+    ],
+    [
+     "Axetown",
+     "The worst slum, kept unrazed for two centuries by the Thieves’ Guild through murder, blackmail and bribes."
+    ],
+    [
+     "The Zendrolium",
+     "The walled military quarter: Fort Zendrolium (3,000 troopers), an Air Fleet enclave and Blackrock Prison; the navy’s Lesser Harbor lies beside it."
+    ]
+   ],
+   "secret": "The Shadow-Hand thieves’ guild is run from Shadow-Land, a dungeon under Axetown the authorities dare not touch, by the “adventurer” Valinor Acindelyrovius from a modest estate below the Emperor’s Hill. Beneath the Free Poetic Recital Hall lies Alphaks’ Pit, a hidden temple of the evil Immortal Alphaks, whose followers already have a second site ready. The Storm Soldiers’ city enclave is run by Hansel Oesterhaus.",
+   "pages": "p. 17–21, 23–31"
+  },
+  {
+   "id": "julinius",
+   "name": "Julinius",
+   "kind": "town",
+   "x": 0.80242,
+   "y": 0.71025,
+   "summary": "A large town (10,000, a fifth of them military) with a small, well-armed naval base guarding the capital from the west, and Julin’s Torch, the famous lighthouse on the treacherous north shore of Vanya’s Girdle.",
+   "pages": "p. 17"
+  },
+  {
+   "id": "duchy-of-kerendas",
+   "name": "Duchy of Kerendas",
+   "kind": "region",
+   "x": 0.76061,
+   "y": 0.67863,
+   "summary": "A horse-mad duchy (600,000) of the Kerendan Plains, home of the best horses in Thyatis and of the cavalry; races, jousts and stock fairs are wildly popular and every Kerendan rides. Horse theft is a capital crime. One of the three founding tribes of the nation.",
+   "people": [
+    {
+     "name": "Duke Maldinius Kerendas",
+     "role": "Duke of Kerendas",
+     "text": "A celebrated 30th-level warrior and adventurer, smooth and handsome — and a backstabber and villain: his elder brothers all died mysteriously, and so have many companions, just after the treasure was won. He is no coward."
+    }
+   ],
+   "pages": "p. 14"
+  },
+  {
+   "id": "kerendas",
+   "name": "Kerendas",
+   "kind": "city",
+   "x": 0.73503,
+   "y": 0.66769,
+   "summary": "The second city of mainland Thyatis (100,000), a good seaport ringed by grassland; no crops or private land are allowed within two miles of the walls so the cavalry can train. Castle Kerendas stands nearby.",
+   "sites": [
+    [
+     "West Reach",
+     "The famous academy for officers of the Thyatian Cavalry, run with an iron glove by Commandant Thyarius Palykratidius, a cleric of Vanya."
+    ]
+   ],
+   "pages": "p. 14"
+  },
+  {
+   "id": "duchy-of-machetos",
+   "name": "Duchy of Machetos",
+   "kind": "region",
+   "x": 0.71057,
+   "y": 0.66282,
+   "summary": "A pretty, poor western duchy (30,000) on the Karameikan border, living from grain, lumber and trade. Deer poaching is a capital crime and unlicensed tree-cutting a crime per tree; local Foresters sometimes punish despoilers themselves.",
+   "facts": [
+    [
+     "History",
+     "Until 30 years ago it belonged to the Karameikos family; Duke Stefan traded it for Traladara, and Thincol stripped it bare before giving it away"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Duke Callastian Jowdynites",
+     "role": "Duke of Machetos",
+     "text": "A tired, angry veteran near seventy, without heirs, who rebuilt the ruined duchy, dislikes the emperor and wants to be left alone."
+    }
+   ],
+   "sites": [
+    [
+     "Castle Jowdynites",
+     "Formerly Castle Karameikos, stripped of its treasures but still a menacing fortress."
+    ],
+    [
+     "Blackpoint Citadel",
+     "A frontier fort (1,000 soldiers) facing Karameikos’ Rugalov Keep."
+    ]
+   ],
+   "pages": "p. 14"
+  },
+  {
+   "id": "machetos",
+   "name": "Machetos",
+   "kind": "town",
+   "x": 0.71946,
+   "y": 0.65066,
+   "summary": "The picturesque small seat of the duchy (2,500).",
+   "pages": "p. 14"
+  },
+  {
+   "id": "county-of-vyalia",
+   "name": "County of Vyalia",
+   "kind": "forest",
+   "x": 0.71279,
+   "y": 0.61782,
+   "summary": "The heavily wooded eastern edge of the Dymrak Forest (20,000, a quarter of them elves of the Blueleaf, Diamarak, Etheredyl, Greenheight, Hierydyl and Treeshield clans), and the homeland of the Foresters — humans adopted by elf clans and taught elven magic.",
+   "people": [
+    {
+     "name": "Count Yidysyl Greenheight",
+     "role": "Count of Vyalia",
+     "text": "A 500-year-old elf, son of the clan leader who first sponsored the Foresters; a scholar of human ceremony with a fondness for drink and merriment."
+    }
+   ],
+   "pages": "p. 12–13"
+  },
+  {
+   "id": "foreston",
+   "name": "Foreston",
+   "kind": "town",
+   "x": 0.7139,
+   "y": 0.63436,
+   "summary": "The centre of the Foresters (5,000), a trading post for elven crafts and furs and a place of study for scholars of the elves.",
+   "pages": "p. 12–13"
+  },
+  {
+   "id": "greenheight",
+   "name": "Greenheight",
+   "kind": "town",
+   "x": 0.7139,
+   "y": 0.62828,
+   "summary": "The Greenheight clan’s town (1,000) and seat of the count.",
+   "secret": "A new Forester is adopted at the clan’s hidden Tree of Life, where an Arm of Ilsundal grants elven magic — and can take it back if the Forester betrays the clan.",
+   "pages": "p. 13"
+  },
+  {
+   "id": "barony-of-biazzan",
+   "name": "Barony of Biazzan",
+   "kind": "region",
+   "x": 0.73837,
+   "y": 0.61782,
+   "summary": "A hill barony (30,000) whose people follow Alasiyan customs.",
+   "people": [
+    {
+     "name": "Baron Babrak Biazzan",
+     "role": "Baron of Biazzan",
+     "text": "A 14th-level fighter who rides a flying carpet."
+    }
+   ],
+   "pages": "p. 9"
+  },
+  {
+   "id": "biazzan",
+   "name": "Biazzan",
+   "kind": "town",
+   "x": 0.7466,
+   "y": 0.60226,
+   "summary": "An unwalled trade city (12,500) with a Grand Market and the University of Biazzan; armour and large weapons may not be carried.",
+   "pages": "p. 9"
+  },
+  {
+   "id": "fort-nicos",
+   "name": "Fort Nicos",
+   "kind": "fort",
+   "x": 0.75171,
+   "y": 0.59301,
+   "summary": "A fort of 300 soldiers holding the pass through the Altan Tepes, with dwarf-built rockfall traps.",
+   "pages": "p. 9"
+  },
+  {
+   "id": "barony-of-buhrohur",
+   "name": "Barony of Buhrohur",
+   "kind": "mountains",
+   "x": 0.77618,
+   "y": 0.61782,
+   "summary": "A dwarven barony (15,000) in the Altan Tepes, granted to the dwarves who fought beside King Lucinius in the war of independence.",
+   "people": [
+    {
+     "name": "Baroness Gilla Blyskarats",
+     "role": "Baroness of Buhrohur",
+     "text": "The dwarven ruler of the barony."
+    }
+   ],
+   "pages": "p. 9"
+  },
+  {
+   "id": "makrast",
+   "name": "Makrast",
+   "kind": "town",
+   "x": 0.7655,
+   "y": 0.60858,
+   "summary": "The dwarven town (3,000) whose name means “Broken Mountain”.",
+   "pages": "p. 9"
+  },
+  {
+   "id": "county-of-halathius",
+   "name": "County of Halathius",
+   "kind": "hills",
+   "x": 0.86069,
+   "y": 0.60688,
+   "summary": "Rolling, rocky eastern hills (20,000) famous for gold and the source of most of mainland Thyatis’ iron — and full of brigands and illegal miners.",
+   "pages": "p. 10"
+  },
+  {
+   "id": "goldleaf",
+   "name": "Goldleaf",
+   "kind": "town",
+   "x": 0.8429,
+   "y": 0.61831,
+   "summary": "The mining town of Halathius (4,000), whose gates shut at dusk. Brigand Hunting Licences are cheap here: they let adventurers capture or kill anyone living in illegal camps. Unusually for Thyatis, it has no coliseum.",
+   "pages": "p. 10"
+  },
+  {
+   "id": "duchy-of-kantrium",
+   "name": "Duchy of Kantrium",
+   "kind": "region",
+   "x": 0.86958,
+   "y": 0.64336,
+   "summary": "One of the oldest and smallest duchies (100,000): fertile farms and fisheries around the Gulf of Kantrium, drying toward the northern hills; the Ylari border before Tel Akbir was taken.",
+   "pages": "p. 13–14"
+  },
+  {
+   "id": "kantridae",
+   "name": "Kantridae",
+   "kind": "town",
+   "x": 0.87514,
+   "y": 0.65796,
+   "summary": "A declining town (10,000) of fishermen and gentleman farmers, named for General Kantrius.",
+   "pages": "p. 14"
+  },
+  {
+   "id": "duchy-of-retebius",
+   "name": "Duchy of Retebius",
+   "kind": "region",
+   "x": 0.83066,
+   "y": 0.65917,
+   "summary": "Home (200,000) of the Retebius Air Fleet, the empire’s pegasus, griffon and dragon riders, and of the Knights of the Air.",
+   "people": [
+    {
+     "name": "Duke Callastian Retebius",
+     "role": "Duke of Retebius",
+     "text": "A rake fond of storytellers and actors; against family tradition he flies with the Knights of the Air, not the Air Fleet."
+    },
+    {
+     "name": "Duchess Mitasula Retebius",
+     "role": "Duchess of Retebius",
+     "text": "A Nuari-born wizard and adventurer who met the duke on her travels and is now a Pegasus-Knight herself."
+    }
+   ],
+   "pages": "p. 16–17"
+  },
+  {
+   "id": "retebius",
+   "name": "Retebius",
+   "kind": "town",
+   "x": 0.85446,
+   "y": 0.67134,
+   "summary": "The duchy’s seat (15,000) on the Gulf of Kantrium.",
+   "pages": "p. 16"
+  },
+  {
+   "id": "duchy-of-tel-akbir",
+   "name": "Duchy of Tel Akbir",
+   "kind": "region",
+   "x": 0.91518,
+   "y": 0.65674,
+   "summary": "A peninsula (150,000) of grass turning arid to the north, taken from the Alasiyans; Alasiyan is widely spoken and customs are Alasiyan, but every official must speak Thyatian.",
+   "pages": "p. 17"
+  },
+  {
+   "id": "tel-akbir",
+   "name": "Tel Akbir",
+   "kind": "city",
+   "x": 0.92229,
+   "y": 0.69371,
+   "summary": "A graceful port, fishing and farming city (20,000) and supply depot for Fort Zendrol.",
+   "people": [
+    {
+     "name": "Duke Tarik ben Nadir",
+     "role": "Duke (Sheik) of Tel Akbir",
+     "text": "A subtle, courteous trader who watches the merchant guilds closely — and takes terrible revenge when crossed. He has not spoken kindly to his sister, General Leila of Raven Scarp, in forty years, and means to marry off his daughter Jamila before she follows her aunt."
+    }
+   ],
+   "pages": "p. 17"
+  },
+  {
+   "id": "fort-zendrol",
+   "name": "Fort Zendrol",
+   "kind": "fort",
+   "x": 0.89138,
+   "y": 0.63412,
+   "summary": "A mighty fortress (3,000 soldiers and cavalry) on the Ylari border north of Tel Akbir.",
+   "pages": "p. 17"
+  },
+  {
+   "id": "county-of-lucinius",
+   "name": "County of Lucinius",
+   "kind": "region",
+   "x": 0.86469,
+   "y": 0.72242,
+   "summary": "Grassy plains, forested hills and a southward spur of land (120,000), whose people are touchy about their seamanship. Split from the Duchy of Thyatis around AC 900.",
+   "pages": "p. 12"
+  },
+  {
+   "id": "port-lucinius",
+   "name": "Port Lucinius",
+   "kind": "city",
+   "x": 0.86514,
+   "y": 0.73652,
+   "summary": "The “Shield of the East” (40,000), where the navy trains its officers and seamen; a walled naval base shares the bay with the civilian port. It failed to stop the Alphatian Spike assault forty years ago, to its lasting shame.",
+   "pages": "p. 12"
+  },
+  {
+   "id": "county-of-hattias",
+   "name": "County of Hattias",
+   "kind": "island",
+   "x": 0.84112,
+   "y": 0.81971,
+   "summary": "The large island (350,000) of the stern Hattians. The Storm Soldiers, a society of Thyatian purity, may demand food and shelter of any commoner; demihumans are not tolerated and foreigners are harassed.",
+   "people": [
+    {
+     "name": "Count Heinrich Oesterhaus",
+     "role": "Count of Hattias, leader of the Storm Soldiers",
+     "text": "A cold, mocking man who preaches Hattian pride.",
+     "secret": "He is the Immortal Thanatos wearing the dead count’s face."
+    }
+   ],
+   "pages": "p. 10"
+  },
+  {
+   "id": "hattias",
+   "name": "Hattias",
+   "kind": "city",
+   "x": 0.82333,
+   "y": 0.76328,
+   "summary": "The county seat (30,000), left unwalled by imperial law.",
+   "pages": "p. 10"
+  },
+  {
+   "id": "county-of-actius",
+   "name": "County of Actius",
+   "kind": "island",
+   "x": 0.87626,
+   "y": 0.90485,
+   "summary": "A small, poor farming island (10,000) with a broad, deep bay; its people turned to shipbuilding when trade dried up and remain a chief supplier of the navy.",
+   "pages": "p. 9–10"
+  },
+  {
+   "id": "actius",
+   "name": "Actius",
+   "kind": "town",
+   "x": 0.8747,
+   "y": 0.89463,
+   "summary": "A well-kept shipbuilding and gambling port (8,000, a tenth of them sea elves).",
+   "pages": "p. 10"
+  },
+  {
+   "id": "duchy-of-mositius",
+   "name": "Duchy of Mositius",
+   "kind": "island",
+   "x": 0.91629,
+   "y": 0.82214,
+   "summary": "A long island (15,000) turned into a pleasure resort for the young: inns, taverns, theatres and gambling halls that must stay open day and night. Only the Island Guard may carry anything larger than a dagger or wear armour. Now and then mists roll down from the volcano and the whole island goes mad with a single emotion — eagerly awaited by visitors.",
+   "people": [
+    {
+     "name": "Duchess Triella Tien-Tang",
+     "role": "Duchess of Mositius",
+     "text": "A 36th-level wizard from West Portage who fought beside Thincol in the Spike assault and rose from baroness to duchess on her prompt, honest taxes. She looks twenty; she is seventy."
+    }
+   ],
+   "secret": "The mists come from the censer of the mists, an ancient artifact Triella found in the dead volcano and sealed in a glass bubble; she tests each release on slaves before letting it out over the island.",
+   "pages": "p. 15"
+  },
+  {
+   "id": "mount-mositius",
+   "name": "Mount Mositius",
+   "kind": "landmark",
+   "x": 0.91184,
+   "y": 0.83795,
+   "summary": "The dead volcano holding Triella’s palace, guarded by monsters; visitors come by invitation only.",
+   "pages": "p. 15"
+  },
+  {
+   "id": "argevin",
+   "name": "Argevin Town",
+   "kind": "town",
+   "x": 0.90628,
+   "y": 0.8416,
+   "summary": "The island’s main town at the foot of the mountain, all taverns, theatres, dance halls and gambling houses.",
+   "pages": "p. 15"
+  },
+  {
+   "id": "grand-duchy-of-terentias",
+   "name": "Grand Duchy of Terentias",
+   "kind": "island",
+   "x": 0.7228,
+   "y": 0.72242,
+   "summary": "An island (25,000, two-fifths elves) long disputed with the Minrothad Guilds, held by Thyatis for two centuries; its people are traders, sailors, pirates or admirers of them.",
+   "pages": "p. 21"
+  },
+  {
+   "id": "crossbones",
+   "name": "Crossbones",
+   "kind": "town",
+   "x": 0.7188,
+   "y": 0.71074,
+   "summary": "A pirate port (5,000) and seat of Archduke Derentarius, full of thieves, rumours and ships thinly disguised as traders.",
+   "pages": "p. 21"
+  },
+  {
+   "id": "protectorate-of-borydos",
+   "name": "Protectorate of Borydos",
+   "kind": "island",
+   "x": 0.94409,
+   "y": 0.84768,
+   "summary": "A prison island (500 soldiers, 4,500 prisoners). Insolence to a soldier earns the whip, assault the rope; Fort Borydos holds the only boats, so escape needs powerful outside help.",
+   "pages": "p. 21"
+  },
+  {
+   "id": "protectorate-of-carytion",
+   "name": "Protectorate of Carytion",
+   "kind": "island",
+   "x": 0.94298,
+   "y": 0.75769,
+   "summary": "An island protectorate (5,000) with a naval fort.",
+   "pages": "p. 21"
+  },
+  {
+   "id": "protectorate-of-sclaras",
+   "name": "Protectorate of Sclaras",
+   "kind": "island",
+   "x": 0.90472,
+   "y": 0.89268,
+   "summary": "A cliff-girt forest island divided into some 250 half-mile estates, each owned by a 36th-level wizard; the only law is never to enter another wizard’s estate uninvited. Emperors have not dared touch it for three centuries.",
+   "pages": "p. 22"
+  }
+ ]
+}

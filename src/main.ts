@@ -1,21 +1,49 @@
-import { app, BrowserWindow, ipcMain, IpcMainInvokeEvent, dialog, MessageBoxOptions, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, IpcMainInvokeEvent, dialog, MessageBoxOptions, shell, screen } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import { promises as fsPromises } from 'fs';
 import { randomUUID } from 'crypto';
 
 function createWindow() {
+    // The window opens where and how big it was last time (kept in settings.json), if that
+    // place is still on a screen; otherwise a comfortable default.
+    const saved = readSettings().window;
+    const onScreen = (b: any) => {
+        try { return screen.getAllDisplays().some((d: any) => { const a = d.workArea; return b.x < a.x + a.width - 50 && b.x + b.width > a.x + 50 && b.y >= a.y - 20 && b.y < a.y + a.height - 50; }); }
+        catch { return false; }
+    };
+    const bounds = saved && saved.width >= 700 && saved.height >= 500 && onScreen(saved)
+        ? { x: saved.x, y: saved.y, width: saved.width, height: saved.height } : { width: 1240, height: 900 };
     const mainWindow = new BrowserWindow({
-        width: 1000, 
-        height: 800,
+        ...bounds,
+        minWidth: 700,
+        minHeight: 500,
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
-            preload: path.join(__dirname, 'preload.js') // Указываем путь к нашему мосту
+            preload: path.join(__dirname, 'preload.js') // the bridge to the page (preload.ts)
         }
     });
 
+    if (saved && saved.maximized) mainWindow.maximize();
+    mainWindow.on('close', () => {
+        try {
+            const b = mainWindow.getNormalBounds();
+            const s = readSettings();
+            s.window = { x: b.x, y: b.y, width: b.width, height: b.height, maximized: mainWindow.isMaximized() };
+            writeSettings(s);
+        } catch { /* never block closing */ }
+    });
+
     mainWindow.loadFile(path.join(__dirname, '../src/index.html'));
+    // Links to web pages (the gazetteer's sources) open in the web browser, never inside the sheet.
+    mainWindow.webContents.setWindowOpenHandler(({ url }: { url: string }) => {
+        if (/^https?:\/\//i.test(url)) shell.openExternal(url);
+        return { action: 'deny' };
+    });
+    mainWindow.webContents.on('will-navigate', (e: any, url: string) => {
+        if (/^https?:\/\//i.test(url)) { e.preventDefault(); shell.openExternal(url); }
+    });
 
     // Keep a log of the sheet's warnings and errors (app.log next to the saved characters),
     // so problems can be traced after the fact.
@@ -37,7 +65,7 @@ function createWindow() {
         if (isProblem) writeLog(`${String(level).toUpperCase()} ${message} (${String(source || '').split('/').slice(-2).join('/')}:${line})`);
     });
     mainWindow.webContents.on('render-process-gone', (_e: any, details: any) => writeLog(`RENDERER GONE ${JSON.stringify(details)}`));
-    writeLog(`Started (version ${app.getVersion()})`);
+    writeLog(`Started (version ${APP_VERSION || app.getVersion()})`);
 }
 
 // One data folder for every way of starting the app. "npm start" (electron ./dist/main.js) has no
@@ -45,7 +73,24 @@ function createWindow() {
 // Both now use %APPDATA%\Mystara Character Sheet, and characters saved by either are copied in once
 // (files that already exist are never overwritten; the old folders are left as they were).
 const DATA_DIR = path.join(app.getPath('appData'), 'Mystara Character Sheet');
+// The app's version, from package.json beside dist\ (the project folder, or resources\app in the
+// built app, where the release script writes it). Shown in the title bar and the File menu.
+const APP_VERSION: string = (() => {
+    try { return String(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).version || ''); } catch { return ''; }
+})();
+ipcMain.handle('app-version', () => APP_VERSION);
 app.setPath('userData', DATA_DIR);
+// One copy of the app at a time: two windows saving the same characters would overwrite each
+// other (and Chromium cannot share its cache folder). Starting it again brings the open window forward.
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+    app.quit();
+} else {
+    app.on('second-instance', () => {
+        const win = BrowserWindow.getAllWindows()[0];
+        if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+    });
+}
 function copyMissing(from: string, to: string) {
     if (!fs.existsSync(from)) return;
     if (fs.statSync(from).isDirectory()) {
@@ -75,16 +120,58 @@ for (const old of ['Electron', 'dnd-sheet-app']) {
     }
 }
 
-const charactersDir = path.join(app.getPath('userData'), 'characters');
-if (!fs.existsSync(charactersDir)) {
-    fs.mkdirSync(charactersDir, { recursive: true });
+// --- Where the characters live -------------------------------------------------
+// By default in %APPDATA%\Mystara Character Sheet (characters\ and parties.json). The player can
+// choose another folder instead, for example inside OneDrive, Dropbox or Google Drive, so the
+// characters follow them between computers; the choice is kept in settings.json. Backups, logs
+// and settings always stay on this computer.
+const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
+type Settings = { dataFolder?: string; window?: { x: number; y: number; width: number; height: number; maximized?: boolean } };
+function readSettings(): Settings {
+    try { const s = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')); return s && typeof s === 'object' ? s : {}; } catch { return {}; }
+}
+function writeSettings(s: Settings): void {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(SETTINGS_FILE, JSON.stringify(s, null, 2), 'utf8');
+}
+let DATA_ROOT = DATA_DIR;
+let CHAR_DIR = path.resolve(DATA_DIR, 'characters');
+let HISTORY_DIR = path.join(CHAR_DIR, 'history');
+let PARTIES_FILE = path.join(DATA_DIR, 'parties.json');
+let dataFolderMissing: string | null = null;        // chosen folder not found at start (cloud drive not ready?)
+function useDataRoot(root: string): void {
+    const r = path.resolve(root);
+    fs.mkdirSync(path.join(r, 'characters'), { recursive: true });
+    DATA_ROOT = r;
+    CHAR_DIR = path.resolve(r, 'characters');
+    HISTORY_DIR = path.join(CHAR_DIR, 'history');
+    PARTIES_FILE = path.join(r, 'parties.json');
+}
+(() => {
+    const chosen = readSettings().dataFolder;
+    if (typeof chosen === 'string' && chosen) {
+        try {
+            if (fs.existsSync(chosen) && fs.statSync(chosen).isDirectory()) { useDataRoot(chosen); return; }
+        } catch (err) { console.error('Could not use the chosen data folder:', err); }
+        dataFolderMissing = chosen;
+    }
+    useDataRoot(DATA_DIR);
+})();
+function countCharacters(root: string): number {
+    try { return fs.readdirSync(path.join(root, 'characters')).filter((f: string) => f.endsWith('.json')).length; } catch { return 0; }
+}
+// When a file was last read or written by this window: a newer file on disk was changed elsewhere
+// (another computer, through the cloud folder), and is kept in History before it is overwritten.
+const seenMtime = new Map<string, number>();
+function noteMtime(file: string): void {
+    try { seenMtime.set(file, fs.statSync(file).mtimeMs); } catch { /* not there */ }
 }
 
-// 1. Получить список персонажей
+// 1. The list of characters
 ipcMain.handle('get-characters-list', () => {
-    const files = fs.readdirSync(charactersDir).filter((f: string) => f.endsWith('.json'));
+    const files = fs.readdirSync(CHAR_DIR).filter((f: string) => f.endsWith('.json'));
     return files.map((file: string) => {
-        const filePath = path.join(charactersDir, file);
+        const filePath = path.join(CHAR_DIR, file);
         try {
             const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
             return { id: file, name: data.name, class: data.characterClass, level: data.level };
@@ -113,7 +200,7 @@ ipcMain.handle('get-classes-db', () => {
             }
         }
     } catch (err) {
-        console.error("Ошибка загрузки ClassesDatabase:", err);
+        console.error("Could not load ClassesDatabase:", err);
     }
     return {};
 });
@@ -176,7 +263,6 @@ ipcMain.handle('get-weapons-db', () => {
 // --- Character file access -------------------------------------------------
 // Every file name that comes from the renderer is validated here, so a
 // malicious or malformed value can never reach outside the characters folder.
-const CHAR_DIR = path.resolve(charactersDir);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function resolveCharacterPath(filename: unknown): string {
@@ -192,7 +278,6 @@ function resolveCharacterPath(filename: unknown): string {
 // Before a character file is overwritten, the previous copy is kept as a restore
 // point in characters/history/<uuid>/<timestamp>.json: at most one every
 // HISTORY_INTERVAL_MS while editing (always when forced), keeping HISTORY_KEEP.
-const HISTORY_DIR = path.join(CHAR_DIR, 'history');
 const HISTORY_INTERVAL_MS = 10 * 60 * 1000;
 const HISTORY_KEEP = 40;
 const VERSION_RE = /^\d{10,16}\.json$/;
@@ -249,13 +334,15 @@ ipcMain.handle('load-character-version', async (_event: IpcMainInvokeEvent, file
     return JSON.parse(await fsPromises.readFile(path.join(dir, versionFile), 'utf8'));
 });
 
-// 2. Загрузить данные
+// 2. Loading a character
 ipcMain.handle('load-character-data', async (_event: IpcMainInvokeEvent, filename: unknown) => {
-    const data = await fsPromises.readFile(resolveCharacterPath(filename), 'utf8');
+    const full = resolveCharacterPath(filename);
+    const data = await fsPromises.readFile(full, 'utf8');
+    noteMtime(full);
     return JSON.parse(data);
 });
 
-// 3. Сохранить. Files are named by a stable UUID (not by character name), so
+// 3. Saving. Files are named by a stable UUID (not by character name), so
 // renaming a character or giving two characters the same name can no longer
 // overwrite or delete another sheet. Writes are atomic (temp file + rename),
 // and a legacy name-based file is removed only AFTER the new file is on disk.
@@ -268,18 +355,25 @@ ipcMain.handle('save-character', async (_event: IpcMainInvokeEvent, payload: unk
     const target = resolveCharacterPath(filename);
     const tmp = `${target}.tmp`;
 
-    await snapshotBeforeWrite(target, filename, Boolean(snapshot));
+    // Changed on disk since this window read or wrote it (another computer, through a cloud folder):
+    // that version is kept in History first, so nothing is lost.
+    let overwroteNewer = false;
+    try {
+        const seen = seenMtime.get(target);
+        if (seen !== undefined && fs.existsSync(target) && fs.statSync(target).mtimeMs > seen + 1500) overwroteNewer = true;
+    } catch { /* not there */ }
+    await snapshotBeforeWrite(target, filename, Boolean(snapshot) || overwroteNewer);
     await fsPromises.writeFile(tmp, JSON.stringify(data, null, 4), 'utf8');
     await fsPromises.rename(tmp, target);
+    noteMtime(target);
 
     if (typeof oldFilename === 'string' && oldFilename && oldFilename !== filename) {
         await fsPromises.rm(resolveCharacterPath(oldFilename), { force: true });
     }
-    return { filename, id: data.id as string };
+    return { filename, id: data.id as string, overwroteNewer };
 });
 
 // Parties: one shared file beside the characters folder (members, treasury, notes).
-const PARTIES_FILE = path.join(app.getPath('userData'), 'parties.json');
 ipcMain.handle('get-parties', async () => {
     try {
         const data = JSON.parse(await fsPromises.readFile(PARTIES_FILE, 'utf8'));
@@ -386,7 +480,229 @@ ipcMain.handle('open-backups-folder', async (_e: IpcMainInvokeEvent, folder: unk
     return shell.openPath(folder ? backupFolderPath(folder) : BACKUP_DIR);
 });
 
-// 4. Удалить персонажа навсегда
+// --- Choosing the characters folder ---------------------------------------------
+ipcMain.handle('data-folder-info', () => ({
+    folder: DATA_ROOT, charactersFolder: CHAR_DIR, defaultFolder: DATA_DIR, backupsFolder: BACKUP_DIR,
+    isDefault: path.resolve(DATA_ROOT) === path.resolve(DATA_DIR), missing: dataFolderMissing, count: countCharacters(DATA_ROOT),
+}));
+ipcMain.handle('choose-data-folder', async (event: IpcMainInvokeEvent) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const opts: any = { title: 'Choose a folder for your characters', defaultPath: DATA_ROOT, properties: ['openDirectory', 'createDirectory'] };
+    const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+    if (win && !win.isDestroyed()) { win.focus(); win.webContents.focus(); }
+    if (r.canceled || !r.filePaths || !r.filePaths[0]) return null;
+    let folder = path.resolve(r.filePaths[0]);
+    // The characters folder itself was picked: use the folder that holds it.
+    try { if (path.basename(folder).toLowerCase() === 'characters' && fs.readdirSync(folder).some((f: string) => f.endsWith('.json'))) folder = path.dirname(folder); } catch { /* unreadable */ }
+    return { folder, count: countCharacters(folder), same: folder === path.resolve(DATA_ROOT), hasParties: fs.existsSync(path.join(folder, 'parties.json')),
+             isDefault: folder === path.resolve(DATA_DIR) };
+});
+// Switch to another folder (null: back to the default one). With bring, this computer's characters
+// are copied there first: a character already there is replaced only by a newer copy; the originals
+// stay where they were, as a safety copy.
+ipcMain.handle('set-data-folder', async (_e: IpcMainInvokeEvent, folder: unknown, bring: unknown) => {
+    const target = folder === null || folder === undefined || folder === '' ? path.resolve(DATA_DIR) : (typeof folder === 'string' ? path.resolve(folder) : '');
+    if (!target || !path.isAbsolute(target)) throw new Error('Invalid folder');
+    const backups = path.resolve(BACKUP_DIR);
+    if (target === backups || target.startsWith(backups + path.sep)) throw new Error('The backups folder cannot hold the characters.');
+    if (!fs.existsSync(target) || !fs.statSync(target).isDirectory()) throw new Error('That folder cannot be found.');
+    const probe = path.join(target, `.mystara-write-test-${Date.now()}`);
+    try { fs.writeFileSync(probe, 'ok'); fs.rmSync(probe, { force: true }); } catch { throw new Error('The sheet cannot write in that folder.'); }
+    let copied = 0, kept = 0;
+    const from = DATA_ROOT;
+    if (bring && target !== path.resolve(from)) {
+        const src = path.join(from, 'characters'), dst = path.join(target, 'characters');
+        await fsPromises.mkdir(dst, { recursive: true });
+        for (const f of fs.readdirSync(src).filter((x: string) => x.endsWith('.json'))) {
+            const a = path.join(src, f), b = path.join(dst, f);
+            if (!fs.existsSync(b) || fs.statSync(a).mtimeMs > fs.statSync(b).mtimeMs + 1000) { await fsPromises.copyFile(a, b); copied++; }
+            else kept++;
+        }
+        copyMissing(path.join(src, 'history'), path.join(dst, 'history'));
+        const pa = path.join(from, 'parties.json'), pb = path.join(target, 'parties.json');
+        if (fs.existsSync(pa) && !fs.existsSync(pb)) await fsPromises.copyFile(pa, pb);
+        // Maps: copy the images that are not there yet, and add this computer's maps to the list.
+        const mine = readMapList(from);
+        if (mine.length) {
+            const theirs = readMapList(target);
+            fs.mkdirSync(mapsDir(target), { recursive: true });
+            for (const m of mine) {
+                if (m.dir) { copyMissing(path.join(mapsDir(from), m.dir), path.join(mapsDir(target), m.dir)); }
+                const a = path.join(mapsDir(from), m.file), b = path.join(mapsDir(target), m.file);
+                if (fs.existsSync(a) && !fs.existsSync(b)) { fs.mkdirSync(path.dirname(b), { recursive: true }); await fsPromises.copyFile(a, b); }
+                if (!theirs.some(t => t.id === m.id)) theirs.push(m);
+            }
+            fs.writeFileSync(path.join(mapsDir(target), 'maps.json'), JSON.stringify({ maps: theirs }, null, 2), 'utf8');
+        }
+    }
+    useDataRoot(target);
+    dataFolderMissing = null;
+    seenMtime.clear();
+    startBundledMaps();
+    const s = readSettings();
+    if (target === path.resolve(DATA_DIR)) delete s.dataFolder; else s.dataFolder = target;
+    writeSettings(s);
+    return { folder: DATA_ROOT, copied, kept, count: countCharacters(DATA_ROOT) };
+});
+ipcMain.handle('open-data-folder', async () => shell.openPath(DATA_ROOT));
+
+// --- World maps -------------------------------------------------------------------
+// The map images live in <characters folder's parent>/maps, so they follow a chosen OneDrive or
+// Dropbox folder too. maps/maps.json lists them; every character's pins refer to a map by its id.
+// A big map can be cut into tiles (dir/L0/c_r.jpg, dir/L1/..., dir/base.jpg): the sheet then shows
+// base.jpg and loads only the sharp tiles in view. tiles = { w, h, size, levels, ext } of the full picture.
+type MapEntry = { id: string; name: string; file: string; added: number; dir?: string; tiles?: any; default?: boolean };
+const MAP_EXTS = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'];
+function mapsDir(root = DATA_ROOT): string { return path.join(root, 'maps'); }
+function readMapList(root = DATA_ROOT): MapEntry[] {
+    try {
+        const d = JSON.parse(fs.readFileSync(path.join(mapsDir(root), 'maps.json'), 'utf8'));
+        const inside = (p: string) => { const full = path.resolve(mapsDir(root), p); return full.startsWith(path.resolve(mapsDir(root)) + path.sep); };
+        const list = (Array.isArray(d?.maps) ? d.maps : []).filter((m: any) => m && typeof m.id === 'string' && typeof m.file === 'string' && inside(m.file) && (!m.dir || inside(m.dir)));
+        // The default map (for every character) comes first.
+        return list.sort((a: any, b: any) => (b.default ? 1 : 0) - (a.default ? 1 : 0));
+    } catch { return []; }
+}
+async function writeMapList(list: MapEntry[]): Promise<void> {
+    await fsPromises.mkdir(mapsDir(), { recursive: true });
+    const file = path.join(mapsDir(), 'maps.json'), tmp = `${file}.tmp`;
+    await fsPromises.writeFile(tmp, JSON.stringify({ maps: list }, null, 2), 'utf8');
+    await fsPromises.rename(tmp, file);
+}
+function mapView(m: MapEntry) {
+    const full = path.join(mapsDir(), m.file);
+    const exists = fs.existsSync(full);
+    const { pathToFileURL } = require('url');
+    const tilesUrl = m.dir && m.tiles ? `${pathToFileURL(path.join(mapsDir(), m.dir)).href}/` : '';
+    return { ...m, missing: !exists, url: exists ? `${pathToFileURL(full).href}?v=${Math.round(fs.statSync(full).mtimeMs)}` : '', tilesUrl };
+}
+// --- Maps that come with the app ----------------------------------------------------
+// The release carries maps every player gets (resources\app\maps: the Known World with its hex grid
+// and gazetteer). Each is copied into the maps folder once, when the app starts or the characters
+// folder changes; a map the player removed is not brought back (maps/bundled.json remembers what was
+// offered there). The gazetteer files belong to the app: a newer release replaces older copies.
+const BUNDLED_MAPS = path.join(app.getAppPath(), 'maps');
+async function copyTree(from: string, to: string, replace: boolean): Promise<number> {
+    let n = 0;
+    let st: fs.Stats;
+    try { st = await fsPromises.stat(from); } catch { return 0; }
+    if (st.isDirectory()) {
+        await fsPromises.mkdir(to, { recursive: true });
+        for (const f of await fsPromises.readdir(from)) n += await copyTree(path.join(from, f), path.join(to, f), replace);
+        return n;
+    }
+    if (fs.existsSync(to)) {
+        if (!replace) return 0;
+        try { if ((await fsPromises.readFile(from)).equals(await fsPromises.readFile(to))) return 0; } catch { /* copy it */ }
+    }
+    const tmp = `${to}.tmp`;
+    await fsPromises.copyFile(from, tmp);
+    await fsPromises.rename(tmp, to);
+    return 1;
+}
+async function installBundledMaps(): Promise<void> {
+    if (path.resolve(BUNDLED_MAPS) === path.resolve(mapsDir())) return;
+    let bundled: any[] = [];
+    try { bundled = JSON.parse(await fsPromises.readFile(path.join(BUNDLED_MAPS, 'maps.json'), 'utf8')).maps; } catch { return; }
+    if (!Array.isArray(bundled) || !bundled.length) return;
+    const offeredFile = path.join(mapsDir(), 'bundled.json');
+    let offered: string[] = [];
+    try { const o = JSON.parse(fs.readFileSync(offeredFile, 'utf8')).offered; if (Array.isArray(o)) offered = o; } catch { /* none yet */ }
+    let list = readMapList(), changed = false, offeredChanged = false;
+    for (const m of bundled) {
+        if (!m || typeof m.id !== 'string' || typeof m.dir !== 'string' || typeof m.file !== 'string') continue;
+        const src = path.join(BUNDLED_MAPS, m.dir);
+        let mine: any = list.find(x => x.id === m.id);
+        if (!mine && !offered.includes(m.id)) {
+            await copyTree(src, path.join(mapsDir(), m.dir), false);
+            mine = { ...m, added: Date.now() };
+            list.push(mine); changed = true;
+        }
+        if (!offered.includes(m.id)) { offered.push(m.id); offeredChanged = true; }
+        if (mine && mine.dir) {
+            const n = await copyTree(path.join(src, 'gazetteer'), path.join(mapsDir(), mine.dir, 'gazetteer'), true);
+            if (n) console.log(`Gazetteer of ${m.name}: ${n} file(s) brought up to date.`);
+            if (!mine.hex && m.hex) { mine.hex = m.hex; changed = true; }
+        }
+    }
+    if (changed) await writeMapList(list.sort((a: any, b: any) => (b.default ? 1 : 0) - (a.default ? 1 : 0)));
+    if (offeredChanged) {
+        await fsPromises.mkdir(mapsDir(), { recursive: true });
+        await fsPromises.writeFile(offeredFile, JSON.stringify({ offered }, null, 2), 'utf8');
+    }
+}
+let bundledMapsReady: Promise<void> = Promise.resolve();
+function startBundledMaps(): void {
+    bundledMapsReady = bundledMapsReady.then(installBundledMaps).catch(err => console.error('Could not install the maps that come with the app:', err));
+}
+ipcMain.handle('list-maps', async () => { await bundledMapsReady; return readMapList().map(mapView); });
+ipcMain.handle('add-map', async (event: IpcMainInvokeEvent) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const opts: any = { title: 'Choose a map image', properties: ['openFile'], filters: [{ name: 'Images', extensions: MAP_EXTS.map(e => e.slice(1)) }] };
+    const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+    if (win && !win.isDestroyed()) { win.focus(); win.webContents.focus(); }
+    if (r.canceled || !r.filePaths || !r.filePaths[0]) return null;
+    const src = r.filePaths[0];
+    const ext = path.extname(src).toLowerCase();
+    if (!MAP_EXTS.includes(ext)) throw new Error('That is not a picture file the sheet can show.');
+    const id = `map_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    await fsPromises.mkdir(mapsDir(), { recursive: true });
+    // A huge picture (over 8,000 pixels a side) is copied at a smaller size: it would lag badly.
+    let file = id + ext;
+    try {
+        const { nativeImage } = require('electron');
+        const img = nativeImage.createFromPath(src);
+        const size = img.isEmpty() ? null : img.getSize();
+        const MAX = 8000;
+        if (size && Math.max(size.width, size.height) > MAX) {
+            const k = MAX / Math.max(size.width, size.height);
+            const small = img.resize({ width: Math.round(size.width * k), height: Math.round(size.height * k), quality: 'best' });
+            file = `${id}.jpg`;
+            await fsPromises.writeFile(path.join(mapsDir(), file), small.toJPEG(88));
+        }
+    } catch (err) { console.error('Could not check the map size:', err); }
+    if (file === id + ext) await fsPromises.copyFile(src, path.join(mapsDir(), file));
+    const entry: MapEntry = { id, name: path.basename(src, path.extname(src)).replace(/[_-]+/g, ' ').trim().slice(0, 80) || 'Map', file, added: Date.now() };
+    const list = readMapList(); list.push(entry);
+    await writeMapList(list);
+    return mapView(entry);
+});
+ipcMain.handle('rename-map', async (_e: IpcMainInvokeEvent, id: unknown, name: unknown) => {
+    const list = readMapList(); const m = list.find(x => x.id === id);
+    if (!m) throw new Error('That map is not in the library.');
+    m.name = String(name || '').trim().slice(0, 80) || m.name;
+    await writeMapList(list);
+    return mapView(m);
+});
+ipcMain.handle('remove-map', async (_e: IpcMainInvokeEvent, id: unknown) => {
+    const list = readMapList(); const m = list.find(x => x.id === id);
+    if (!m) return false;
+    await writeMapList(list.filter(x => x.id !== id));
+    if (m.dir) await fsPromises.rm(path.join(mapsDir(), m.dir), { recursive: true, force: true });
+    else await fsPromises.rm(path.join(mapsDir(), m.file), { force: true });
+    return true;
+});
+// The gazetteer of a map: places described in the books, kept as JSON files in <map dir>/gazetteer/.
+// Read-only for the sheet; each character keeps its own notes about them.
+ipcMain.handle('get-gazetteer', async (_e: IpcMainInvokeEvent, id: unknown) => {
+    await bundledMapsReady;
+    const m = readMapList().find(x => x.id === id);
+    if (!m || !m.dir) return [];
+    const dir = path.join(mapsDir(), m.dir, 'gazetteer');
+    let files: string[] = [];
+    try { files = (await fsPromises.readdir(dir)).filter((f: string) => f.toLowerCase().endsWith('.json')).sort(); } catch { return []; }
+    const out: any[] = [];
+    for (const f of files) {
+        try {
+            const d = JSON.parse(await fsPromises.readFile(path.join(dir, f), 'utf8'));
+            if (d && typeof d.id === 'string' && Array.isArray(d.places)) out.push(d);
+        } catch (err) { console.error(`Could not read the gazetteer file ${f}:`, err); }
+    }
+    return out;
+});
+ipcMain.handle('open-maps-folder', async () => { await fsPromises.mkdir(mapsDir(), { recursive: true }); return shell.openPath(mapsDir()); });
+
+// 4. Deleting a character for good
 ipcMain.handle('delete-character', async (_event: IpcMainInvokeEvent, filename: unknown) => {
     await fsPromises.rm(resolveCharacterPath(filename), { force: true });
     return true;
@@ -406,11 +722,13 @@ ipcMain.handle('show-confirm', async (event: IpcMainInvokeEvent, message: string
     };
     const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
     if (win && !win.isDestroyed()) { win.focus(); win.webContents.focus(); }
-    // Возвращает true, если нажали кнопку 'Delete' (индекс 1)
+    // True when the 'Delete' button (index 1) was pressed
     return result.response === 1; 
 });
 
 app.whenReady().then(() => {
+    if (!gotSingleInstanceLock) return;
+    startBundledMaps();
     createWindow();
     weeklyBackupIfDue();
     setInterval(weeklyBackupIfDue, 6 * 60 * 60 * 1000);
@@ -420,4 +738,4 @@ app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') {
         app.quit();
     }
-});
+});

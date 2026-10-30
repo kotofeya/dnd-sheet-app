@@ -2,11 +2,22 @@
 // Both follow the game calendar: uses refill as days (weeks, months) pass, rations are eaten
 // and lights burn out (calendar.js calls everydayTimePassed).
 
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import { debouncedSave, escapeHtml, getClassOption, jsStr, sheetAlert } from './state.js';
+import { updateCombatVitals } from './combat.js';
+import { invIsWithCharacter } from './inventory-rules.js';
+import { inventoryLocationName, syncInventoryUI } from './inventory.js';
+import { addChronicleEntry } from './chronicle.js';
+import { notesFormModal } from './notes.js';
+import { patchHtml } from './morph.js';
+
+
 // ---------------------------------------------------------------------------
 // Daily uses (Class Abilities tab)
-const DU_PERIODS = { day: 'a day', week: 'a week', month: 'a month' };
+export const DU_PERIODS = { hour: 'an hour', day: 'a day', week: 'a week', month: 'a month' };
 
-function dailyUsesList() {
+export function dailyUsesList() {
     if (!currentCharacter) return [];
     if (!Array.isArray(currentCharacter.dailyUses)) currentCharacter.dailyUses = [];
     return currentCharacter.dailyUses;
@@ -14,11 +25,17 @@ function dailyUsesList() {
 
 // Uses a day/week/month read from an ability's text ("three times a day", "once a day per
 // three levels"...). Returns { count, per } or null.
-const DU_WORDS = { once: 1, twice: 2, 'three times': 3, 'four times': 4, 'five times': 5, 'six times': 6 };
-function parseUsesFromText(text, level) {
-    const re = /\b(once|twice|three times|four times|five times|six times|(\d+) times)\s+(?:a|per|each)\s+(day|week|month)(?:\s+per\s+(level|two levels|three levels|four levels|five levels|(\d+) levels))?/i;
+export const DU_WORDS = { once: 1, twice: 2, 'three times': 3, 'four times': 4, 'five times': 5, 'six times': 6 };
+export function parseUsesFromText(text, level) {
+    const re = /\b(once|twice|three times|four times|five times|six times|(\d+) times?)\s+(?:an?|per|each)\s+(hour|day|week|month)(?:\s+per\s+(level|two levels|three levels|four levels|five levels|(\d+) levels))?/i;
     const m = re.exec(String(text || ''));
-    if (!m) return null;
+    if (!m) {
+        // Short forms: "2/day", "3 / week", "1 per day", "2x a day", "1/hr".
+        const s = /\b(\d+)\s*(?:x\s*)?(?:\/|per\s+|a\s+|an\s+)\s*(hour|hr|day|week|month)s?\b/i.exec(String(text || ''));
+        if (!s) return null;
+        const per = s[2].toLowerCase() === 'hr' ? 'hour' : s[2].toLowerCase();
+        return { count: Math.max(1, Number(s[1]) || 1), per };
+    }
     let count = m[2] ? Number(m[2]) : DU_WORDS[m[1].toLowerCase()] || 1;
     const per = m[3].toLowerCase();
     // "once a day at 5th level and one more time a day every two levels" (pooka haste).
@@ -39,7 +56,7 @@ function parseUsesFromText(text, level) {
 
 // Abilities of the class (and sub-class) at this level that say how often they can be used.
 // Every ability with limited uses at the character's level: [{ name, max, per }].
-function limitedUseAbilities(ch) {
+export function limitedUseAbilities(ch) {
     if (!ch || typeof ClassesDatabase === 'undefined') return [];
     const level = Number(ch.level) || 1;
     const feats = [];
@@ -52,20 +69,86 @@ function limitedUseAbilities(ch) {
     return out;
 }
 // At a new level: tracked uses whose number grows ({ entry, max }), and new abilities not yet tracked.
-function dailyUseChangesFor(ch) {
+export function dailyUseChangesFor(ch) {
     const list = Array.isArray(currentCharacter?.dailyUses) ? currentCharacter.dailyUses : [];
     const abil = limitedUseAbilities(ch);
     const updates = [], fresh = [];
     abil.forEach(a => {
-        const e = list.find(u => u.name.toLowerCase() === a.name.toLowerCase());
+        const e = list.find(u => String(u.name || '').toLowerCase() === String(a.name || '').toLowerCase());
         if (e) { if (Number(e.max) !== a.max && (e.per || 'day') === a.per) updates.push({ entry: e, max: a.max }); }
         else fresh.push(a);
     });
     return { updates, fresh };
 }
-window.dailyUseChangesFor = dailyUseChangesFor;
 
-function suggestedDailyUses() {
+// ---------------------------------------------------------------------------
+// Items with limited uses join the list by themselves while the item is with the character: a forged
+// power ("3 times a day"), the item window's "Limited uses", or a magic item whose text says so.
+// Their entries carry itemKey; deleting one hides it (dailyUsesHidden), and the count of uses
+// follows the item if it changes.
+export function itemUseSources(ch) {
+    const out = [];
+    let keyed = false;
+    const away = new Set(['Vault', ...(ch.holdings || []).map(h => h.id), ...(ch.mounts || []).map(m => m.id)]);
+    const items = [];
+    (ch.inventory || []).forEach(it => { if (it && typeof it === 'object' && !it.isValuable) items.push({ it, away: away.has(it.location) }); });
+    Object.values(ch.paperdoll || {}).forEach(it => { if (it && typeof it === 'object') items.push({ it, away: false }); });
+    items.forEach(({ it, away: isAway }) => {
+        const add = (idx, name, count, per, note) => {
+            if (!(count > 0) || !DU_PERIODS[per]) return;
+            if (!it.duKey) { it.duKey = `k${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; keyed = true; }
+            out.push({ key: `${it.duKey}:${idx}`, name, max: Math.min(99, count), per, note, away: isAway });
+        };
+        if (Array.isArray(it.powers) && it.powers.length) {
+            it.powers.forEach((p, i) => {
+                if (!p) return;
+                if (p.kind === 'perday') add(i, `${it.name}: ${p.name}`, Number(p.uses) || 0, p.period || 'day', '');
+                else if (!p.kind) { const u = parseUsesFromText(p.use, 1); if (u) add(i, `${it.name}: ${p.name}`, u.count, u.per, ''); }
+            });
+        } else if (it.usesPer && Number(it.usesPer.count) > 0) {
+            add('u', it.name, Number(it.usesPer.count), it.usesPer.per || 'day', '');
+        } else if ((it.magic || ['ring', 'wand', 'staff', 'rod', 'misc'].includes(it.group)) && it.category !== 'consumable' && !['potion', 'scroll'].includes(it.group)) {
+            const u = parseUsesFromText(it.desc, 1);
+            if (u) add('d', it.name, u.count, u.per, 'read from the item');
+        }
+    });
+    return { list: out, keyed };
+}
+export function syncItemDailyUses() {
+    const ch = currentCharacter;
+    if (!ch) return false;
+    const list = dailyUsesList();
+    const hidden = new Set(Array.isArray(ch.dailyUsesHidden) ? ch.dailyUsesHidden : []);
+    const { list: src, keyed } = itemUseSources(ch);
+    let changed = keyed;
+    const keys = new Set();
+    src.forEach(s => {
+        if (hidden.has(s.key)) return;
+        keys.add(s.key);
+        const e = list.find(u => u.itemKey === s.key);
+        if (!e) {
+            list.push({ id: `du_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`, name: s.name, max: s.max, per: s.per, note: s.note, used: 0,
+                        itemKey: s.key, srcMax: s.max, srcPer: s.per, srcName: s.name, away: s.away });
+            changed = true;
+            return;
+        }
+        if (e.srcMax !== s.max) { e.max = s.max; e.srcMax = s.max; e.used = Math.min(Number(e.used) || 0, s.max); changed = true; }
+        if (e.srcPer !== s.per) { e.per = s.per; e.srcPer = s.per; changed = true; }
+        if (e.srcName !== s.name) { e.name = s.name; e.srcName = s.name; changed = true; }
+        if (Boolean(e.away) !== s.away) { e.away = s.away; changed = true; }
+    });
+    const kept = list.filter(u => !u.itemKey || keys.has(u.itemKey));
+    if (kept.length !== list.length) { ch.dailyUses = kept; changed = true; }
+    return changed;
+}
+export function showHiddenItemUses() {
+    if (!currentCharacter) return;
+    currentCharacter.dailyUsesHidden = [];
+    renderDailyUses();
+    if (typeof debouncedSave === 'function') debouncedSave();
+}
+
+export function suggestedDailyUses() {
     const ch = currentCharacter;
     if (!ch || typeof ClassesDatabase === 'undefined') return [];
     const level = Number(ch.level) || 1;
@@ -75,7 +158,7 @@ function suggestedDailyUses() {
     const opt = typeof getClassOption === 'function' ? getClassOption(ch) : null;
     const optLevel = opt?.ownXpTrack ? (Number(ch.subClassLevel) || 1) : level;
     (opt?.features || []).filter(f => optLevel >= f.minLevel).forEach(f => feats.push({ ...f, _lvl: optLevel }));
-    const have = new Set(dailyUsesList().map(u => u.name.toLowerCase()));
+    const have = new Set(dailyUsesList().map(u => String(u.name || '').toLowerCase()));
     const out = [];
     feats.forEach(f => {
         const u = parseUsesFromText(f.description, f._lvl || level);
@@ -84,39 +167,44 @@ function suggestedDailyUses() {
     return out;
 }
 
-function renderDailyUses() {
+export function renderDailyUses() {
     const card = document.getElementById('daily-uses-card');
     if (!card) return;
     if (!currentCharacter) { card.style.display = 'none'; return; }
     card.style.display = '';
-    const list = dailyUsesList();
+    if (syncItemDailyUses() && typeof debouncedSave === 'function') debouncedSave();
+    const all = dailyUsesList();
+    const list = all.filter(u => !u.away);
+    const awayCount = all.length - list.length;
+    const hiddenCount = (currentCharacter.dailyUsesHidden || []).length;
     const sugg = suggestedDailyUses();
     const rows = list.map(u => {
         const max = Math.max(0, Number(u.max) || 0), used = Math.min(max, Math.max(0, Number(u.used) || 0));
         const left = max - used;
         const pips = max <= 12
-            ? `<span class="du-pips">${Array.from({ length: max }, (_, i) => `<button type="button" class="du-pip${i < used ? ' spent' : ''}" onclick="toggleDailyUse('${u.id}', ${i})" title="${i < used ? 'Used — click to give it back' : 'Click when used'}" aria-label="${escapeHtml(u.name)} use ${i + 1}: ${i < used ? 'used' : 'ready'}"></button>`).join('')}</span>`
-            : `<span class="du-count"><button type="button" class="icon-btn" onclick="stepDailyUse('${u.id}', 1)" title="Use one" aria-label="Use one ${escapeHtml(u.name)}">-</button><strong>${left}</strong> / ${max}<button type="button" class="icon-btn" onclick="stepDailyUse('${u.id}', -1)" title="Give one back" aria-label="Give back one ${escapeHtml(u.name)}">+</button></span>`;
+            ? `<span class="du-pips">${Array.from({ length: max }, (_, i) => `<button type="button" class="du-pip${i < used ? ' spent' : ''}" data-on-click="toggleDailyUse('${jsStr(u.id)}', ${i})" title="${i < used ? 'Used — click to give it back' : 'Click when used'}" aria-label="${escapeHtml(u.name)} use ${i + 1}: ${i < used ? 'used' : 'ready'}"></button>`).join('')}</span>`
+            : `<span class="du-count"><button type="button" class="icon-btn" data-on-click="stepDailyUse('${jsStr(u.id)}', 1)" title="Use one" aria-label="Use one ${escapeHtml(u.name)}">-</button><strong>${left}</strong> / ${max}<button type="button" class="icon-btn" data-on-click="stepDailyUse('${jsStr(u.id)}', -1)" title="Give one back" aria-label="Give back one ${escapeHtml(u.name)}">+</button></span>`;
         return `<div class="du-row${left === 0 && max > 0 ? ' du-spent' : ''}">
-            <div class="du-name"><strong>${escapeHtml(u.name)}</strong><span class="eyebrow">${max} ${escapeHtml(DU_PERIODS[u.per] || 'a day')}${u.note ? ' · ' + escapeHtml(u.note) : ''}</span></div>
+            <div class="du-name"><strong>${escapeHtml(u.name)}</strong>${u.itemKey ? ' <span class="tag du-item-tag" title="From an item: it stays here while the item is with you">item</span>' : ''}<span class="eyebrow">${max} ${escapeHtml(DU_PERIODS[u.per] || 'a day')}${u.note ? ' · ' + escapeHtml(u.note) : ''}</span></div>
             ${pips}
             <span class="du-left">${left} left</span>
-            <button type="button" class="icon-btn" onclick="editDailyUse('${u.id}')" title="Edit" aria-label="Edit ${escapeHtml(u.name)}">${getIcon('edit', 13)}</button>
+            <button type="button" class="icon-btn" data-on-click="editDailyUse('${jsStr(u.id)}')" title="Edit" aria-label="Edit ${escapeHtml(u.name)}">${getIcon('edit', 13)}</button>
         </div>`;
     }).join('');
-    card.innerHTML = `
+    patchHtml(card, `
         <div class="panel-head">
             <h2>Daily Uses</h2>
             <div class="panel-head-tools">
-                ${sugg.length ? `<button type="button" class="btn btn-sm" onclick="addSuggestedDailyUses()" title="${escapeHtml(sugg.map(s => `${s.name}: ${s.max} ${DU_PERIODS[s.per]}`).join('\n'))}">From abilities (${sugg.length})</button>` : ''}
-                <button type="button" class="btn btn-sm" onclick="editDailyUse()">+ Add</button>
-                ${list.length ? `<button type="button" class="btn btn-sm" onclick="resetDailyUses('day', true)" title="Refills the uses per day now without moving the calendar. To let a day pass, use + Day or Rest a day at the top of the sheet: they refill the uses and move the calendar.">Refill (no time passes)</button>` : ''}
+                ${sugg.length ? `<button type="button" class="btn btn-sm" data-on-click="addSuggestedDailyUses()" title="${escapeHtml(sugg.map(s => `${s.name}: ${s.max} ${DU_PERIODS[s.per]}`).join('\n'))}">From abilities (${sugg.length})</button>` : ''}
+                <button type="button" class="btn btn-sm" data-on-click="editDailyUse()">+ Add</button>
+                ${list.length ? `<button type="button" class="btn btn-sm" data-on-click="resetDailyUses('day', true)" title="Refills the uses per day now without moving the calendar. To let a day pass, use + Day or Rest a day at the top of the sheet: they refill the uses and move the calendar.">Refill (no time passes)</button>` : ''}
             </div>
         </div>
-        ${rows || '<div class="ledger-note">Abilities you can use only so often (charm three times a day, a roar twice a day, a power once a week...). Tick a box when you use one; they refill by themselves when days, weeks or months pass on the calendar.</div>'}`;
+        ${awayCount || hiddenCount ? `<div class="sub-caption du-foot">${awayCount ? `${awayCount} item use${awayCount > 1 ? 's' : ''} not shown: the item is in the Vault, at home or on a mount.` : ''}${hiddenCount ? ` <button type="button" class="link-btn" data-on-click="showHiddenItemUses()">Show ${hiddenCount} hidden item use${hiddenCount > 1 ? 's' : ''}</button>` : ''}</div>` : ''}
+        ${rows || '<div class="ledger-note">Abilities you can use only so often (charm three times a day, a roar twice a day, a power once a week...). Tick a box when you use one; they refill by themselves when days, weeks or months pass on the calendar.</div>'}`);
 }
 
-function toggleDailyUse(id, i) {
+export function toggleDailyUse(id, i) {
     const u = dailyUsesList().find(x => x.id === id);
     if (!u) return;
     const used = Number(u.used) || 0;
@@ -124,7 +212,7 @@ function toggleDailyUse(id, i) {
     renderDailyUses();
     if (typeof debouncedSave === 'function') debouncedSave();
 }
-function stepDailyUse(id, delta) {
+export function stepDailyUse(id, delta) {
     const u = dailyUsesList().find(x => x.id === id);
     if (!u) return;
     u.used = Math.min(Number(u.max) || 0, Math.max(0, (Number(u.used) || 0) + delta));
@@ -132,7 +220,7 @@ function stepDailyUse(id, delta) {
     if (typeof debouncedSave === 'function') debouncedSave();
 }
 
-async function editDailyUse(id) {
+export async function editDailyUse(id) {
     const list = dailyUsesList();
     const u = id ? list.find(x => x.id === id) : null;
     const res = await notesFormModal({
@@ -148,6 +236,8 @@ async function editDailyUse(id) {
     if (!res) return;
     if (res === '__delete__') {
         currentCharacter.dailyUses = list.filter(x => x !== u);
+        // An item's use would come straight back: remember to leave it out.
+        if (u && u.itemKey) { if (!Array.isArray(currentCharacter.dailyUsesHidden)) currentCharacter.dailyUsesHidden = []; currentCharacter.dailyUsesHidden.push(u.itemKey); }
     } else {
         const name = String(res.name || '').trim();
         if (!name) return;
@@ -160,7 +250,7 @@ async function editDailyUse(id) {
     if (typeof debouncedSave === 'function') debouncedSave();
 }
 
-async function addSuggestedDailyUses() {
+export async function addSuggestedDailyUses() {
     const sugg = suggestedDailyUses();
     if (!sugg.length) return;
     window.__duPick = sugg.map((_, i) => String(i));
@@ -185,7 +275,7 @@ document.addEventListener('change', e => {
 }, true);
 
 // Refill uses of one period ('day' also refills nothing else). Returns how many were refilled.
-function resetDailyUses(per, render) {
+export function resetDailyUses(per, render) {
     let n = 0;
     dailyUsesList().forEach(u => { if ((u.per || 'day') === per && Number(u.used) > 0) { u.used = 0; n++; } });
     if (render) { renderDailyUses(); if (typeof debouncedSave === 'function') debouncedSave(); }
@@ -194,18 +284,18 @@ function resetDailyUses(per, render) {
 
 // ---------------------------------------------------------------------------
 // Supplies & light (Inventory tab)
-const LIGHTS = {
+export const LIGHTS = {
     torch: { label: 'Torch', turns: 6, note: '30\' radius, burns 1 hour' },
     lantern: { label: 'Lantern', turns: 24, note: '30\' radius, a flask of oil lasts 4 hours' },
 };
-const isRation = it => /ration/i.test(it.name || '') || /^dd_rations/.test(it.catalogId || '');
-const isTorch = it => /\btorch(es)?\b/i.test(it.name || '') && !/holder|bracket/i.test(it.name || '');
-const isOilFlask = it => (/\boil\b/i.test(it.name || '') && !/lamp|lantern|of\b/i.test(it.name || '')) || it.catalogId === 'dd_oil';
-const isLantern = it => /lantern/i.test(it.name || '') || it.catalogId === 'dd_lantern';
-const isSupply = it => it && !it.isArmor && !it.isShield && (it.category === 'ammo' || it.category === 'consumable'
+export const isRation = it => /ration/i.test(it.name || '') || /^dd_rations/.test(it.catalogId || '');
+export const isTorch = it => /\btorch(es)?\b/i.test(it.name || '') && !/holder|bracket/i.test(it.name || '');
+export const isOilFlask = it => (/\boil\b/i.test(it.name || '') && !/lamp|lantern|of\b/i.test(it.name || '')) || it.catalogId === 'dd_oil';
+export const isLantern = it => /lantern/i.test(it.name || '') || it.catalogId === 'dd_lantern';
+export const isSupply = it => it && !it.isArmor && !it.isShield && (it.category === 'ammo' || it.category === 'consumable'
     || isRation(it) || isTorch(it) || isOilFlask(it) || /waterskin|candle|arrow|bolt|quarrel|pellet|bullet|dart/i.test(it.name || ''));
 
-function suppliesState() {
+export function suppliesState() {
     const ch = currentCharacter;
     if (!ch.supplies || typeof ch.supplies !== 'object') ch.supplies = {};
     const s = ch.supplies;
@@ -216,27 +306,27 @@ function suppliesState() {
     if (s.openPortions === undefined) s.openPortions = 0;      // portions left in the ration pack already opened
     return s;
 }
-function inventoryItems() { return Array.isArray(currentCharacter?.inventory) ? currentCharacter.inventory : []; }
+export function inventoryItems() { return Array.isArray(currentCharacter?.inventory) ? currentCharacter.inventory : []; }
 // What the character has along: not in the Vault, at a home or on a mount.
-function itemsWithYou() {
+export function itemsWithYou() {
     if (typeof invIsWithCharacter === 'function') return inventoryItems().filter(it => invIsWithCharacter(it));
-    const c = currentCharacter || {};
+    const c = currentCharacter || /** @type {Character} */ ({});
     const away = new Set(['Vault', ...(c.holdings || []).map(h => h.id), ...(c.mounts || []).map(m => m.id)]);
     return inventoryItems().filter(it => it && !away.has(it.location));
 }
-function itemQty(it) { return (it.qty === undefined || it.qty === null || it.qty === '') ? 1 : Math.max(0, Number(it.qty) || 0); }
+export function itemQty(it) { return (it.qty === undefined || it.qty === null || it.qty === '') ? 1 : Math.max(0, Number(it.qty) || 0); }
 // A used-up stack stays in the inventory at 0 (shown as DEPLETED, with a Refill button).
-function setItemQty(it, q) { it.qty = Math.max(0, q); }
+export function setItemQty(it, q) { it.qty = Math.max(0, q); }
 
 // Food left, in days, for the people eating (a ration pack feeds one person for a week).
-function foodDaysLeft() {
+export function foodDaysLeft() {
     const s = suppliesState();
     const portions = itemsWithYou().filter(isRation).reduce((sum, it) => sum + itemQty(it) * 7, 0) + (Number(s.openPortions) || 0);
     return { portions, days: Math.floor(portions / Math.max(1, Number(s.eaters) || 1)) };
 }
 
 // Eat n portions: from the open pack first, then open new packs (fresh food before preserved).
-function eatPortions(n) {
+export function eatPortions(n) {
     const s = suppliesState();
     let need = n, eaten = 0;
     const packs = () => itemsWithYou().filter(it => isRation(it) && itemQty(it) > 0)
@@ -251,7 +341,7 @@ function eatPortions(n) {
     return { eaten, short: need };
 }
 
-function renderSupplies() {
+export function renderSupplies() {
     const card = document.getElementById('supplies-card');
     if (!card) return;
     if (!currentCharacter) { card.style.display = 'none'; return; }
@@ -270,8 +360,8 @@ function renderSupplies() {
         const extra = isRation(it) ? '<span class="eyebrow">1 pack = 1 week for one</span>' : '';
         return `<div class="sup-row${q === 0 ? ' sup-out' : ''}">
             <div class="sup-name"><strong>${escapeHtml(it.name)}</strong>${it.location && it.location !== 'Carried' ? `<span class="tag">${escapeHtml(typeof inventoryLocationName === 'function' ? inventoryLocationName(it) : it.location)}</span>` : ''}${extra}</div>
-            <span class="sup-qty"><button type="button" class="icon-btn" onclick="stepSupply(${i}, -1)" title="Use one" aria-label="Use one ${escapeHtml(it.name)}" ${q <= 0 ? 'disabled' : ''}>-</button><strong>${q}</strong><button type="button" class="icon-btn" onclick="stepSupply(${i}, 1)" title="Add one" aria-label="Add one ${escapeHtml(it.name)}">+</button></span>
-            <button type="button" class="btn btn-sm sup-hide" onclick="hideSupply('${escapeHtml(String(it.id))}')" title="Hide it from this list (it stays in the inventory)" aria-label="Hide ${escapeHtml(it.name)} from supplies">Hide</button>
+            <span class="sup-qty"><button type="button" class="icon-btn" data-on-click="stepSupply(${i}, -1)" title="Use one" aria-label="Use one ${escapeHtml(it.name)}" ${q <= 0 ? 'disabled' : ''}>-</button><strong>${q}</strong><button type="button" class="icon-btn" data-on-click="stepSupply(${i}, 1)" title="Add one" aria-label="Add one ${escapeHtml(it.name)}">+</button></span>
+            <button type="button" class="btn btn-sm sup-hide" data-on-click="hideSupply('${jsStr(String(it.id))}')" title="Hide it from this list (it stays in the inventory)" aria-label="Hide ${escapeHtml(it.name)} from supplies">Hide</button>
         </div>`;
     }).join('');
     const torches = along.filter(isTorch).reduce((n, it) => n + itemQty(it), 0);
@@ -282,13 +372,13 @@ function renderSupplies() {
         return `<div class="light-row">
             <div class="sup-name"><strong>${escapeHtml(l.name)}</strong><span class="eyebrow">${l.turns} turn${l.turns === 1 ? '' : 's'} left (${fmtTurns(l.turns)})</span></div>
             <div class="light-bar"><div style="width: ${pct}%;"></div></div>
-            <button type="button" class="btn btn-sm" onclick="putOutLight('${l.id}')">Put out</button>
+            <button type="button" class="btn btn-sm" data-on-click="putOutLight('${jsStr(l.id)}')">Put out</button>
         </div>`;
     }).join('');
-    card.innerHTML = `
+    patchHtml(card, `
         <div class="panel-head">
             <h2>Supplies &amp; Light</h2>
-            <div class="panel-head-tools">${hiddenCount ? `<button type="button" class="btn btn-sm" onclick="showAllSupplies()">Show hidden (${hiddenCount})</button>` : ''}</div>
+            <div class="panel-head-tools">${hiddenCount ? `<button type="button" class="btn btn-sm" data-on-click="showAllSupplies()">Show hidden (${hiddenCount})</button>` : ''}</div>
         </div>
         <div class="sup-grid">
             <div>
@@ -296,8 +386,8 @@ function renderSupplies() {
                 ${rowsHtml || '<div class="ledger-note">Ammunition, rations, torches, oil and other consumables you carry appear here, with quick -/+ buttons.</div>'}
                 ${awayCount ? `<div class="ledger-note sup-away">${awayCount} more kept in the Vault, at home or on a mount (not usable from here).</div>` : ''}
                 <div class="sup-food">
-                    <label class="arc-check"><input type="checkbox" ${s.eatRations ? 'checked' : ''} onchange="setSupplyOption('eatRations', this.checked)"> Eat rations as days pass</label>
-                    <label class="sup-eaters">People eating <input type="number" min="1" max="99" class="stat-input small-field" value="${Number(s.eaters) || 1}" onchange="setSupplyOption('eaters', this.value)"></label>
+                    <label class="arc-check"><input type="checkbox" ${s.eatRations ? 'checked' : ''} data-on-change="setSupplyOption('eatRations', this.checked)"> Eat rations as days pass</label>
+                    <label class="sup-eaters">People eating <input type="number" min="1" max="99" class="stat-input small-field" value="${Number(s.eaters) || 1}" data-on-change="setSupplyOption('eaters', this.value)"></label>
                     <span class="eyebrow">${food.portions > 0 ? `Food for <strong>${food.days}</strong> day${food.days === 1 ? '' : 's'}${s.openPortions ? ` · ${s.openPortions} portion${s.openPortions === 1 ? '' : 's'} left in the open pack` : ''}` : 'No rations carried'}</span>
                 </div>
             </div>
@@ -305,9 +395,9 @@ function renderSupplies() {
                 <div class="eyebrow eyebrow-strong" style="margin-bottom: 6px;">Light</div>
                 ${lightsHtml || '<div class="ledger-note">Nothing lit.</div>'}
                 <div class="light-btns">
-                    <button type="button" class="btn btn-sm" onclick="lightSource('torch')" ${torches ? '' : 'disabled'} title="${torches ? `Uses one of your ${torches} torches` : 'No torches carried'}">Light a torch</button>
-                    <button type="button" class="btn btn-sm" onclick="lightSource('lantern')" ${hasLantern && oil ? '' : 'disabled'} title="${hasLantern ? (oil ? `Uses one of your ${oil} flasks of oil` : 'No oil carried') : 'No lantern carried'}">Fill &amp; light the lantern</button>
-                    <button type="button" class="btn btn-sm" onclick="lightSource('other')">Other light…</button>
+                    <button type="button" class="btn btn-sm" data-on-click="lightSource('torch')" ${torches ? '' : 'disabled'} title="${torches ? `Uses one of your ${torches} torches` : 'No torches carried'}">Light a torch</button>
+                    <button type="button" class="btn btn-sm" data-on-click="lightSource('lantern')" ${hasLantern && oil ? '' : 'disabled'} title="${hasLantern ? (oil ? `Uses one of your ${oil} flasks of oil` : 'No oil carried') : 'No lantern carried'}">Fill &amp; light the lantern</button>
+                    <button type="button" class="btn btn-sm" data-on-click="lightSource('other')">Other light…</button>
                 </div>
                 ${(() => {
                     const why = [!torches ? 'No torches carried' : `${torches} torch${torches === 1 ? '' : 'es'}`,
@@ -315,30 +405,30 @@ function renderSupplies() {
                     return `<div class="ledger-note sup-light-why">${escapeHtml(why.join(' · ').replace(/^./, c => c.toUpperCase()))}</div>`;
                 })()}
                 ${s.lights.length ? `<div class="light-btns"><span class="eyebrow">Time passes</span>
-                    <button type="button" class="btn btn-sm" onclick="burnLights(1)">1 turn</button>
-                    <button type="button" class="btn btn-sm" onclick="burnLights(6)">1 hour</button></div>` : ''}
+                    <button type="button" class="btn btn-sm" data-on-click="burnLights(1)">1 turn</button>
+                    <button type="button" class="btn btn-sm" data-on-click="burnLights(6)">1 hour</button></div>` : ''}
             </div>
-        </div>`;
+        </div>`);
 }
-function fmtTurns(t) {
+export function fmtTurns(t) {
     const h = Math.floor(t / 6), m = (t % 6) * 10;
     return h ? `${h} h${m ? ' ' + m + ' min' : ''}` : `${m} min`;
 }
 
-function suppliesChanged() {
+export function suppliesChanged() {
     if (typeof syncInventoryUI === 'function') syncInventoryUI(); else renderSupplies();
     if (typeof updateCombatVitals === 'function') { try { updateCombatVitals(); } catch (e) { /* not on screen */ } }
     if (typeof debouncedSave === 'function') debouncedSave();
 }
-function stepSupply(index, delta) {
+export function stepSupply(index, delta) {
     const it = inventoryItems()[index];
     if (!it) return;
     setItemQty(it, itemQty(it) + delta);
     suppliesChanged();
 }
-function hideSupply(id) { const s = suppliesState(); if (!s.hidden.includes(id)) s.hidden.push(id); renderSupplies(); if (typeof debouncedSave === 'function') debouncedSave(); }
-function showAllSupplies() { suppliesState().hidden = []; renderSupplies(); if (typeof debouncedSave === 'function') debouncedSave(); }
-function setSupplyOption(key, value) {
+export function hideSupply(id) { const s = suppliesState(); if (!s.hidden.includes(id)) s.hidden.push(id); renderSupplies(); if (typeof debouncedSave === 'function') debouncedSave(); }
+export function showAllSupplies() { suppliesState().hidden = []; renderSupplies(); if (typeof debouncedSave === 'function') debouncedSave(); }
+export function setSupplyOption(key, value) {
     const s = suppliesState();
     if (key === 'eaters') s.eaters = Math.max(1, Math.min(99, parseInt(value, 10) || 1));
     else s[key] = Boolean(value);
@@ -346,7 +436,7 @@ function setSupplyOption(key, value) {
     if (typeof debouncedSave === 'function') debouncedSave();
 }
 
-async function lightSource(kind) {
+export async function lightSource(kind) {
     const s = suppliesState();
     const inv = itemsWithYou();
     let name, turns;
@@ -376,14 +466,14 @@ async function lightSource(kind) {
     s.lights.push({ id: 'light_' + Date.now(), name, turns, total: turns });
     suppliesChanged();
 }
-function putOutLight(id) {
+export function putOutLight(id) {
     const s = suppliesState();
     s.lights = s.lights.filter(l => l.id !== id);
     renderSupplies();
     if (typeof debouncedSave === 'function') debouncedSave();
 }
 // Burn every light for some turns; those that run out are removed and noted. Returns their names.
-function burnLights(turns, quiet) {
+export function burnLights(turns, quiet) {
     const s = suppliesState();
     const out = [];
     s.lights.forEach(l => { l.turns = Math.max(0, l.turns - turns); if (l.turns === 0) out.push(l.name); });
@@ -399,10 +489,12 @@ function burnLights(turns, quiet) {
 
 // ---------------------------------------------------------------------------
 // Called by the calendar when time passes. Returns lines for the time log.
-function everydayTimePassed(before, after, secs) {
+export function everydayTimePassed(before, after, secs) {
     if (!currentCharacter) return [];
     const notes = [];
     const days = after.dayAbs - before.dayAbs;
+    const h = (Number(secs) || 0) >= 3600 ? resetDailyUses('hour') : 0;
+    if (h && days <= 0) notes.push('hourly uses refilled');
     if (days > 0) {
         const d = resetDailyUses('day');
         const w = Math.floor(after.dayAbs / 7) !== Math.floor(before.dayAbs / 7) ? resetDailyUses('week') : 0;
@@ -426,18 +518,13 @@ function everydayTimePassed(before, after, secs) {
     return notes;
 }
 
-window.renderDailyUses = renderDailyUses;
-window.toggleDailyUse = toggleDailyUse;
-window.stepDailyUse = stepDailyUse;
-window.editDailyUse = editDailyUse;
-window.addSuggestedDailyUses = addSuggestedDailyUses;
-window.resetDailyUses = resetDailyUses;
-window.renderSupplies = renderSupplies;
-window.stepSupply = stepSupply;
-window.hideSupply = hideSupply;
-window.showAllSupplies = showAllSupplies;
-window.setSupplyOption = setSupplyOption;
-window.lightSource = lightSource;
-window.putOutLight = putOutLight;
-window.burnLights = burnLights;
-window.everydayTimePassed = everydayTimePassed;
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    dailyUsesList, parseUsesFromText, limitedUseAbilities, dailyUseChangesFor, itemUseSources,
+    syncItemDailyUses, showHiddenItemUses, suggestedDailyUses, renderDailyUses, toggleDailyUse,
+    stepDailyUse, editDailyUse, addSuggestedDailyUses, resetDailyUses, suppliesState, inventoryItems,
+    itemsWithYou, itemQty, setItemQty, foodDaysLeft, eatPortions, renderSupplies, fmtTurns,
+    suppliesChanged, stepSupply, hideSupply, showAllSupplies, setSupplyOption, lightSource, putOutLight,
+    burnLights, everydayTimePassed
+});

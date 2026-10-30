@@ -1,0 +1,870 @@
+{
+ "id": "karameikos",
+ "title": "Grand Duchy of Karameikos",
+ "source": "GAZ1 The Grand Duchy of Karameikos (TSR 9193)",
+ "note": "Short summaries in our own words; page numbers are the book’s own.",
+ "places": [
+  {
+   "id": "karameikos",
+   "name": "Grand Duchy of Karameikos",
+   "kind": "kingdom",
+   "x": 0.55211,
+   "y": 0.70782,
+   "summary": "The young duchy carved out of old Traladara: in AC 970 Stefan Karameikos traded his Thyatian family lands to the Emperor for this wild, backward province and came to build a nation. Thyatian settlers and nobles now rule over a Traladaran majority who remember the Golden Age of King Halav; thirty years on the two peoples are slowly mixing, but old grudges, two rival churches and three great Specularum families keep politics lively. Heavily forested, with mountains all along the northern frontier.",
+   "facts": [
+    [
+     "Ruler",
+     "Duke Stefan Karameikos III, with Duchess Olivia"
+    ],
+    [
+     "Founded",
+     "AC 970 (independent grand duchy, nominally allied to Thyatis)"
+    ],
+    [
+     "Peoples",
+     "Traladarans, Thyatians and mixed families; Callarii and Vyalia elves; the gnomes and dwarves of Highforge"
+    ],
+    [
+     "Churches",
+     "The Church of Karameikos (Thyatian, with the Order of the Griffon), the Church of Traladara, and the small Cult of Halav"
+    ],
+    [
+     "Coin",
+     "The royal crona"
+    ],
+    [
+     "Army",
+     "Divisions of 244-man battalions in the five frontier forts, the Elvenguard, the Duke’s Guard and the Specularum city guard (the Phorsis)"
+    ],
+    [
+     "Rivers",
+     "Windrush, Hillfollow and Highreach (Traladaran: Wufwolde, Shutturga, Volaga) join at Kelvin; Cruth, Magos, Gustos and Achelos in the west"
+    ],
+    [
+     "Mines",
+     "Iron in quantity and some precious metal in the Wufwolde Hills; gold in the southern Altan Tepes, guarded by humanoids"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Duke Stefan Karameikos III",
+     "role": "Grand Duke of Karameikos",
+     "text": "Born 948; burly, red-haired, candid and even-handed, as easy in court robes as in battered war armour. A skilled soldier who is baffled by plain malice, which is why he long hoped his cousin von Hendriks was “going through a phase”."
+    },
+    {
+     "name": "Duchess Olivia Karameikos",
+     "role": "Grand Duchess",
+     "text": "A Thyatian noble, distant cousin of the Emperor, betrothed to Stefan at eleven and married in AC 979 once she judged he could really build a nation. To the court she is the perfect hostess.",
+     "secret": "She is a born ruler who sits at the centre of a vast web of gossip and informers, quietly passing what she learns to the Duke or settling matters herself."
+    },
+    {
+     "name": "Lady Adriana Karameikos",
+     "role": "Elder daughter of the Duke",
+     "text": "Born 980, red-haired, freckled and independent; she insisted on being Sheared and spent three years as a town guard in Kerendas under a false name. Widely thought to be her father’s choice of heir; she refuses the suitors her mother finds, Desmond Kelvin II above all."
+    },
+    {
+     "name": "Lord Justin Karameikos",
+     "role": "Elder son of the Duke",
+     "text": "Born 982, quiet, stubborn “Turtle”, back from years as a seaman and trader’s apprentice; loves trade, hates politics and wears plain clothes to court."
+    },
+    {
+     "name": "Lord Valen Karameikos",
+     "role": "Younger son of the Duke",
+     "text": "Born 986, clever, nosy and eager to be Sheared; once he leaves, a quiet hunt for him will begin from his mother, von Hendriks, the Iron Ring and the Veiled Society alike."
+    },
+    {
+     "name": "Lord Alexius Korrigan",
+     "role": "Seneschal of the Ducal Estate",
+     "text": "Stefan’s merry, bear-like cousin, a road-builder and record-keeper who loves food and wine; the only member of the ruling family the Traladarans genuinely like. Hires adventurers to map and explore."
+    },
+    {
+     "name": "Lord Zogrev Yarol",
+     "role": "Minister of State",
+     "text": "A crusty Traladaran who joined the new government to protect his people; the man to see with an honest Traladaran grievance, and the Duke’s friend."
+    },
+    {
+     "name": "Admiral Lucius Hyraksos",
+     "role": "Minister of War",
+     "text": "Stefan’s old teacher, a former Thyatian navy captain who chose the sites of the forts and built the navy; gruff, undiplomatic and intolerant of cowardice."
+    },
+    {
+     "name": "Lord Valdo Tisza",
+     "role": "Minister of Finance",
+     "text": "A Traladaran commoner who pays the duchy’s bills.",
+     "secret": "He leaks government secrets to Traladaran families to strengthen them — well meant, but treason."
+    },
+    {
+     "name": "Lord Bartran Cordelius",
+     "role": "Minister of Trade",
+     "text": "A grave, humourless Thyatian bureaucrat, loyal and competent."
+    }
+   ],
+   "later": "In the later canon timeline Stefan becomes King of Karameikos (AC 1010s) and Specularum is renamed Mirros; the Black Eagle Barony becomes the Barony of Halag after von Hendriks’ fall.",
+   "pages": "p. 2–19, 35, 42–46",
+   "fan": [
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "Year-by-year events across the duchy from AC 1000 to 1019: the Veiled Society riots, the abelaat invasions, the holy war of Alfric Oderbry, the war with the Black Eagle, the Alfheim refugees, the renaming of Specularum and more."
+    }
+   ]
+  },
+  {
+   "id": "specularum",
+   "name": "Specularum",
+   "kind": "capital",
+   "x": 0.57796,
+   "y": 0.67042,
+   "summary": "Capital and great port of the duchy, the old Traladaran city of Marilenev: crowded, noisy, dirty and very medieval, with earthen streets and a trench for sanitation. The Duke rules from the stronghold on the Hill; Traladarans crowd the Nest and the North and South Ends, Thyatian merchants live in Bricktop; the Trader’s Corridor along the shore is all shipping, warehouses and fish markets.",
+   "facts": [
+    [
+     "Population",
+     "About 50,000 at the last census 15 years ago, certainly more now"
+    ],
+    [
+     "Town Lord",
+     "Lord Lucas Tormandros handles day-to-day affairs"
+    ],
+    [
+     "Laws",
+     "Weapons other than daggers must be peace-bound; spells cast on the unwilling are a crime; an entry toll at festival time"
+    ],
+    [
+     "Great families",
+     "Torenescu and Radu (Traladaran), Vorloi (Thyatian)"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Lord Olliver Jowett",
+     "role": "Patriarch of Specularum, Master of the Order of the Griffon",
+     "text": "Gentle, poetry-loving head of the Church of Karameikos in his seventies; he keeps the zealot Alfric Oderbry in check, and his death would start a war within the Church."
+    },
+    {
+     "name": "Alfric Oderbry",
+     "role": "Patriarch of the Church of Karameikos",
+     "text": "A burly, magnetic preacher.",
+     "secret": "A fanatic waiting for Jowett to go, meaning to have the Church of Traladara outlawed and to turn the Order of the Griffon on it."
+    },
+    {
+     "name": "Magdel",
+     "role": "Assistant to Patriarch Jowett",
+     "text": "A young cleric of mixed blood, devoted to Jowett and fiercely against Oderbry."
+    },
+    {
+     "name": "Aleksyev Nikelnevich",
+     "role": "Patriarch of the Church of Traladara",
+     "text": "A warrior-cleric whose parents died in the Marilenev Rebellion; now he works for Traladaran revival by peaceful means and is friendly with Jowett."
+    },
+    {
+     "name": "Sergyev",
+     "role": "Patriarch of the Cult of Halav",
+     "text": "A cracked visionary who believes Duke Stefan is King Halav reborn and pops out of alleys to convert passers-by."
+    },
+    {
+     "name": "Teldon",
+     "role": "Head of the Magicians’ Guild",
+     "text": "A 110-year-old Thyatian wizard who plays the forgetful old mage; happy to answer questions on magic."
+    },
+    {
+     "name": "Flameflicker",
+     "role": "The Thief-King",
+     "text": "The never-seen king of Specularum’s thieves.",
+     "secret": "Really Alya, a young Traladaran palm-reader on the Street of Dreams, who runs a gang that works by brains rather than terror."
+    },
+    {
+     "name": "Anton Radu",
+     "role": "Head of the Merchants’ Guild",
+     "text": "Head of the Radu clan, a respectable merchant prince.",
+     "secret": "Secret master of the Veiled Society, Specularum’s most powerful criminal organisation."
+    },
+    {
+     "name": "Aleksander Torenescu",
+     "role": "Head of the Torenescu clan",
+     "text": "A stubborn young heir who knows he lacks the wits to restore his family.",
+     "secret": "His uncle Boris poisoned his father Christoph and means to poison him too."
+    },
+    {
+     "name": "Baron Philip Vorloi",
+     "role": "Head of the Vorloi clan",
+     "text": "A shrewd Thyatian merchant prince who helped found the navy and despises the Radus."
+    },
+    {
+     "name": "“Lord” Dmitrios",
+     "role": "Prince of Beggars",
+     "text": "A clown-beggar of the markets who is secretly well off and passes what he hears to the Torenescu."
+    },
+    {
+     "name": "Yolanda of Luln",
+     "role": "Singer and dancer",
+     "text": "Born in the Black Eagle Barony; spends her earnings bribing officials to act against it."
+    },
+    {
+     "name": "Lady Magda Marilenev",
+     "role": "Lady of Marilenev",
+     "text": "The bitter widow of the rebel Lord Marilenev, gracious in public, spiteful in private, plotting petty humiliations for the Duke’s family."
+    },
+    {
+     "name": "Cornel Osteric",
+     "role": "Ambassador of Thyatis",
+     "text": "A cold, ruthless diplomat who makes life harder for anyone who crosses him."
+    },
+    {
+     "name": "Lady Marianita de Leon y Valdez",
+     "role": "Ambassador of Glantri",
+     "text": "A young Belcadiz noblewoman and powerful wizard exiled here over a love rivalry, now happily a big fish in a small pond."
+    },
+    {
+     "name": "Jenkin Flintfoot",
+     "role": "Ambassador of the Five Shires",
+     "text": "A cheerful, shrewd old halfling sheriff."
+    },
+    {
+     "name": "Bolto Nordenshield",
+     "role": "Ambassador of Rockhome",
+     "text": "A one-armed former gemwright who advises the duchy’s miners."
+    },
+    {
+     "name": "Shalander",
+     "role": "Ambassador of Alfheim",
+     "text": "A merry, rakish young elf who watches human politics like wildlife."
+    },
+    {
+     "name": "Gunter Schonberg",
+     "role": "Ambassador of Ierendi",
+     "text": "A Thyatian ex-mercenary turned courtier."
+    },
+    {
+     "name": "Aladan Voll",
+     "role": "Ambassador of the Minrothad Guilds",
+     "text": "A retired sea officer, friendly and talkative."
+    },
+    {
+     "name": "Abdallah ibn Hamid",
+     "role": "Ambassador of Ylaruam",
+     "text": "A proud desert warrior-sheik, hopelessly courting Lady Marianita."
+    },
+    {
+     "name": "Estella Whitehall",
+     "role": "Ambassador of Darokin",
+     "text": "A cool professional diplomat and patron of the arts."
+    }
+   ],
+   "sites": [
+    [
+     "Duke’s Stronghold",
+     "High Palace, the Low Palace where the duchy is actually governed, the garrison of the Elvenguard and the Duke’s Guard, granaries, and the ruined old Marilenev palace below."
+    ],
+    [
+     "The Hightower",
+     "Watchtower and lighthouse over the bay."
+    ],
+    [
+     "Ambassadors’ Quarter",
+     "Manors of the foreign envoys on the Hill."
+    ],
+    [
+     "Grand Market",
+     "The biggest market, where “Lord” Dmitrios begs and clowns."
+    ],
+    [
+     "Street of Dreams",
+     "Fortune-tellers and freelance magicians, including the House of Alya."
+    ],
+    [
+     "The Black-Heart Lily",
+     "A notorious inn where Yolanda of Luln sings."
+    ],
+    [
+     "“The Palace”",
+     "Somewhere in the Nest: the lavish underground hall of the Kingdom of Thieves."
+    ],
+    [
+     "Great Church of Karameikos",
+     "Cathedral of Patriarch Jowett; nearby the Hall of the Order of the Griffon."
+    ],
+    [
+     "Great Church of Traladara",
+     "The low, massive church of Patriarch Aleksyev."
+    ],
+    [
+     "Magicians’ Guild Hall",
+     "Teldon’s tower and school."
+    ],
+    [
+     "Radu and Torenescu territories",
+     "Blocks of the city owned by the two Traladaran clans."
+    ],
+    [
+     "Naval docks and shipyards",
+     "Where the duchy’s warships are built and berthed."
+    ]
+   ],
+   "later": "Canon has Specularum renamed Mirros when Stefan becomes king.",
+   "pages": "p. 36–38, 42–56",
+   "fan": [
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "Riots after the death of Davinos (AC 1000), a mechanical beholder wrecking the South End (1010), the renaming to Mirros (1012), the collapse of the Griffon’s Arms inn (1012)."
+    }
+   ]
+  },
+  {
+   "id": "krakatos",
+   "name": "Krakatos",
+   "kind": "ruins",
+   "x": 0.58914,
+   "y": 0.6613,
+   "summary": "An ancient ruined, stone-walled Traldar village near Specularum, where some of the events of the Song of King Halav took place.",
+   "pages": "p. 5, 41",
+   "fan": [
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "Ground is broken here for the Karameikan School of Magecraft (AC 1010); the first Karameikan skyship launches from Krakatos (1015)."
+    }
+   ]
+  },
+  {
+   "id": "marilenev",
+   "name": "Marilenev",
+   "kind": "village",
+   "x": 0.57346,
+   "y": 0.67134,
+   "summary": "A farming village of about 900 on the Estate of Marilenev, beside Castle Marilenev, a crumbling Gothic pile that Lady Magda can no longer afford to repair but will not leave.",
+   "facts": [
+    [
+     "Ruler",
+     "Lady Magda Marilenev (mostly resident in Specularum)"
+    ]
+   ],
+   "pages": "p. 39, 55"
+  },
+  {
+   "id": "vorloi",
+   "name": "Vorloi",
+   "kind": "town",
+   "x": 0.59431,
+   "y": 0.71056,
+   "summary": "Seat of the Vorloi family: a trade town of 7,500 with its own small harbour, used mostly for the Vorlois’ own exports.",
+   "facts": [
+    [
+     "Ruler",
+     "Baron Philip Vorloi"
+    ]
+   ],
+   "pages": "p. 40, 53–54"
+  },
+  {
+   "id": "dmitrov",
+   "name": "Dmitrov",
+   "kind": "town",
+   "x": 0.6205,
+   "y": 0.70746,
+   "summary": "A fishing town of 6,500, mostly Traladaran; a pleasant place to grow up and a dull one to visit.",
+   "facts": [
+    [
+     "Ruler",
+     "Lord Lev Dromilov, who gets on well with Baron Vorloi"
+    ]
+   ],
+   "pages": "p. 38"
+  },
+  {
+   "id": "kelvin",
+   "name": "Kelvin",
+   "kind": "city",
+   "x": 0.60498,
+   "y": 0.62482,
+   "summary": "Second city of the duchy at the meeting of the Windrush, Hillfollow and Highreach, where the Duke’s Road forks; it thrives on river trade. Stone walls with a palisaded “camp” for caravans, and Castle Kelvin, built by the first Baron for good living, with a curtain wall sixty feet high and twenty thick.",
+   "facts": [
+    [
+     "Ruler",
+     "Baron Desmond Kelvin II"
+    ],
+    [
+     "Population",
+     "About 20,000"
+    ],
+    [
+     "Law",
+     "No magic-user spells within the walls"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Baron Desmond Kelvin II",
+     "role": "Baron of Kelvin, Order of the Griffon",
+     "text": "A stern, efficient, ambitious cleric-knight, fair but hard to like, courting Lady Adriana in hope of the ducal throne."
+    }
+   ],
+   "sites": [
+    [
+     "The Campgrounds",
+     "A walled ground outside the city for travelling caravans."
+    ],
+    [
+     "Fishermen’s area",
+     "Traladaran huts older than the city."
+    ],
+    [
+     "Kelvin Bridge",
+     "A strong stone bridge over the Hillfollow."
+    ]
+   ],
+   "secret": "Under twenty feet of silt lie the remains of Lavv, the village of the Song of Halav; the builders of Castle Kelvin found ruins and ignored them.",
+   "pages": "p. 38–39, 56",
+   "fan": [
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "The ruins of Lavv found under the city (AC 1001); Alfric Oderbry seizes Kelvin in a holy war and is executed (1003); Desmond made a Count (1016); riots (1018)."
+    }
+   ]
+  },
+  {
+   "id": "threshold",
+   "name": "Threshold",
+   "kind": "town",
+   "x": 0.59414,
+   "y": 0.5856,
+   "summary": "A big, spread-out northern town of 5,000 on Lake Windrush, where by the Baron’s decree no house stands within fifty feet of another; loggers, fishermen and many beginning adventurers. Magic-user spells are banned in town and heavy weapons are checked at the gate.",
+   "facts": [
+    [
+     "Ruler",
+     "Patriarch Sherlane Halaran, Baron of Threshold"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Patriarch Sherlane Halaran",
+     "role": "Baron and Patriarch of Threshold",
+     "text": "A white-haired, big-nosed warrior-cleric, grandfatherly to the law-abiding and grim to everyone else; Jowett’s friend and Oderbry’s rival for the patriarchate."
+    },
+    {
+     "name": "Aleena Halaran",
+     "role": "Cleric of the Order of the Griffon",
+     "text": "Sherlane’s niece, gentle, romantic and a seasoned protector of Threshold."
+    },
+    {
+     "name": "Edoard of Threshold",
+     "role": "Head of the Loggers’ Guild",
+     "text": "A tactless, honest logger who knows everyone from Threshold."
+    }
+   ],
+   "sites": [
+    [
+     "Tarnskeep",
+     "The Baron’s small, sturdy castle with a real dungeon for prisoners."
+    ],
+    [
+     "Fogor Isle",
+     "The squalid tenement island, where the guard does not go after dark; its burned Old Mill is full of giant rats."
+    ],
+    [
+     "Ruins",
+     "Old walls and catacombs north of town on the lakeshore, once a Hutaakan village."
+    ],
+    [
+     "Weir and dam",
+     "Stops boats coming upriver, but lets the log rafts through."
+    ]
+   ],
+   "secret": "A secret royal mint under Tarnskeep strikes crona from silver brought upriver by the Elvenguard; von Hendriks suspects it.",
+   "pages": "p. 39–40, 52, 56–57",
+   "fan": [
+    {
+     "title": "Karameikos: Threshold (almanac)",
+     "author": "Joshuan Gallidox",
+     "url": "https://pandius.com/karam2.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "The town in AC 1016, with its log rafts to Kelvin and Mirros and rumours of a hidden valley to the north."
+    },
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "A meteorite strikes the main street (AC 1013); the Shield of Halav recovered nearby (1013); Alena Halaran Yurevich becomes Baroness (1017)."
+    }
+   ]
+  },
+  {
+   "id": "verge",
+   "name": "Verge",
+   "kind": "village",
+   "x": 0.5838,
+   "y": 0.59891,
+   "summary": "A small village near Threshold, awarded to the knight Retameron Antonic, who built his stronghold there.",
+   "people": [
+    {
+     "name": "Sir Retameron Antonic",
+     "role": "Lord of Verge",
+     "text": "A big, flashily dressed fighter of mixed blood who teaches young fighters and takes offence at slurs on either people."
+    },
+    {
+     "name": "Lady Halia Antonic",
+     "role": "Wizard of the Magicians’ Guild",
+     "text": "Retameron’s red-haired, short-tempered, generous wife, a Vorloi cousin who ran away from an arranged marriage; she studies old legends."
+    }
+   ],
+   "pages": "p. 57–58"
+  },
+  {
+   "id": "highforge",
+   "name": "Highforge",
+   "kind": "town",
+   "x": 0.59965,
+   "y": 0.6084,
+   "summary": "The largest gnome community, in the foothills east of Threshold, with an allied dwarf clan: 6,500 gnomes and 1,000 dwarves who keep their own law, try their own criminals and pay taxes only on what they sell to humans. Their mines are extensive and beautifully kept.",
+   "people": [
+    {
+     "name": "Dorfus Hilltopper",
+     "role": "Gnome-King of Highforge",
+     "text": "A typical gnome who avoids humans whenever he can and does not even go with the annual Gnome Caravan."
+    }
+   ],
+   "pages": "p. 5, 38",
+   "fan": [
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "The gnomes build the riverboat Crimpshrine (AC 1012)."
+    }
+   ]
+  },
+  {
+   "id": "rifllian",
+   "name": "Rifllian",
+   "kind": "town",
+   "x": 0.58914,
+   "y": 0.62153,
+   "summary": "Trading post of the Callarii elves (about 1,700), where humans bring raw materials and fine horses for supplies and elven craftwork; humans lodge at the Silver Swan Inn, run by the halfling Stubbs Plattermann.",
+   "people": [
+    {
+     "name": "Prestelle",
+     "role": "Chief Trader",
+     "text": "A shrewd elf trader who runs the post."
+    }
+   ],
+   "pages": "p. 39",
+   "fan": [
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "Alfheim refugees reach Rifllian (AC 1007) and, too many to feed, move on south (1008)."
+    }
+   ]
+  },
+  {
+   "id": "penhaligon",
+   "name": "Penhaligon",
+   "kind": "town",
+   "x": 0.6255,
+   "y": 0.59198,
+   "summary": "A fortified town of 3,750 halfway between Kelvin and the pass to Selenica, founded by Lord Arturus Penhaligon thirty years ago; a way-station for Darokin traffic that weathers its share of humanoid raids.",
+   "people": [
+    {
+     "name": "Lady Arteris Penhaligon",
+     "role": "Lady of Penhaligon",
+     "text": "Arturus’ daughter, a capable fighter confirmed in his title four years ago."
+    }
+   ],
+   "pages": "p. 39",
+   "fan": [
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "Abelaats and the dragon Verdilith devastate the area (AC 1002); an abelaat invasion partly destroys the town (1003)."
+    }
+   ]
+  },
+  {
+   "id": "fort-doom",
+   "name": "Fort Doom",
+   "kind": "castle",
+   "x": 0.51591,
+   "y": 0.64124,
+   "summary": "Capital of the Black Eagle Barony, once the fishing town of Halag: Traladaran fishermen must each leave a family member as hostage, orcs and bugbears walk the streets, and the only law is “obey the Baron or die”. Those who try to flee are hunted down.",
+   "facts": [
+    [
+     "Ruler",
+     "Baron Ludwig von Hendriks, the Black Eagle"
+    ],
+    [
+     "Population",
+     "About 10,000"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Baron Ludwig von Hendriks",
+     "role": "The Black Eagle",
+     "text": "Cousin of the Duke and of Korrigan, nearly fifty, all in black; arrogant, cruel and insane, plotting to take his cousin’s throne by any bargain he can break."
+    },
+    {
+     "name": "Bargle the Infamous",
+     "role": "Court wizard of the Black Eagle",
+     "text": "A Specularum street thug turned wizard who killed for his first spellbook and enjoys hurting people."
+    }
+   ],
+   "pages": "p. 38, 58–59",
+   "fan": [
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "Bargle leads an assault on Luln (AC 1004); von Hendriks marches on Specularum and is beaten (1005); the Five Shires invade and take Fort Doom (1010–1011); the land becomes the Barony of Halag."
+    }
+   ]
+  },
+  {
+   "id": "luln",
+   "name": "Luln",
+   "kind": "town",
+   "x": 0.52625,
+   "y": 0.62847,
+   "summary": "A frontier town of 5,000 on rich land beside the Radlebb Woods, the nearest town to the Black Eagle Barony and the first stop for its escapees; it holds together around its townsmistress.",
+   "people": [
+    {
+     "name": "Mistress Sascia",
+     "role": "Townsmistress of Luln",
+     "text": "A 28-year-old fighter born here who set up sentries in the woods, led the town against raiders and means to make Luln a proper town free of the Black Eagle; she backs adventurers who work against the Barony."
+    }
+   ],
+   "pages": "p. 39, 56"
+  },
+  {
+   "id": "koriszegy-keep",
+   "name": "Koriszegy Keep",
+   "kind": "ruins",
+   "x": 0.5366,
+   "y": 0.62755,
+   "summary": "The haunted ruin of the old Traladaran Koriszegy family near Luln, struck by a calamity centuries ago; people who wander too close disappear.",
+   "secret": "Its lord made a pact with evil and was cursed into a vampire who can never leave his castle for more than a day; mad but clever, he lairs in the caverns beneath with ghoul servants.",
+   "pages": "p. 40–41",
+   "fan": [
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "The keep is cleared (AC 1002) and its land granted to adventurers."
+    }
+   ]
+  },
+  {
+   "id": "blight-swamp",
+   "name": "Blight Swamp",
+   "kind": "swamp",
+   "x": 0.50374,
+   "y": 0.61934,
+   "summary": "The duchy’s only swamp, near the western border: not a healthy marsh but an ugly waste of dying trees and rotting vegetation.",
+   "pages": "p. 35"
+  },
+  {
+   "id": "riverfork-woods",
+   "name": "Riverfork Woods",
+   "kind": "forest",
+   "x": 0.50874,
+   "y": 0.60931,
+   "summary": "The westernmost forest, also called the Achelos Woods: largely unexplored, uninhabited except for the Riverfork Keep garrison, and very ominous.",
+   "pages": "p. 35"
+  },
+  {
+   "id": "radlebb-woods",
+   "name": "Radlebb Woods",
+   "kind": "forest",
+   "x": 0.56328,
+   "y": 0.62518,
+   "summary": "Forest of central Karameikos where most of the Callarii elves live; less dark than the western woods, still full of dangerous beasts.",
+   "pages": "p. 35"
+  },
+  {
+   "id": "lost-valley-of-hutaaka",
+   "name": "Lost Valley of Hutaaka",
+   "kind": "landmark",
+   "x": 0.56295,
+   "y": 0.57921,
+   "summary": "A hidden valley in the mountains, cut off from the world.",
+   "secret": "Home of the descendants of the jackal-headed Hutaakans and of the devolved Traldar who lived beside them, now bald and squat — no credit to the legends of their forefathers.",
+   "pages": "p. 41",
+   "fan": [
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "The valley is found and its Traldar settle west of Threshold and Verge (AC 1002); adventurers flock there in 1016."
+    }
+   ]
+  },
+  {
+   "id": "dymrak-forest",
+   "name": "Dymrak Forest",
+   "kind": "forest",
+   "x": 0.64885,
+   "y": 0.6354,
+   "summary": "The great eastern forest of ancient towering oaks, home to goblin tribes.",
+   "pages": "p. 35",
+   "fan": [
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "Iron Ring dealings with Dymrak goblins (AC 1002), von Hendriks backing goblin raids (1003), new elven dominions recognised in the woods (1010)."
+    }
+   ]
+  },
+  {
+   "id": "lake-of-lost-dreams",
+   "name": "Lake of Lost Dreams",
+   "kind": "lake",
+   "x": 0.67054,
+   "y": 0.62117,
+   "summary": "Lake in the eastern wilds, home of the Vyalia elves — fair-skinned, green-eyed and self-sufficient, who live in tree-houses on its southeast shore and have nothing to do with humans.",
+   "pages": "p. 40"
+  },
+  {
+   "id": "haven",
+   "name": "Haven",
+   "kind": "landmark",
+   "x": 0.6672,
+   "y": 0.60931,
+   "summary": "A “lost valley” far north of Rugalov made as a retreat by the Immortals Halav, Petra and Zirchev; mostly Vyalia elves with a few others. Outsiders find it only in direst need, and may not find it again.",
+   "pages": "p. 40"
+  },
+  {
+   "id": "rugalov",
+   "name": "Rugalov",
+   "kind": "village",
+   "x": 0.6672,
+   "y": 0.65765,
+   "summary": "A thirty-year-old trading and fishing village of 650 on the road to Thyatis, serving travellers and the garrison of Rugalov Keep.",
+   "facts": [
+    [
+     "Ruler",
+     "Lord Vlad Lutescu, cleric of the Church of Traladara"
+    ]
+   ],
+   "pages": "p. 39"
+  },
+  {
+   "id": "sulescu",
+   "name": "Sulescu",
+   "kind": "village",
+   "x": 0.55244,
+   "y": 0.69086,
+   "summary": "A quiet village of 950 where everyone seems to be indoors by dusk.",
+   "secret": "Its lord, Zemiros Sulescu, is the same man who founded it 300 years ago — a neutral nosferatu who walks by day and casts spells; he protects the village and judges it fairly, and the villagers know it in their hearts.",
+   "pages": "p. 39"
+  },
+  {
+   "id": "riverfork-keep",
+   "name": "Riverfork Keep",
+   "kind": "fort",
+   "x": 0.51091,
+   "y": 0.59745,
+   "summary": "The bastion against the west, on the Westron Road: it watches for halfling or Darokinian trouble and curbs the Black Eagle. Garrison: Fifth Division, Riverfork Guard Battalion, “Fury in the West”.",
+   "pages": "p. 40"
+  },
+  {
+   "id": "radlebb-keep",
+   "name": "Radlebb Keep",
+   "kind": "fort",
+   "x": 0.5366,
+   "y": 0.64069,
+   "summary": "In the hills east of the Black Eagle Barony, to keep its raids out of civilised lands and help Luln as far as it can. Garrison: Fifth Division, Radlebb Guard Battalion, “Hell’s Jailers”.",
+   "pages": "p. 40"
+  },
+  {
+   "id": "dukes-road-keep",
+   "name": "Duke’s Road Keep",
+   "kind": "fort",
+   "x": 0.6305,
+   "y": 0.55458,
+   "summary": "Guards the mountain pass to Darokin and Selenica on the Duke’s Road; busy with traffic and so more cheerful than most. Garrison: Fourth Division, Duke’s Road Battalion, “the Goblin-Crushers”.",
+   "pages": "p. 40",
+   "fan": [
+    {
+     "title": "A Karameikan Chronology",
+     "author": "Francesco Defferrari (Threshold Magazine #21)",
+     "url": "https://pandius.com/karachrn.html",
+     "text": "Follows this place into the fan timeline after AC 1000 (shown with the DM secrets).",
+     "later": "Alfheim refugees arrive near the keep (AC 1007)."
+    }
+   ]
+  },
+  {
+   "id": "castellan-keep",
+   "name": "Castellan Keep",
+   "kind": "fort",
+   "x": 0.6622,
+   "y": 0.54181,
+   "summary": "A lonely, cold fort in the Altan Tepes reachable only by riverboat, watching for invasion from the north and east and for frost giants; the Keep on the Borderlands. Its drives against the mountain humanoids push them into Ylaruam, to the Emir’s annoyance. Garrison: Fourth Division, Castellan Guard Battalion, “the Mountain Storm”.",
+   "pages": "p. 40, 48"
+  },
+  {
+   "id": "rugalov-keep",
+   "name": "Rugalov Keep",
+   "kind": "fort",
+   "x": 0.67804,
+   "y": 0.65674,
+   "summary": "The eastern keep, on guard against Thyatis. Garrison: Fourth Division, Rugalov Guard Battalion, “the Sword of Halav”, mostly Traladarans.",
+   "pages": "p. 40"
+  },
+  {
+   "id": "wufwolde-hills",
+   "name": "Wufwolde Hills",
+   "kind": "hills",
+   "x": 0.60882,
+   "y": 0.5783,
+   "summary": "Hills full of gnome and dwarf mines; iron in quantity and a little precious metal, and many caves.",
+   "pages": "p. 35"
+  },
+  {
+   "id": "black-peak-mountains",
+   "name": "Black Peak Mountains",
+   "kind": "mountains",
+   "x": 0.61216,
+   "y": 0.55002,
+   "summary": "The central stretch of the mountain spine along the northern frontier, forested to near the peaks and riddled with caves.",
+   "pages": "p. 35"
+  },
+  {
+   "id": "cruth-mountains",
+   "name": "Cruth Mountains",
+   "kind": "mountains",
+   "x": 0.53042,
+   "y": 0.54364,
+   "summary": "The western stretch of the northern mountains, above the Cruth lowlands.",
+   "pages": "p. 35"
+  },
+  {
+   "id": "altan-tepes",
+   "name": "Altan Tepes",
+   "kind": "mountains",
+   "x": 0.67888,
+   "y": 0.51901,
+   "summary": "The eastern mountains, where the range broadens and turns southeast toward Thyatis; gold lies in the south of them, guarded by humanoids who kill most prospectors.",
+   "pages": "p. 35"
+  }
+ ]
+}

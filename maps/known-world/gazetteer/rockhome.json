@@ -1,0 +1,347 @@
+{
+ "id": "rockhome",
+ "title": "Rockhome",
+ "source": "GAZ6 The Dwarves of Rockhome (TSR 9227)",
+ "note": "Short summaries in our own words; page numbers are the book’s own.",
+ "places": [
+  {
+   "id": "rockhome",
+   "name": "Rockhome",
+   "kind": "kingdom",
+   "x": 0.74949,
+   "y": 0.37426,
+   "summary": "The dwarven homeland where the Altan Tepes and the jagged Makkres (the “Broken Teeth”) are joined by the Denwarf Spur, with two fertile lowlands and their lakes between them. Almost every city lies partly underground; hundreds of small farming and mining villages are not on the map. Only four ways in: the secret Darokin Tunnel, the Evekarr Pass to Vestland, the Sardal Pass to Ylaruam and the Styrdal Valley to Ethengar.",
+   "facts": [
+    [
+     "Ruler",
+     "King Everast XV, with a Senate (the Grand Council) of the clans"
+    ],
+    [
+     "Clans",
+     "Everast (royal), Buhrodar, Torkrest (military), Syrklist (traders), Skarrad (industry and engineering), Hurwarf (isolationist), Wyrwarf (lowest in standing)"
+    ],
+    [
+     "Borders",
+     "By old tradition: hills to the dwarves, sands to Ylaruam, steppe to Ethengar; treaty lines with Darokin, Vestland and Soderfjord"
+    ],
+    [
+     "Farming",
+     "The Stahl Lowlands grow about two-thirds of the nation’s crops, the Klintest Lowlands one-third: hops, barley, wheat, apples, potatoes"
+    ],
+    [
+     "Neighbours",
+     "Distrust of elves and Glantri; dwarves help the Golden Khan of Ethengar build siege engines"
+    ]
+   ],
+   "people": [
+    {
+     "name": "King Everast XV",
+     "role": "King of Rockhome, head of the Everast clan",
+     "text": "Born Bifin son of Bofin, a former army captain, king for forty years and a widower since Queen Nais died when a Skarrad experimental engine exploded. Glib and friendly as a merchant prince, his true views hidden; he sends young dwarves and foreign heroes into trouble rather than risk masters of crafts."
+    },
+    {
+     "name": "Bofin, son of Bifin",
+     "role": "Prince of Rockhome, General of Karrak Castle",
+     "text": "The king’s eldest, a career soldier risen through the ranks."
+    },
+    {
+     "name": "Noris, daughter of Nais",
+     "role": "Princess of Rockhome, Senator for the Everast family",
+     "text": "A charismatic speaker and effective politician with no taste for war."
+    },
+    {
+     "name": "Duris, daughter of Nais",
+     "role": "Princess of Rockhome, General of the Stahl garrison",
+     "text": "The youngest, a soldier since twenty."
+    },
+    {
+     "name": "Thoric Redhand",
+     "role": "Minister of Histories",
+     "text": "A red-bearded Buhrodar cleric who spent 25 years adventuring among humans; a scholar of Rockhome’s past who will join historically important quests."
+    },
+    {
+     "name": "Dorto, son of Doric",
+     "role": "Head of the Buhrodar clan",
+     "text": "A waterway engineer, father of Thoric; his wife Koris is the Buhrodar senator."
+    },
+    {
+     "name": "Korin, son of Orin",
+     "role": "Head of the Torkrest clan",
+     "text": "A venerable ex-soldier who leads the military clan; his son Balin is General of the Dengar garrison and his daughter Balis General of Fort Denwarf."
+    },
+    {
+     "name": "Dwalur, son of Belfur",
+     "role": "Head of the Syrklist clan",
+     "text": "Runs the clan’s trade; his wife Dia keeps the accounts."
+    },
+    {
+     "name": "Thrais, daughter of Thori",
+     "role": "Head of the Skarrad clan",
+     "text": "Born to a poor Wyrwarf family of Smaggeft, now head of the Nordenshield family and the engineering clan."
+    },
+    {
+     "name": "Duric, son of Kuric",
+     "role": "Head of the Hurwarf clan",
+     "text": "Raised on the Hurwarf doctrine of dwarves against the world; married the Lyrrast heiress Bifia."
+    },
+    {
+     "name": "Belfin Elf-Friend",
+     "role": "Head of the Wyrwarf clan",
+     "text": "A former adventurer of the western human lands who openly admits to elven friends — offensive to most of Rockhome; his wife Gilia Songsmith grew up in Highforge."
+    },
+    {
+     "name": "Morur Blackheart",
+     "role": "Chief of the Underside",
+     "text": "A Syrklist raised by Thyatians after orcs killed his caravan, now master of Rockhome’s underworld and its nasty little traps."
+    },
+    {
+     "name": "Lord Constans Hyraksos",
+     "role": "Ambassador from Karameikos",
+     "text": "Nephew of Admiral Lucius Hyraksos, raised at the Karameikan court, a natural diplomat."
+    }
+   ],
+   "pages": "p. 46–47, 59–70"
+  },
+  {
+   "id": "stahl-lowlands",
+   "name": "Stahl Lowlands",
+   "kind": "plain",
+   "x": 0.63829,
+   "y": 0.4054,
+   "summary": "The fertile, mineral-rich valley between the Altan Tepes and the Denwarf Spur, sloping to Lake Stahl: the breadbasket of Rockhome, with human farming towns among the dwarven villages.",
+   "pages": "p. 46"
+  },
+  {
+   "id": "klintest-lowlands",
+   "name": "Klintest Lowlands",
+   "kind": "plain",
+   "x": 0.69537,
+   "y": 0.33405,
+   "summary": "The eastern valley between the Denwarf Spur and the Makkres around Lake Klintest, less farmed than the Stahl, its forests much cut back.",
+   "pages": "p. 46"
+  },
+  {
+   "id": "lake-stahl",
+   "name": "Lake Stahl",
+   "kind": "lake",
+   "x": 0.64763,
+   "y": 0.37621,
+   "summary": "One of the two great lakes of Rockhome; the Styrdal River flows out of it north toward Ethengar.",
+   "pages": "p. 46–47"
+  },
+  {
+   "id": "lake-klintest",
+   "name": "Lake Klintest",
+   "kind": "lake",
+   "x": 0.71835,
+   "y": 0.3381,
+   "summary": "The eastern lake, fed by the Everast River.",
+   "secret": "Tipsy fisherdwarves of Smaggeft swear something big swims in it.",
+   "pages": "p. 46, 56"
+  },
+  {
+   "id": "styrdal-valley",
+   "name": "Styrdal Valley",
+   "kind": "region",
+   "x": 0.64644,
+   "y": 0.34621,
+   "summary": "The broad northern valley of the Styrdal River, dotted with farming villages; the only route into Rockhome open in every season, guarded by Fort Denwarf.",
+   "pages": "p. 46–47"
+  },
+  {
+   "id": "point-everast",
+   "name": "Point Everast",
+   "kind": "mountains",
+   "x": 0.67536,
+   "y": 0.36972,
+   "summary": "The tallest mountain in Rockhome, in the Denwarf Spur, with Upper and Lower Dengar built into its southern face.",
+   "pages": "p. 46, 48"
+  },
+  {
+   "id": "makkres-mountains",
+   "name": "Makkres Mountains",
+   "kind": "mountains",
+   "x": 0.71094,
+   "y": 0.28621,
+   "summary": "The squat, jagged eastern range — “Broken Teeth” in dwarvish — notoriously short of passes.",
+   "pages": "p. 46"
+  },
+  {
+   "id": "dengar",
+   "name": "Dengar",
+   "kind": "capital",
+   "x": 0.68277,
+   "y": 0.37783,
+   "summary": "The capital, in two parts. Upper Dengar (15,000, one in ten of them human) is an open trading city on a cliff ledge of Point Everast, where three roads meet; the Gauntlet is its rowdy night street. A winding tunnel leads down to Lower Dengar (40,000), five great caverns shaped for the dwarves by Kagyar and lit by crystal veins and glowing fungus.",
+   "facts": [
+    [
+     "Garrison",
+     "1,000 dwarf soldiers"
+    ],
+    [
+     "Upper city clans",
+     "About 30% Torkrest, 20% Everast"
+    ]
+   ],
+   "sites": [
+    [
+     "Three-Roads Gate",
+     "Where the Sardal, Stahl and Everast roads join."
+    ],
+    [
+     "High Towers and the escape tunnel",
+     "Crossbow towers 300 feet up the cliff; a secret granite gate for messengers in a siege, hidden by the Pumping Station, which pipes clean water to most homes."
+    ],
+    [
+     "The Arena",
+     "Where humans and dwarves wrestle and box — and Torkrest officers are said to settle quarrels for good."
+    ],
+    [
+     "Dwarfheart",
+     "The deepest cavern: the king’s palace, the Everast stronghold, the garrison and the Senate grounds where the Grand Council meets."
+    ],
+    [
+     "The Singing Chambers",
+     "Wind-whistling caverns full of workshops, stronghold of the Syrklists."
+    ],
+    [
+     "Highpoint Cavern",
+     "Almost wholly artificial, stronghold of the Buhrodars."
+    ],
+    [
+     "Riverrun Cavern",
+     "A gloomy dry riverbed crammed with tenements, stronghold of the isolationist Hurwarfs, whose forge is always in darkness."
+    ],
+    [
+     "Black Lake Cavern",
+     "Water source and fungus farms; no dwarf has dared explore the river that feeds it."
+    ]
+   ],
+   "secret": "The caverns of Lower Dengar were made by the Immortal Kagyar as a home for his dwarves.",
+   "pages": "p. 48–54"
+  },
+  {
+   "id": "stahl",
+   "name": "Stahl",
+   "kind": "city",
+   "x": 0.6457,
+   "y": 0.3608,
+   "summary": "Rockhome’s second city (30,000) on a hill by the north shore of Lake Stahl, cut through and capped by dwarf work; it lives on the Ethengar trade and the northern Stahl farms.",
+   "facts": [
+    [
+     "Clans",
+     "Torkrest 35%, Syrklist 25%, Buhrodar 20%, Wyrwarf 15%"
+    ],
+    [
+     "Garrison",
+     "500"
+    ]
+   ],
+   "pages": "p. 56"
+  },
+  {
+   "id": "evemur",
+   "name": "Evemur",
+   "kind": "city",
+   "x": 0.6672,
+   "y": 0.38805,
+   "summary": "A walled lakeshore city (12,000; the name means “Highlake”) where the Denwarf Spur drops to Lake Stahl, governing a third of the Stahl Lowlands and their crops.",
+   "facts": [
+    [
+     "Clans",
+     "Wyrwarf, Syrklist and Skarrad about equally"
+    ]
+   ],
+   "pages": "p. 55"
+  },
+  {
+   "id": "ferryway",
+   "name": "Ferryway",
+   "kind": "town",
+   "x": 0.65653,
+   "y": 0.36161,
+   "summary": "A half-human town of 2,000 on a rocky point in Lake Stahl, founded fifty years ago by Greenston humans to ferry travellers across to Stahl instead of the long road.",
+   "pages": "p. 55"
+  },
+  {
+   "id": "greenston",
+   "name": "Greenston",
+   "kind": "town",
+   "x": 0.64096,
+   "y": 0.39778,
+   "summary": "A mostly human wooden town of 6,000 on Lake Stahl, settled by Darokinians with the king’s leave a century ago; it farms and fishes and administers the southern Stahl Lowlands.",
+   "pages": "p. 55"
+  },
+  {
+   "id": "smaggeft",
+   "name": "Smaggeft",
+   "kind": "city",
+   "x": 0.71909,
+   "y": 0.37459,
+   "summary": "Rockhome’s industrial town (15,000; “Smoketop”) on Lake Klintest, half underground, full of refineries, smelters, smithies and mechanical engineers; every ore of eastern Rockhome is refined here. Stronghold of the Skarrad clan.",
+   "pages": "p. 56"
+  },
+  {
+   "id": "kurdal",
+   "name": "Kurdal",
+   "kind": "town",
+   "x": 0.73466,
+   "y": 0.35156,
+   "summary": "The penal colony on Lake Klintest: double walls keep about a thousand convict dwarves (mostly guilty of violence in a rage) who farm the fields under guard; tunnelling is forbidden. Few return.",
+   "pages": "p. 56"
+  },
+  {
+   "id": "jhyrrad",
+   "name": "Jhyrrad",
+   "kind": "ruins",
+   "x": 0.60938,
+   "y": 0.3381,
+   "summary": "A ruined dwarven gold-mining village of about 600 BC in the Altan Tepes, whose last thousand people vanished in a single bloody day; dwarves avoid it as unlucky.",
+   "secret": "Its mines broke into the bed of a vast underground river from the Broken Lands; orcs came up it and slaughtered the village. Earthquakes can open the way again.",
+   "pages": "p. 55–56"
+  },
+  {
+   "id": "fort-denwarf",
+   "name": "Fort Denwarf",
+   "kind": "fort",
+   "x": 0.646,
+   "y": 0.33405,
+   "summary": "Rak Denwarf, a double-walled stone keep at the narrowest point of the Styrdal Valley guarding the north, with a signal outpost four miles out.",
+   "facts": [
+    [
+     "Garrison",
+     "1,000, mostly Torkrest"
+    ]
+   ],
+   "pages": "p. 58"
+  },
+  {
+   "id": "fort-evekarr",
+   "name": "Fort Evekarr",
+   "kind": "fort",
+   "x": 0.73985,
+   "y": 0.30162,
+   "summary": "A cold, gloomy fort straddling the only pass to Vestland (“High Death”), its keep inside the mountain; manned spring to autumn and abandoned in winter.",
+   "pages": "p. 47, 58"
+  },
+  {
+   "id": "karrak-castle",
+   "name": "Karrak Castle",
+   "kind": "fort",
+   "x": 0.69315,
+   "y": 0.39729,
+   "summary": "Karrak, “Death Rock Fort”, cut into a cliff above the Sardal Pass to Ylaruam: a fortress-town of 2,500 with stairs and winch elevators, and human military advisers.",
+   "facts": [
+    [
+     "Garrison",
+     "1,000"
+    ],
+    [
+     "General",
+     "Prince Bofin"
+    ]
+   ],
+   "pages": "p. 47, 58"
+  }
+ ]
+}

@@ -1,0 +1,967 @@
+{
+ "id": "darokin",
+ "title": "Republic of Darokin",
+ "source": "GAZ11 The Republic of Darokin (TSR 9250)",
+ "note": "Short summaries in our own words; page numbers are the DM’s book’s own.",
+ "places": [
+  {
+   "id": "darokin-republic",
+   "name": "Republic of Darokin",
+   "kind": "republic",
+   "x": 0.3368,
+   "y": 0.47446,
+   "summary": "A republic run by its merchants: the richest families govern, and wealth is taken as proof of the ability to govern. The most urban land of the Known World, it lives by trade and by the farms of the Streel Plain, which feed it twice over. The Merchants’ Guild is the strongest force in the country; the Darokin Diplomatic Corps (DDC) negotiates abroad and arbitrates disputes at home. The heartlands elect their councillors; the wild borderlands are held by hereditary Border Magistrates. Its army is built to defend, not conquer.",
+   "facts": [
+    [
+     "Head of state",
+     "Chancellor Corwyn Mauntea"
+    ],
+    [
+     "The Great Nine houses",
+     "Mauntea, Linton, Hallonica, Corun, Pennydown, Umbarth, Al-Azrad, Franich, Toney (richest first)"
+    ],
+    [
+     "Classes",
+     "Copper (labourers), silver (shopkeepers, farmers), gold (the rich), elite (the great houses)"
+    ],
+    [
+     "Coin",
+     "The daro (gold piece)"
+    ],
+    [
+     "Good roads",
+     "Darokin Road (Akorros–Darokin–Selenica) and Streel Road (Corunglain–Darokin–Athenos)"
+    ],
+    [
+     "Armies",
+     "First “Sword of Darokin” (Darokin, Ft. Cruth), Second “Orc Smashers” (Selenica, Ft. Hobart), Third “Great Stone Wall” (Corunglain, Fts. Nell and Runnels), Fourth “Shield of Darokin” (Fts. Fletcher and Lakeside), Fifth “Attleson’s Axe” (Ft. Anselbury)"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Elissa Pennydown",
+     "role": "Head of House Pennydown",
+     "text": "Great-granddaughter of the founder of the fifth-richest house, the country’s biggest retailer, with nearly 100 shops and over 200 travelling traders."
+    }
+   ],
+   "later": "In the later canon timeline Thar’s humanoid armies invade from the Broken Lands (Wrath of the Immortals).",
+   "pages": "p. 10–19, 23–26, 45"
+  },
+  {
+   "id": "lake-amsorak",
+   "name": "Lake Amsorak",
+   "kind": "lake",
+   "x": 0.2474,
+   "y": 0.419,
+   "summary": "A great freshwater lake, over 600 feet deep, fed by springs and by the Ithel, High Lake and Amsorak rivers. Hundreds of Darokin ships cross it between Akorros and Akesoli; it is usually calm, but storms rise without warning, and unknown things live in the depths. Sailors shun its three eastern islands.",
+   "people": [
+    {
+     "name": "Tomas Hundley",
+     "role": "First mate of the Nor’easter",
+     "text": "A 27-year-old Akesoli sailor fond of money and of a good time in every port, saving for a ship of his own (Player’s Book)."
+    }
+   ],
+   "pages": "p. 46"
+  },
+  {
+   "id": "itheldown",
+   "name": "Itheldown Island",
+   "kind": "ruins",
+   "x": 0.26104,
+   "y": 0.4533,
+   "summary": "The largest island in Lake Amsorak, crowned by the twisted, crumbling castle of the Ithel family, once among the richest in Darokin. They turned inward and cruel, and were said to buy slaves from lake pirates for dark rites; one summer night in 773 AC a many-coloured glow played over the island, screams carried to Bronsdale, and by morning no one was left alive. Sailors say that to see its spires is to doom the voyage.",
+   "people": [
+    {
+     "name": "Millington Vonaday",
+     "role": "Diplomat Second Class, DDC",
+     "text": "Assistant to the Merchants’ Guild historian, fascinated by the vanished Ithel house; he may want adventurers to escort him to the island."
+    }
+   ],
+   "pages": "p. 46, 59"
+  },
+  {
+   "id": "razaks-rock",
+   "name": "Razak’s Rock",
+   "kind": "landmark",
+   "x": 0.28543,
+   "y": 0.44527,
+   "summary": "A barren rock in Lake Amsorak with a sheltered north bay of clear water and jet-black sand that artists prize. Rumours tell of underwater caves holding pirate loot, a dragon’s hoard or the Ithels’ lost vaults.",
+   "pages": "p. 50"
+  },
+  {
+   "id": "greenleaf-island",
+   "name": "Greenleaf Island",
+   "kind": "landmark",
+   "x": 0.28876,
+   "y": 0.46789,
+   "summary": "The smallest of the lake’s islands, ironically almost bare: brown grass, moss and nesting seabirds, with no cover at all. Superstitious sailors avoid it with the others.",
+   "pages": "p. 45–46"
+  },
+  {
+   "id": "streel-plain",
+   "name": "Streel Plain",
+   "kind": "plain",
+   "x": 0.40085,
+   "y": 0.46716,
+   "summary": "The farming heartland along the Streel River: grain, vegetables and livestock enough to feed the Republic twice over and to sell abroad. The Streel itself is wide, strong and treacherous; it carries cargo from Corunglain to Athenos and keeps the swamp’s monsters from the east bank.",
+   "pages": "p. 8–9, 50"
+  },
+  {
+   "id": "malpheggi",
+   "name": "Malpheggi Swamp",
+   "kind": "swamp",
+   "x": 0.33213,
+   "y": 0.62142,
+   "summary": "A huge, monotonous swamp (80 by 150 miles) in the south-west, home to lizard men, ogres, orcs, goblins, trolls, bandits and cults, and to almost every kind of monster. Darokinians deal with it by staying away, or by travelling with many guards. The Athenos Canal crosses its eastern edge.",
+   "sites": [
+    [
+     "Athenos Canal",
+     "15 miles with locks, built 870–899 AC by Linton and Mauntea, later sold to the state for one daro; free to use, but boats must guard themselves."
+    ]
+   ],
+   "pages": "p. 45–47"
+  },
+  {
+   "id": "silver-sierras",
+   "name": "Silver Sierras",
+   "kind": "mountains",
+   "x": 0.30611,
+   "y": 0.38252,
+   "summary": "Reddish mountains on the Glantrian border, rich in silver and other minerals; Glantri and Darokin still dispute the exact frontier there.",
+   "facts": [
+    [
+     "Source",
+     "GAZ3 The Principalities of Glantri, p. 7, 20"
+    ]
+   ],
+   "pages": ""
+  },
+  {
+   "id": "cruth-mountains",
+   "name": "Cruth Mountains",
+   "kind": "mountains",
+   "x": 0.46891,
+   "y": 0.54889,
+   "summary": "A narrow but sharp, tall range on the Karameikan border, full of winding passes. Plenty of goblins and kobolds and some orcs, but few of the worse monsters: good country for beginning adventurers.",
+   "pages": "p. 45"
+  },
+  {
+   "id": "orcland",
+   "name": "Orcland",
+   "kind": "region",
+   "x": 0.54043,
+   "y": 0.38675,
+   "summary": "The north-east corner between Alfheim and Rockhome: Darokin’s by law, the orcs’ in fact, with trolls, goblins, hobgoblins and kobolds besides. Fort Hobart and Fort Nell hold the passes; Darokin talks of reclaiming it with Alfheim and Rockhome.",
+   "pages": "p. 50"
+  },
+  {
+   "id": "darokin-city",
+   "name": "Darokin City",
+   "kind": "capital",
+   "x": 0.3705,
+   "y": 0.54276,
+   "summary": "The capital and largest city, on the east bank of the Streel: a gold- and elite-class town of banking, trade, diplomacy, guild politics and government, walled on three sides, with newer docks, mills and factories across the river. Cynics wonder whether the Republic is run from the Capitol or from the Merchants’ Guild Hall.",
+   "facts": [
+    [
+     "Population",
+     "About 54,000"
+    ],
+    [
+     "Houses",
+     "Mauntea, Pennydown and Franich are based here"
+    ],
+    [
+     "Garrison",
+     "One legion of the First Army for ceremonial duty"
+    ],
+    [
+     "Market",
+     "Class A trading city (GAZ11 Player’s Book p. 27)"
+    ],
+    [
+     "Cheap here",
+     "grain (-3), common metals (-2), common woods (-2), ivory (-2), textiles (-2)"
+    ],
+    [
+     "Sought here",
+     "monsters (+5), precious metals (+4), gems (+3), mounts (+2), weapons (+2)"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Corwyn Mauntea",
+     "role": "Chancellor of the Republic, head of House Mauntea",
+     "text": "The fourth Mauntea among the first six Chancellors; his house is the richest in the land and the standard every other is judged by, and the first to take elves, dwarves and halflings as full partners."
+    },
+    {
+     "name": "Jons Brandifirth",
+     "role": "Senior merchant of the Streel Bank (Mauntea)",
+     "text": "A 45-year-old moneylender who insists he is as much a trader as anyone (“I buy and sell money”), and often hires adventurers to check on people before lending."
+    },
+    {
+     "name": "Rezak Xygar",
+     "role": "Magic-user for hire",
+     "text": "A showy 12th-level wizard born Roger Sagar, who renamed himself to sound more wizardly; theatrical, but genuinely dangerous."
+    }
+   ],
+   "sites": [
+    [
+     "The Capitol and the Chancellor’s Residence",
+     "Seat of government, beside an embassy complex."
+    ],
+    [
+     "DDC compound",
+     "On the east edge: the diplomats’ quarters, their training school, the largest library in the Republic and a park."
+    ],
+    [
+     "Darokin Central Market",
+     "At Seventh and Attleson Avenue: if it can’t be bought here, it can’t be bought in the Republic."
+    ],
+    [
+     "Merchants’ Guild Hall",
+     "Just south of the market, the largest building in the Republic: a 10,000-seat concert hall, ballroom, the Guildmaster’s offices and apartments, with lit halls and even indoor plumbing."
+    ]
+   ],
+   "pages": "p. 24, 37, 50–54, 59–64",
+   "fan": [
+    {
+     "title": "Mauntea House",
+     "author": "Aaron Nowack",
+     "url": "https://pandius.com/mauntea.html",
+     "text": "A fan history of the house: founded 714 AC; Lydia Mauntea seized power by assassination in the last century; Corwyn’s wife Allana hosts the annual Masked Ball and their son Charles is groomed to lead; bitter rivalry with Linton."
+    },
+    {
+     "title": "Darokin Pubs",
+     "author": "Geoff Gander",
+     "url": "https://pandius.com/daropubs.html",
+     "text": "Fan pubs: the Whispering Poplars, the Silver Bucket on the docks, the Wayfarer Inn, the Ungrateful Dog and the Lucky Strike."
+    }
+   ]
+  },
+  {
+   "id": "selenica",
+   "name": "Selenica",
+   "kind": "city",
+   "x": 0.62003,
+   "y": 0.50226,
+   "summary": "The second city and in many ways a second capital, at the far eastern end of the Darokin Road: the gateway to Ylaruam, Karameikos, Rockhome, the Northern Reaches and Thyatis. Its people are independent-minded, and parts of the city look more Ylari than Darokinian thanks to House Al-Azrad; a large Karameikan population and a Dwarftown add to the mix. Its central market is nearly as big as the capital’s.",
+   "area": "Darokin",
+   "facts": [
+    [
+     "Population",
+     "About 39,000"
+    ],
+    [
+     "Houses",
+     "Hallonica (quietly the stronger) and Al-Azrad"
+    ],
+    [
+     "Council",
+     "Three Hallonicas, two Al-Azrads and a dwarf; the mayor is a retired Hallonica merchant"
+    ],
+    [
+     "Garrison",
+     "One legion of the Second Army; the other five at Fort Hobart"
+    ],
+    [
+     "Market",
+     "Class B trading city (GAZ11 Player’s Book p. 27)"
+    ],
+    [
+     "Cheap here",
+     "precious woods (-3), cloth (-2), rare books (-1)"
+    ],
+    [
+     "Sought here",
+     "dyes (+3), fish (+3), glassware (+2)"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Bertram Hallonica",
+     "role": "Head of House Hallonica",
+     "text": "Son of Rypien Hallonica, Chancellor 975–988; his house rose to third richest by partnering with Al-Azrad instead of fighting it."
+    },
+    {
+     "name": "Eldram Hallonica",
+     "role": "Senior member of House Hallonica",
+     "text": "A 58-year-old trader who has seen nearly every town in the land and now wonders whether chasing every extra daro was worth it (Player’s Book)."
+    },
+    {
+     "name": "Ruthera Wocken",
+     "role": "Merchant Prince of House Hallonica",
+     "text": "A widowed former dabbler in magic, married into the Hallonicas, now one of the house’s top traders; she pulls her weight on caravans but is uneasy around animals."
+    }
+   ],
+   "pages": "p. 24–25, 43–44, 62",
+   "fan": [
+    {
+     "title": "Selenica, detailed",
+     "author": "Robin",
+     "url": "https://pandius.com/selenca2.html",
+     "text": "A big fan map and key: upper and lower city with a dwarven town beneath, the Great Market, the Selenica Arcane College, the Crossed Blades duelling school, a mosque to Al-Kalim and Hippogryph Keep for travel by air.",
+     "later": "After 1013 Lady Thaya Berrigord becomes mayor."
+    }
+   ]
+  },
+  {
+   "id": "corunglain",
+   "name": "Corunglain",
+   "kind": "city",
+   "x": 0.40693,
+   "y": 0.40736,
+   "summary": "Darokin’s most heavily fortified city, between the Streel and the Vesubia, a few miles from the Broken Lands. Taken by an orc army in 523 AC and never forgetting it, it has a 15-foot wall, three great bridges and the only volunteer militia in Darokin: 18,000 fighters at an hour’s notice. It is the collection point for trade with Glantri and Ethengar, whose caravans are the best guarded in the land, and so the unofficial adventurers’ headquarters of Darokin.",
+   "facts": [
+    [
+     "Population",
+     "About 31,000"
+    ],
+    [
+     "House",
+     "Corun, which owns much of the city and is consulted on everything"
+    ],
+    [
+     "Garrison",
+     "Third Army headquarters"
+    ],
+    [
+     "Market",
+     "Class B trading city (GAZ11 Player’s Book p. 27)"
+    ],
+    [
+     "Cheap here",
+     "gems (-2), monsters (-2), semiprecious stones (-2)"
+    ],
+    [
+     "Sought here",
+     "weapons (+3), hides (+2), pottery (+2)"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Maggie Tremontaine",
+     "role": "Cleric of the largest Lawful church",
+     "text": "A kind, hard-working 24-year-old healer whose church “lends” her to caravans; perhaps the nicest person the party will ever meet, though growing less naive."
+    },
+    {
+     "name": "Quint Bostitch",
+     "role": "Cat burglar",
+     "text": "A quiet, humourless master thief who specialises in jewels; if a famous piece goes missing, he is the first suspect."
+    }
+   ],
+   "secret": "The ground beneath is believed to be honeycombed with passages joining the orc tunnels of the Broken Lands; small raiding bands come and go through them, and the city pays well for every entrance found and collapsed.",
+   "pages": "p. 25, 35–36, 61–63"
+  },
+  {
+   "id": "akorros",
+   "name": "Akorros",
+   "kind": "city",
+   "x": 0.31825,
+   "y": 0.48303,
+   "summary": "The lake port at the western end of the Darokin Road, where goods from across Darokin are gathered and shipped to Akesoli, and the headquarters of the great farm combines of the Streel Plain. Its people resent being called Akesoli’s sister city.",
+   "facts": [
+    [
+     "Population",
+     "About 23,000"
+    ],
+    [
+     "House",
+     "Toney, the smallest of the Great Nine"
+    ],
+    [
+     "Market",
+     "Class C trading city (GAZ11 Player’s Book p. 27)"
+    ],
+    [
+     "Cheap here",
+     "fish (-2), hides (-2), meat (-2)"
+    ],
+    [
+     "Sought here",
+     "cloth (+2), semiprecious stones (+2), wine (+2)"
+    ]
+   ],
+   "people": [
+    {
+     "name": "“Rat” Arorat",
+     "role": "Street beggar and thief",
+     "text": "Wesley Arorat does a bit of everything shady and hears about everything in Akorros; a way into the Thieves’ Guild, and secretly kind to the poor."
+    }
+   ],
+   "secret": "The Thieves’ Guild has grown so strong through bribes, threats and murder that nothing important happens in Akorros without its approval; its pressure is why House Toney fell from sixth to ninth in ten years.",
+   "pages": "p. 26, 32–33, 61"
+  },
+  {
+   "id": "akesoli",
+   "name": "Akesoli",
+   "kind": "city",
+   "x": 0.21404,
+   "y": 0.45673,
+   "summary": "The westernmost city, on Lake Amsorak, through which all trade with the west passes: piers, docks, warehouses and shipyards building fast, narrow lake ships. Its rope is prized by shipwrights as far as Ierendi and Minrothad. Being a border town plagued by monsters from the desert, the lake and the Atruaghin lands, its City Guard is large, disciplined, bad-tempered and humourless, and there are no minor laws.",
+   "facts": [
+    [
+     "Population",
+     "About 17,000, the smallest of the Six Cities"
+    ],
+    [
+     "House",
+     "Umbarth: the mayor and four of the six councillors"
+    ],
+    [
+     "Market",
+     "Class D trading city (GAZ11 Player’s Book p. 27)"
+    ],
+    [
+     "Cheap here",
+     "fish (-3), porcelain (-2), tea (-2)"
+    ],
+    [
+     "Sought here",
+     "silk (+4), salt (+3), spices (+2)"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Greenleaf Vickers",
+     "role": "Head of House Umbarth",
+     "text": "A descendant of Sasheme Vickers, Darokin’s first great diplomat, with some elven ancestry; his house trades with Glantri, Ethengar and especially Alfheim."
+    }
+   ],
+   "pages": "p. 25, 32"
+  },
+  {
+   "id": "athenos",
+   "name": "Athenos",
+   "kind": "city",
+   "x": 0.34441,
+   "y": 0.65127,
+   "summary": "Darokin’s largest port, home of the Republic Navy and the most lively city in the country: a hard-working, many-tongued harbour town full of foreign crews and foreign food, and of foreign trading tactics (burned warehouses, forged letters, kidnappings). Its shipyards build ocean-going ships and are famous for fast repairs. The Town Guard is among the best, and the DDC keeps fifty arbitrators here.",
+   "facts": [
+    [
+     "Population",
+     "About 15,000"
+    ],
+    [
+     "House",
+     "Linton, which holds the city government"
+    ],
+    [
+     "Market",
+     "Class D trading city (GAZ11 Player’s Book p. 27)"
+    ],
+    [
+     "Cheap here",
+     "glassware (-3), ivory (-3), gems (-2), meat (-2)"
+    ],
+    [
+     "Sought here",
+     "porcelain (+3), monsters (+2), precious woods (+2), animals (+1)"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Lucius Linton",
+     "role": "Head of House Linton",
+     "text": "Head of the second-richest house (shipyards, warehouses, supply); he could probably have been Chancellor, but prefers tightening his hold on Athenos."
+    },
+    {
+     "name": "Corwyn Linton",
+     "role": "Trader, third son of Lucius",
+     "text": "Arrogant, aloof, enormously rich and a formidable fighter; one of perhaps fifteen people of his stature in Darokin, with a cruel streak when angered."
+    },
+    {
+     "name": "Anders Pounder",
+     "role": "Bodyguard to a Linton trader",
+     "text": "Loyal, strong, not bright but sensible; loses nearly all his wages gambling."
+    },
+    {
+     "name": "Corwyn Rand",
+     "role": "Former dock hand",
+     "text": "Grew up unloading ships here before the army (see Ansimont)."
+    }
+   ],
+   "pages": "p. 24, 34–35, 60–62",
+   "fan": [
+    {
+     "title": "Linton House",
+     "author": "Aaron Nowack",
+     "url": "https://pandius.com/linton.html",
+     "text": "In fan history Athenos alone resisted Lydia Mauntea’s takeover by force and was crushed, leaving a quiet wish to break away."
+    }
+   ]
+  },
+  {
+   "id": "tenobar",
+   "name": "Tenobar",
+   "kind": "town",
+   "x": 0.28683,
+   "y": 0.65452,
+   "summary": "Darokin’s “other” port at the mouth of the Arbandrine, smaller and poorer than Athenos and resentful of it. It handles cheap bulk cargo and a healthy trade in stolen and illegal goods, having no harbour guard. Monsters from the worst corner of the Malpheggi prey on it and on river barges, and many adventurers lured into the swamp after their loot never return.",
+   "facts": [
+    [
+     "Population",
+     "About 12,000"
+    ],
+    [
+     "Market",
+     "Class D trading city (GAZ11 Player’s Book p. 27)"
+    ],
+    [
+     "Cheap here",
+     "fish (-5), pottery (-5), cloth (-3)"
+    ],
+    [
+     "Sought here",
+     "salt (+4), hides (+2), precious metals (+2)"
+    ]
+   ],
+   "pages": "p. 44"
+  },
+  {
+   "id": "ansimont",
+   "name": "Ansimont",
+   "kind": "town",
+   "x": 0.37573,
+   "y": 0.5066,
+   "summary": "A proud “copper town” of grain silos, flour and textile mills on the Streel, 75 miles above the capital, with the largest forge in Darokin. Hard-working and hard-drinking, with plenty of brawls; it is safe from monsters but distrusts magic-users, and the guard has more than once rescued a careless wizard from a mob.",
+   "facts": [
+    [
+     "Population",
+     "About 12,000"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Corwyn Rand",
+     "role": "Shift foreman at the Ansimont Forge",
+     "text": "A First Army veteran who fought orcs near Fort Nell; drinks at The Grindstone and is expecting his first child (Player’s Book)."
+    }
+   ],
+   "sites": [
+    [
+     "Ansimont Forge",
+     "The biggest single forge in Darokin, powered by the Streel, refining ore into very pure ingots."
+    ]
+   ],
+   "pages": "p. 33"
+  },
+  {
+   "id": "elstrich",
+   "name": "Elstrich",
+   "kind": "town",
+   "x": 0.34438,
+   "y": 0.55922,
+   "summary": "A large copper-class river town where the Amsorak meets the Arbandrine: a busy port with fishing, ranching and farming, where owners work the docks beside their crews. Swamp creatures raid it often; this year a huge “river serpent” took fourteen river workers before vanishing as suddenly as it came.",
+   "facts": [
+    [
+     "Population",
+     "About 8,000"
+    ]
+   ],
+   "pages": "p. 38"
+  },
+  {
+   "id": "dolos",
+   "name": "Dolos",
+   "kind": "town",
+   "x": 0.45383,
+   "y": 0.52302,
+   "summary": "Called the friendliest town in Darokin, the place half the Republic dreams of retiring to: on the south edge of the Canolbarth, with fine furniture, cabinets, carts and wagons, and inns competing to treat Darokin Road travellers well. Many elves and half-elves live here, and Alfheim welcomes its people.",
+   "facts": [
+    [
+     "Population",
+     "About 6,000"
+    ]
+   ],
+   "pages": "p. 37–38"
+  },
+  {
+   "id": "nemiston",
+   "name": "Nemiston",
+   "kind": "town",
+   "x": 0.56859,
+   "y": 0.51583,
+   "summary": "The other stop on the Darokin Road between the capital and Selenica, on the south edge of Alfheim, and the opposite of Dolos: unfriendly people, struggling inns, fine artistic woodcarving and puzzle boxes. Nemiston and the elves dislike each other, and the elves love pranks such as releasing swarms of squirrels in the town square at night.",
+   "facts": [
+    [
+     "Population",
+     "About 4,200"
+    ]
+   ],
+   "pages": "p. 42"
+  },
+  {
+   "id": "favaro",
+   "name": "Favaro",
+   "kind": "town",
+   "x": 0.39658,
+   "y": 0.47373,
+   "summary": "One of the oldest towns, in the centre of the Streel Plain: ancestral home of the Eastwind kings, with families descended from Ansel Darokin. Some of the Republic’s richest landowners live here and look like ordinary farmers. It has been friends with the elves of Alfheim for 1,500 years.",
+   "facts": [
+    [
+     "Population",
+     "About 3,700"
+    ]
+   ],
+   "pages": "p. 38"
+  },
+  {
+   "id": "hinmeet",
+   "name": "Hinmeet",
+   "kind": "town",
+   "x": 0.3758,
+   "y": 0.62496,
+   "summary": "A company town less than fifty years old, built by the merchant houses as a trading post with the halflings of the Five Shires. Nearly everyone is a trader or their family; the six biggest houses each have a seat on the council, and a well-armed guard watches over a lot of wealth.",
+   "facts": [
+    [
+     "Population",
+     "About 1,700"
+    ]
+   ],
+   "pages": "p. 42"
+  },
+  {
+   "id": "crowlerd",
+   "name": "Crowlerd",
+   "kind": "village",
+   "x": 0.33407,
+   "y": 0.46702,
+   "summary": "A pastoral village with Darokin’s best grazing land, 40 miles north-east of Akorros; twice a year almost everyone drives the herds to Akorros. Every villager can fight and hunt on horseback.",
+   "facts": [
+    [
+     "Population",
+     "About 800"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Reginald",
+     "role": "Hermit wizard",
+     "text": "An eccentric old wizard in a wooded valley who sometimes welcomes visitors and sometimes chases them off with wild threats.",
+     "secret": "A 359-year-old, 17th-level magic-user writing a vast guide to Darokin’s plants and animals; he warns people off only to keep them safe from his experiments."
+    }
+   ],
+   "pages": "p. 36–37"
+  },
+  {
+   "id": "rennydale",
+   "name": "Rennydale",
+   "kind": "village",
+   "x": 0.37583,
+   "y": 0.43411,
+   "summary": "A farming village in rich grain country at the north end of the Streel Plain, slowly dying: the nearest target for humanoid raiders slipping past the army, it loses about five families a year. Everyone over twelve must own weapons and train, and failing to help a neighbour is a crime.",
+   "facts": [
+    [
+     "Population",
+     "About 900"
+    ]
+   ],
+   "pages": "p. 43"
+  },
+  {
+   "id": "armstead",
+   "name": "Armstead",
+   "kind": "village",
+   "x": 0.584,
+   "y": 0.55217,
+   "summary": "A village of Karameikan descent in the south-east hills, a short trip across the Cruth Mountains from Threshold: sheep, cattle, fine blankets, cloaks and tooled leather. Cowardly goblins and kobolds from the mountains prey on the weak; the council pays 50 daros a head, and may raise it.",
+   "facts": [
+    [
+     "Population",
+     "About 600, and about 1,000 more nearby"
+    ]
+   ],
+   "pages": "p. 34"
+  },
+  {
+   "id": "reedle",
+   "name": "Reedle",
+   "kind": "village",
+   "x": 0.63104,
+   "y": 0.52853,
+   "summary": "A village on the trail from Selenica to Kelvin and Specularum, where traders meet caravans early, and where olives, rare teas, coffee and cashews make farmers richer than merchants. Its council (two merchants, two farmers, two both) makes local politics a spectator sport.",
+   "facts": [
+    [
+     "Population",
+     "About 750"
+    ]
+   ],
+   "pages": "p. 43"
+  },
+  {
+   "id": "hendry",
+   "name": "Hendry",
+   "kind": "village",
+   "x": 0.38618,
+   "y": 0.56575,
+   "summary": "A quiet logging village on the Helleck River, 40 miles south-east of the capital, with the biggest sawmill in Darokin. No guard: volunteers handle trouble.",
+   "facts": [
+    [
+     "Population",
+     "About 550"
+    ]
+   ],
+   "pages": "p. 41–42"
+  },
+  {
+   "id": "bronsdale",
+   "name": "Bronsdale",
+   "kind": "village",
+   "x": 0.30281,
+   "y": 0.44071,
+   "summary": "A cosy fishing village on the north-east shore of Lake Amsorak, now in decline: catches are falling (old-timers blame the haunted island), and quick bandit raids by humans and orcs always seem to dodge the army’s patrols, as if the bandits knew their routes.",
+   "facts": [
+    [
+     "Population",
+     "About 450"
+    ]
+   ],
+   "pages": "p. 35"
+  },
+  {
+   "id": "mar",
+   "name": "Mar",
+   "kind": "village",
+   "x": 0.41747,
+   "y": 0.59866,
+   "summary": "An old, self-sufficient village near the Five Shires, on good terms with the halflings, where nobody asks questions: a refuge for fugitives, burnt-out merchant princes and retired wizards (and bounty hunters know it).",
+   "facts": [
+    [
+     "Population",
+     "About 400"
+    ]
+   ],
+   "pages": "p. 42"
+  },
+  {
+   "id": "wrasseldown",
+   "name": "Wrasseldown",
+   "kind": "village",
+   "x": 0.40185,
+   "y": 0.51638,
+   "summary": "The farming village nearest the capital, where corn, beans and peas are brought at harvest; city folk visit for “country living” and the locals enjoy fooling them.",
+   "facts": [
+    [
+     "Population",
+     "About 230"
+    ]
+   ],
+   "pages": "p. 44"
+  },
+  {
+   "id": "ardelphia",
+   "name": "Ardelphia",
+   "kind": "ruins",
+   "x": 0.34444,
+   "y": 0.42039,
+   "summary": "Once a proud northern city, sacked by orcs in 846 AC; the orcs wintered there, fought each other and wrecked it. Now rubble and thorn, its cellars full of monsters, undead and slimes, with orc and human bandits hiding in the ruins and well-hidden treasures still waiting.",
+   "pages": "p. 33–34"
+  },
+  {
+   "id": "fenhold",
+   "name": "Fenhold",
+   "kind": "barony",
+   "x": 0.53213,
+   "y": 0.50649,
+   "summary": "A small borderland freehold on the eastern edge of the Canolbarth borderlands, by the road to Selenica.",
+   "pages": "",
+   "fan": [
+    {
+     "title": "Darokin Provinces (forum thread)",
+     "author": "thorf and others",
+     "url": "https://pandius.com/WotC/1042886.htm",
+     "text": "A barony from the module CM9 (Legacy of Blood), with a swamp along the Selenica road."
+    }
+   ]
+  },
+  {
+   "id": "fort-anselbury",
+   "name": "Fort Anselbury",
+   "kind": "fort",
+   "x": 0.26618,
+   "y": 0.4965,
+   "summary": "Headquarters of the Fifth Army, “Attleson’s Axe”, on the south shore of Lake Amsorak: no longer a real defence (the Atruaghin border has long been quiet) but a training post that keeps the south-west Border Magistrates in line and answers their calls against ogres, goblins, spiders and lizard men. Isolated and dull, supplied by boat.",
+   "facts": [
+    [
+     "Garrison",
+     "About 5,500 troops and 1,200 support, plus 2,000 family members"
+    ]
+   ],
+   "pages": "p. 38–40"
+  },
+  {
+   "id": "fort-cruth",
+   "name": "Fort Cruth",
+   "kind": "fort",
+   "x": 0.50077,
+   "y": 0.53265,
+   "summary": "The easiest duty in the army, in the Cruth foothills facing a long-peaceful Karameikos: two First Army legions on six-month turns, hunting, playing games, escorting caravans and keeping the walls immaculate.",
+   "facts": [
+    [
+     "Garrison",
+     "1,800–2,300 troops and 500 support"
+    ]
+   ],
+   "pages": "p. 40"
+  },
+  {
+   "id": "fort-fletcher",
+   "name": "Fort Fletcher",
+   "kind": "fort",
+   "x": 0.32876,
+   "y": 0.4116,
+   "summary": "Headquarters of the Fourth Army, “The Shield of Darokin”, always on alert at the west end of the Broken Lands border, including the ruins of Ardelphia. By agreement its troops may chase humanoids into Glantri and answer Glantrian calls for help. No families allowed.",
+   "facts": [
+    [
+     "Garrison",
+     "About 4,200 troops and 900 support"
+    ]
+   ],
+   "pages": "p. 40"
+  },
+  {
+   "id": "fort-runnels",
+   "name": "Fort Runnels",
+   "kind": "fort",
+   "x": 0.37567,
+   "y": 0.40174,
+   "summary": "Third Army fort on the Broken Lands border between Fletcher and Corunglain; the last fort attacked directly, in 981 AC, when it held against thousands of orcs and goblins until relief came. Its veterans tell the story at the slightest excuse.",
+   "facts": [
+    [
+     "Garrison",
+     "Four legions: about 4,200 troops and 800 support"
+    ]
+   ],
+   "pages": "p. 41"
+  },
+  {
+   "id": "fort-nell",
+   "name": "Fort Nell",
+   "kind": "fort",
+   "x": 0.44335,
+   "y": 0.40433,
+   "summary": "A hard posting where the Orclands meet the Broken Lands: rather than wait, its troops raid into the western Orclands and the Broken Lands against warrior bands, sparing villages, and face savage counterattacks: a “running war” kept small on purpose.",
+   "facts": [
+    [
+     "Garrison",
+     "Two Third Army and three First Army legions: about 5,000 troops and 1,000 support"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Derek Vanisi",
+     "role": "Captain, First Army",
+     "text": "An elf of 154, one of the highest-ranking elves in the army, respected though friendless; about to retire and become a trader, and looking for partners."
+    }
+   ],
+   "pages": "p. 41, 60"
+  },
+  {
+   "id": "fort-hobart",
+   "name": "Fort Hobart",
+   "kind": "fort",
+   "x": 0.61002,
+   "y": 0.47599,
+   "summary": "The strongest fort and the most dangerous post in Darokin, blocking the only pass south from the Orclands with 15-foot stone walls, a palisade and fields of pit traps; most of its troops are always out on patrol. It shields Selenica and the Darokin Road.",
+   "facts": [
+    [
+     "Garrison",
+     "Five Second Army legions: about 5,000 troops and 1,200 support; no families"
+    ]
+   ],
+   "pages": "p. 39–40"
+  },
+  {
+   "id": "fort-lakeside",
+   "name": "Fort Lakeside",
+   "kind": "fort",
+   "x": 0.26098,
+   "y": 0.38788,
+   "summary": "A soft posting on the north shore of Lake Amsorak, with a town of about 3,000 that grew around it; townsfolk fish and prospect for silver in the hills. It lies in the borderland freehold of Amsorak, so law comes from its Magistrate.",
+   "facts": [
+    [
+     "Garrison",
+     "Two Fourth Army legions: 1,300–2,300 troops"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Baron Corwyn Markone IV",
+     "role": "Border Magistrate of Amsorak Freehold",
+     "text": "A decent magistrate whose one fault is leaning on the fort’s bored troops for everything from bandits to lost cattle."
+    }
+   ],
+   "pages": "p. 40–41"
+  },
+  {
+   "id": "fort-marny",
+   "name": "Fort Marny",
+   "kind": "fort",
+   "x": 0.30788,
+   "y": 0.55571,
+   "summary": "A western fort on the Atruaghin border, garrisoned by Fifth Army troops.",
+   "pages": "",
+   "fan": [
+    {
+     "title": "Darokin (review of GAZ11)",
+     "author": "thedarkelf007",
+     "url": "https://thedarkelf007.home.blog/2018/10/30/dnd-gaz-11/",
+     "text": "Home of Legion XXX, “the legion of the damned”."
+    }
+   ]
+  },
+  {
+   "id": "fort-nar",
+   "name": "Fort Nar",
+   "kind": "fort",
+   "x": 0.28183,
+   "y": 0.63142,
+   "summary": "A south-western fort near Tenobar and the Atruaghin border, garrisoned by Fifth Army troops.",
+   "pages": "",
+   "fan": [
+    {
+     "title": "Darokin (review of GAZ11)",
+     "author": "thedarkelf007",
+     "url": "https://thedarkelf007.home.blog/2018/10/30/dnd-gaz-11/",
+     "text": "Home of Legions XVIII and XXIX."
+    }
+   ]
+  },
+  {
+   "id": "dast",
+   "name": "Dast",
+   "kind": "keep",
+   "x": 0.55291,
+   "y": 0.36154,
+   "summary": "A heavily fortified orc stronghold of over 8,000 (5,000 warriors) in the far north-east, whose raids into Ethengar have soured relations with the Khan. Darokin offers 100,000 daros, tax free, to whoever wipes it out; the reward is unclaimed.",
+   "pages": "p. 37"
+  },
+  {
+   "id": "grukk",
+   "name": "Grukk",
+   "kind": "keep",
+   "x": 0.49556,
+   "y": 0.33921,
+   "summary": "The largest orc keep, nearest the Broken Lands: over 12,000 orcs (7,000 warriors) in caves dug into a mountain, with farms and fortifications outside. Its raids have slowed, probably because it is busy fighting the trolls of C’Kag.",
+   "pages": "p. 41"
+  },
+  {
+   "id": "ckag",
+   "name": "C’Kag",
+   "kind": "keep",
+   "x": 0.51641,
+   "y": 0.36438,
+   "summary": "A great troll keep in a high pass of the Dwarfgate Mountains, home to about 600 trolls (250 warriors) who are enslaving the surrounding orcs. What they do next worries humans, elves and dwarves alike.",
+   "pages": "p. 35"
+  },
+  {
+   "id": "xorg",
+   "name": "Xorg",
+   "kind": "keep",
+   "x": 0.55291,
+   "y": 0.40171,
+   "summary": "A mostly underground orc keep of 4,500 (3,000 warriors) in the south-east of the Orclands; its bands harass Fort Hobart from hundreds of hidden caches and slip through Alfheim to raid the Darokin Road. Likely the first to fall if Darokin ever retakes the Orclands.",
+   "pages": "p. 44"
+  }
+ ]
+}

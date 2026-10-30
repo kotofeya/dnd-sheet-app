@@ -40,5 +40,7 @@
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
     "skipLibCheck": true,
-  }
+  },
+  // src/page-types describes the page scripts for `npm run typecheck` only (tsconfig.check.json).
+  "exclude": ["node_modules", "dist", "src/page-types"]
 }

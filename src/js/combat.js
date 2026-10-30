@@ -1,20 +1,31 @@
-function getHpFormula(character) {
+import { registerActions } from './actions.js';
+import {
+    clampInt, debouncedSave, escapeHtml, getClassOption, getCreatureStage, safeSetText, safeSetVal,
+    sheetToast
+} from './state.js';
+import { spellsLeftToday } from './magic.js';
+import { getEffectiveScore, getNaturalArmourClass, isShieldItem } from './paperdoll.js';
+import { calculateCarriedWeight } from './inventory-rules.js';
+import { getEncumbranceTier, syncMovementLoadOptions } from './inventory.js';
+import { drawingFor, patchHtml } from './morph.js';
+
+export function getHpFormula(character) {
     if (!character) return '';
     const className = character.characterClass || 'Fighter';
-    const lvl = window.clampInt(character.level, 1, 36, 1);
+    const lvl = clampInt(character.level, 1, 36, 1);
     const classInfo = window.ClassesDatabase[className];
     const hdSize = classInfo ? classInfo.hitDie : 8;
     
     // Fixed hit points per level after 9th (DD Chapter 4): Fighter/Dwarf/Thief/Mystic +2, others +1.
     // A class option can change it (Shadow Elf +2, Shadow Shaman +1).
-    const option = (typeof window.getClassOption === 'function') ? window.getClassOption(character) : null;
+    const option = (typeof getClassOption === 'function') ? getClassOption(character) : null;
     const perLvlBonus = option?.hpPerLevelAfter9 ?? classInfo?.hpPerLevelAfter9 ?? 1;
     const conMod = Number(character.abilities?.constitution?.modifier) || 0;
     const dieBonus = Number(classInfo?.hpDieBonus) || 0;           // Bandit: 1d6+1 per level
 
     // Creature heroes (PC1/PC2): their own Hit Dice table, including stages before 1st level.
     if (Array.isArray(classInfo?.hitDiceTable)) {
-        const stage = (typeof window.getCreatureStage === 'function') ? window.getCreatureStage(character) : null;
+        const stage = (typeof getCreatureStage === 'function') ? getCreatureStage(character) : null;
         const [dice, plus] = stage ? [stage.dice, 0] : (classInfo.hitDiceTable[lvl] || [1, 0]);
         let f = `${dice}d${stage?.die || hdSize}${plus ? ` + ${plus}` : ''}`;
         const con = conMod * dice;                          // Con applies to Hit Dice only
@@ -30,7 +41,7 @@ function getHpFormula(character) {
         // gained as an Arcane Warrior; earlier Fighter levels keep the Fighter's +2.
         if (className === 'Fighter' && character.subClass === 'Arcane Warrior') {
             const aw = window.ClassesDatabase['Arcane Warrior'];
-            const start = Math.max(9, window.clampInt(character.arcaneWarriorStartLevel, 9, 36, 9));
+            const start = Math.max(9, clampInt(character.arcaneWarriorStartLevel, 9, 36, 9));
             const fighterLevels = Math.max(0, Math.min(lvl, start) - 9);
             after9 = fighterLevels * perLvlBonus + Math.max(0, lvl - Math.max(start, 9)) * (aw?.hpPerLevelAfter9 ?? 1);
         }
@@ -43,7 +54,7 @@ function getHpFormula(character) {
     return formula;
 }
 
-function updateCombatVitals() {
+export function updateCombatVitals() {
     if (!window.currentCharacter) return;
     const char = window.currentCharacter;
 
@@ -92,7 +103,7 @@ function updateCombatVitals() {
     const baseArmor = (baseArmorRaw === '' || baseArmorRaw == null || !Number.isFinite(Number(baseArmorRaw))) ? 9 : Number(baseArmorRaw);
     const totalAC = baseArmor - dexMod;
 
-    window.safeSetVal('combat-ac', totalAC);
+    safeSetVal('combat-ac', totalAC);
     const dexHint = document.getElementById('ac-dex-hint');
     if (dexHint) {
         dexHint.innerText = `Dex: ${dexMod > 0 ? '-' + dexMod : (dexMod < 0 ? '+' + Math.abs(dexMod) : '0')} AC`;
@@ -104,7 +115,7 @@ function updateCombatVitals() {
 
     const initBonus = Number(document.getElementById('init-bonus')?.value) || 0;
     const totalInit = dexMod + initBonus;
-    window.safeSetText('init-total', totalInit >= 0 ? `+${totalInit}` : `${totalInit}`);
+    safeSetText('init-total', totalInit >= 0 ? `+${totalInit}` : `${totalInit}`);
 
     // The load follows what is carried and the class's own table (centaurs move faster), so a
     // class change shows the right speed at once, not only after the Inventory tab is opened.
@@ -120,7 +131,7 @@ function updateCombatVitals() {
 
     // Mystics move faster (DD Table 4-8); encumbrance slows them in the same proportion.
     const mysticTable = window.ClassesDatabase[char.characterClass]?.mysticTable;
-    const lvl = window.clampInt(char.level, 1, 36, 1);
+    const lvl = clampInt(char.level, 1, 36, 1);
     const encounterSpeed = mysticTable
         ? Math.floor(mysticTable.movementPerRound[lvl] * baseTurnSpeed / 120)
         : Math.floor(baseTurnSpeed / 3);
@@ -133,9 +144,9 @@ function updateCombatVitals() {
         loadText.textContent = opt ? opt.textContent : `${baseTurnSpeed}'`;
     }
 
-    window.safeSetText('speed-explore', `${turnSpeed}'`);
-    window.safeSetText('speed-encounter', `${encounterSpeed}'`);
-    window.safeSetText('speed-running', `${turnSpeed}'`);
+    safeSetText('speed-explore', `${turnSpeed}'`);
+    safeSetText('speed-encounter', `${encounterSpeed}'`);
+    safeSetText('speed-running', `${turnSpeed}'`);
 
     // Flyers (PC1 Table 18a: hsiao, pixie, sprite, woodrake in drake form): flying speed by load.
     const flyTable = window.ClassesDatabase[char.characterClass]?.flyingTable;
@@ -156,7 +167,7 @@ function updateCombatVitals() {
 // ---- Status strip (under the tab bar, on every tab) and Damage / Heal -----------------------
 // Spells left come from window.spellsLeftToday() ({ left, total } or null), provided by the spells
 // module, which also dispatches 'sheet:spells-changed' on document when casting or resting.
-function statusStripBuild(strip) {
+export function statusStripBuild(strip) {
     strip.innerHTML = `
         <span class="ss-item" title="Hit points: current / maximum">
             <span class="ss-label">HP</span>
@@ -165,8 +176,8 @@ function statusStripBuild(strip) {
         </span>
         <span class="ss-adjust" role="group" aria-label="Damage or heal">
             <input type="number" id="ss-amount" class="hp-adjust-input" min="0" placeholder="0" aria-label="Amount of damage or healing">
-            <button type="button" class="btn btn-sm hp-dmg-btn" onclick="hpApplyAmount('damage', 'ss-amount')" title="Takes temporary hit points first, then current hit points">Damage</button>
-            <button type="button" class="btn btn-sm hp-heal-btn" onclick="hpApplyAmount('heal', 'ss-amount')" title="Restores current hit points up to the maximum">Heal</button>
+            <button type="button" class="btn btn-sm hp-dmg-btn" data-on-click="hpApplyAmount('damage', 'ss-amount')" title="Takes temporary hit points first, then current hit points">Damage</button>
+            <button type="button" class="btn btn-sm hp-heal-btn" data-on-click="hpApplyAmount('heal', 'ss-amount')" title="Restores current hit points up to the maximum">Heal</button>
         </span>
         <span class="ss-sep" aria-hidden="true"></span>
         <span class="ss-item" title="Armour class (lower is better)"><span class="ss-label">AC</span><span class="ss-value" id="ss-ac">9</span></span>
@@ -177,7 +188,7 @@ function statusStripBuild(strip) {
     strip.dataset.built = '1';
 }
 
-function renderStatusStrip() {
+export function renderStatusStrip() {
     const strip = document.getElementById('status-strip');
     if (!strip) return;
     const char = window.currentCharacter;
@@ -192,27 +203,69 @@ function renderStatusStrip() {
         curEl.classList.toggle('ss-down', cur <= 0);
         curEl.classList.toggle('ss-low', cur > 0 && max > 0 && cur <= max / 2);
     }
-    window.safeSetText('ss-hp-max', String(max));
-    window.safeSetText('ss-hp-temp', temp > 0 ? `+${temp} temp` : '');
-    window.safeSetText('ss-ac', document.getElementById('combat-ac')?.value ?? '');
-    window.safeSetText('ss-thac0', document.getElementById('combat-thac0')?.value ?? '');
+    safeSetText('ss-hp-max', String(max));
+    safeSetText('ss-hp-temp', temp > 0 ? `+${temp} temp` : '');
+    safeSetText('ss-ac', document.getElementById('combat-ac')?.value ?? '');
+    safeSetText('ss-thac0', document.getElementById('combat-thac0')?.value ?? '');
     const wrap = document.getElementById('ss-spells-wrap');
     if (wrap) {
         let s = null;
-        try { s = typeof window.spellsLeftToday === 'function' ? window.spellsLeftToday() : null; } catch (e) { console.error(e); s = null; }
+        try { s = typeof spellsLeftToday === 'function' ? spellsLeftToday() : null; } catch (e) { console.error(e); s = null; }
         const ok = s && Number.isFinite(Number(s.left)) && Number(s.total) > 0;
         wrap.style.display = s ? '' : 'none';
-        if (s && !ok) { window.safeSetText('ss-spells', 'none prepared'); wrap.title = 'No spells prepared yet (Class Abilities tab)'; }
+        if (s && !ok) { safeSetText('ss-spells', 'none prepared'); wrap.title = 'No spells prepared yet (Class Abilities tab)'; }
         if (ok) {
-            window.safeSetText('ss-spells', `${Number(s.left)} of ${Number(s.total)}`);
+            safeSetText('ss-spells', `${Number(s.left)} of ${Number(s.total)}`);
             wrap.title = `${Number(s.left)} spell slot${Number(s.left) === 1 ? '' : 's'} not yet cast today, of ${Number(s.total)}`;
         }
     }
+    setTimeout(renderTabJumps, 0);
 }
 document.addEventListener('sheet:spells-changed', () => renderStatusStrip());
 
+// Long tabs (Inventory, Companions...): "Jump to" links in the status strip, which stays on screen.
+export const TAB_JUMP_SHORT = { 'Equipped Items': 'Equipped', 'Encumbrance': 'Load', 'Supplies': 'Supplies', 'Bags of Holding': 'Bags', 'Mounts': 'Mounts',
+    'Weapons': 'Weapons', 'Adventuring Gear': 'Gear', 'Armour': 'Armour', 'Magic Items': 'Magic items', 'Retainers': 'Retainers' };
+export function tabJumpTargets(tab) {
+    const out = [];
+    [...tab.children].forEach(el => {
+        if (!el.offsetParent || el.offsetHeight < 40) return;
+        if (el.classList.contains('wealth-grid')) { out.push(['Money', el]); return; }
+        const h = el.querySelector('h2');
+        if (!h) return;
+        let label = h.textContent.replace(/\s+/g, ' ').trim();
+        label = label.split(/ & | \(|:/)[0].trim();
+        const short = Object.entries(TAB_JUMP_SHORT).find(([k]) => label.toLowerCase().startsWith(k.toLowerCase()));
+        label = short ? short[1] : label.charAt(0) + label.slice(1).toLowerCase();
+        if (label && !out.some(x => x[0] === label)) out.push([label, el]);
+    });
+    return out;
+}
+export function renderTabJumps() {
+    const strip = document.getElementById('status-strip');
+    if (!strip || strip.style.display === 'none') return;
+    let j = document.getElementById('ss-jump');
+    if (!j) { j = document.createElement('span'); j.id = 'ss-jump'; j.className = 'ss-jump'; strip.appendChild(j); }
+    const tab = document.querySelector('.tab-content.active-tab');
+    const targets = tab ? tabJumpTargets(tab) : [];
+    if (targets.length < 5) { j.innerHTML = ''; j.style.display = 'none'; return; }
+    j.style.display = '';
+    j.innerHTML = `<span class="ss-label">Jump to</span>${targets.map(([label], i) => `<button type="button" class="link-btn ss-jump-btn" data-jump="${i}">${escapeHtml(label)}</button>`).join('')}`;
+    j.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => {
+        const el = targets[Number(b.dataset.jump)]?.[1]; if (!el) return;
+        // Other bars that stay on screen above the target (the item list toolbar) also cover it.
+        let cover = strip.offsetHeight;
+        tab.querySelectorAll('*').forEach(x => {
+            if (x === el || getComputedStyle(x).position !== 'sticky') return;
+            if (x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && !x.contains(el)) cover += x.offsetHeight;
+        });
+        const top = el.getBoundingClientRect().top + window.scrollY - cover - 10;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }));
+}
+
 // Damage takes temporary hit points first, then current hit points; healing stops at the maximum.
-function hpApplyAmount(kind, inputId) {
+export function hpApplyAmount(kind, inputId) {
     const char = window.currentCharacter;
     const input = document.getElementById(inputId);
     if (!char || !input) return;
@@ -237,14 +290,14 @@ function hpApplyAmount(kind, inputId) {
         msg = healed ? `Healed ${healed}${healed < amount ? ` (${amount - healed} over the maximum)` : ''}: ${cur} / ${max} HP.` : `Already at full hit points (${cur} / ${max}).`;
     }
     const apply = (c, t) => {
-        window.safeSetVal('hp-current', c);
-        window.safeSetVal('hp-temp', t);
+        safeSetVal('hp-current', c);
+        safeSetVal('hp-temp', t);
         if (!char.hitPoints) char.hitPoints = {};
         char.hitPoints.current = c;
         if (!char.combatDetails) char.combatDetails = {};
         char.combatDetails.tempHp = t;
         updateCombatVitals();
-        if (typeof window.debouncedSave === 'function') window.debouncedSave();
+        if (typeof debouncedSave === 'function') debouncedSave();
     };
     apply(cur, temp);
     input.value = '';
@@ -254,14 +307,14 @@ function hpApplyAmount(kind, inputId) {
     }
 }
 
-function getAttacksPerRound(className, level, character) {
+export function getAttacksPerRound(className, level, character) {
     const lvl = Number(level) || 1;
-    const option = (character && typeof window.getClassOption === 'function') ? window.getClassOption(character) : null;
+    const option = (character && typeof getClassOption === 'function') ? getClassOption(character) : null;
     if (option && option.noCombatOptions) return { count: 1, note: "Standard" };   // Shadow Shaman
     if (className === 'Centaur') return { count: 3, note: "weapon + 2 hooves (1d6 each)" };   // PC1
     // PC1 woodland beings with claws or limbs (hsiao, treant, woodrake in drake form), by stage while growing.
     const natInfo = window.ClassesDatabase[className] || {};
-    const natStage = (character && typeof window.getCreatureStage === 'function') ? window.getCreatureStage(character) : null;
+    const natStage = (character && typeof getCreatureStage === 'function') ? getCreatureStage(character) : null;
     const natural = natStage?.attacks || natInfo.naturalAttacksByLevel?.[lvl] || natInfo.naturalAttacks;
     if (natural) return { count: natural.count, note: natural.note, natural: true };
     if (className === 'Mystic') {
@@ -287,15 +340,15 @@ function getAttacksPerRound(className, level, character) {
 
 // Class groups for the Rules Cyclopedia "Fighter Maneuvers" (Chapter 8). Who gets a
 // manoeuvre and at what level follows Dark Dungeons / the Compendium class data.
-const LANCE_CLASSES = ['Fighter', 'Paladin', 'Avenger', 'Dwarf', 'Elf', 'Shadow Elf'];
-const SET_SPEAR_CLASSES = ['Fighter', 'Paladin', 'Avenger', 'Dwarf', 'Elf', 'Shadow Elf', 'Halfling', 'Mystic'];
+export const LANCE_CLASSES = ['Fighter', 'Paladin', 'Avenger', 'Dwarf', 'Elf', 'Shadow Elf'];
+export const SET_SPEAR_CLASSES = ['Fighter', 'Paladin', 'Avenger', 'Dwarf', 'Elf', 'Shadow Elf', 'Halfling', 'Mystic'];
 // Classes whose Fighter Combat Options include Disarm (RC; GAZ13 for shadow elves). Compendium classes list Smash/Parry only.
-const DISARM_CLASSES = ['Fighter', 'Dwarf', 'Elf', 'Shadow Elf', 'Halfling', 'Mystic'];
+export const DISARM_CLASSES = ['Fighter', 'Dwarf', 'Elf', 'Shadow Elf', 'Halfling', 'Mystic'];
 
-function fmtSignedBonus(n) { return n >= 0 ? `+${n}` : `${n}`; }
+export function fmtSignedBonus(n) { return n >= 0 ? `+${n}` : `${n}`; }
 
-function renderCombatManoeuvres() {
-    const listContainer = document.getElementById('combat-manoeuvres-list');
+export function renderCombatManoeuvres() {
+    const listContainer = drawingFor(document.getElementById('combat-manoeuvres-list'));
     const rateBadge = document.getElementById('combat-attacks-rate-badge');
     if (!listContainer || !window.currentCharacter) return;
 
@@ -307,7 +360,7 @@ function renderCombatManoeuvres() {
 
     const attackInfo = getAttacksPerRound(className, lvl, { ...char, characterClass: className, subClass });
     if (rateBadge) {
-        rateBadge.innerHTML = `Attacks per round: <strong style="color: var(--accent-gold);">${attackInfo.count}</strong> · ${escapeHtml(attackInfo.note)}`;
+        patchHtml(rateBadge, `Attacks per round: <strong style="color: var(--accent-gold);">${attackInfo.count}</strong> · ${escapeHtml(attackInfo.note)}`);
     }
 
     const dexMod = Number(char.abilities?.dexterity?.modifier) || 0;
@@ -421,6 +474,21 @@ function renderCombatManoeuvres() {
         });
     }
 
+    if (className === 'Assassin') {
+        const lvl = Math.max(1, Number(char.level) || 1);
+        manoeuvres.push({
+            name: "Assassinate", tag: "Class Special",
+            desc: `${Math.min(100, 50 + 5 * lvl)}% minus 5% per level or HD of the victim (50% +5% per assassin level). `
+                + "Needs an extra round to prepare, a bladed weapon, and a surprised target or one attacked unobserved from behind. "
+                + "Success kills at once; failure does no damage. Not against oozes and slimes, constructs or undead, "
+                + "or a creature the weapon cannot hit."
+        });
+        if (lvl >= 3) manoeuvres.push({
+            name: "Backstab", tag: "Class Special",
+            desc: "Instead of assassinating, strike unobserved from behind like a thief for double damage. An assassin never does more than double damage this way."
+        });
+    }
+
     if (className === 'Mystic') {
         const mt = classInfo.mysticTable;
         const dmg = mt?.strikeToKillDamage?.[lvl] || '';
@@ -463,11 +531,370 @@ function renderCombatManoeuvres() {
         `;
         listContainer.appendChild(col);
     });
+    renderUnarmedCombat({ hasCombatOptions });
+    renderMassCombat();
 }
 
-window.getHpFormula = getHpFormula;
-window.updateCombatVitals = updateCombatVitals;
-window.renderStatusStrip = renderStatusStrip;
-window.hpApplyAmount = hpApplyAmount;
-window.getAttacksPerRound = getAttacksPerRound;
-window.renderCombatManoeuvres = renderCombatManoeuvres;
+// ---- Unarmed combat: striking and wrestling (Rules Cyclopedia, Chapter 8, "Unarmed Combat") ----
+// Everyone may strike and wrestle, and everyone has Basic mastery of both for free. Higher ranks are
+// trained like a weapon: Unarmed Strikes (the boxing table, the same figures as Dark Dungeons'
+// Unarmed Strikes) and Wrestling, which is added to the weapons database here.
+export const UC_RANK_NAMES = { B: 'Basic', S: 'Skilled', E: 'Expert', M: 'Master', G: 'Grand Master' };
+// Wrestling mastery: bonus to the wrestler's rating, and the penalty to the rating of a victim he pins.
+export const WRESTLING_MASTERY = { B: { wr: 0, pinned: -3 }, S: { wr: 1, pinned: -6 }, E: { wr: 2, pinned: -9 }, M: { wr: 3, pinned: -12 }, G: { wr: 4, pinned: -15 } };
+// Optional rule 2 for wrestling: class adjustments to the rating.
+export const WRESTLING_CLASS_ADJ = { 'Fighter': 1, 'Dwarf': 1, 'Thief': 1, 'Mystic': 1, 'Magic-User': -1 };
+
+// Called once the weapons database is loaded (app.js): Wrestling becomes a weapon that can be
+// trained, and both unarmed techniques are open to every class.
+export function addUnarmedCombatWeapons() {
+    const db = window.GlobalWeaponsDatabase;
+    if (!db || typeof db !== 'object') return;
+    if (!db.wrestling) {
+        const tier = (dmgP, dmgS) => ({ armed: dmgP, unarmed: dmgS });
+        const ranks = { B: tier('1', '1'), S: tier('1d3', '1d3'), E: tier('1d4+1', '1d4+1'), M: tier('2d4', '1d4'), G: tier('3d4', '2d4') };
+        const side = key => {
+            const out = { N: { toHit: 0, damage: '1' } };
+            Object.entries(ranks).forEach(([r, d]) => {
+                const m = WRESTLING_MASTERY[r];
+                out[r] = { toHit: 0, damage: d[key], special: `${m.wr ? `WR +${m.wr}; ` : ''}grab, takedown, pin (pinned WR ${m.pinned})` };
+            });
+            return out;
+        };
+        db.wrestling = { id: 'wrestling', name: 'Wrestling', type: '2h-melee', cost: '0gp', useableBy: [], wrestling: true, armed: side('armed'), unarmed: side('unarmed') };
+    }
+    const classes = Object.keys(window.ClassesDatabase || {});
+    ['unarmed_strikes', 'wrestling'].forEach(id => {
+        const w = db[id];
+        if (!w) return;
+        if (!Array.isArray(w.useableBy)) w.useableBy = [];
+        classes.forEach(c => { if (!w.useableBy.includes(c)) w.useableBy.push(c); });
+    });
+}
+
+// The rank trained in an unarmed technique; Basic when it was never trained (it is free).
+export function unarmedRank(ch, weaponId) {
+    const f = (Array.isArray(ch && ch.weaponFeats) ? ch.weaponFeats : []).find(w => w && w.weaponId === weaponId);
+    return f && UC_RANK_NAMES[f.rank] ? f.rank : 'B';
+}
+
+// Armour class for wrestling: the armour's own AC and a shield, without magic, Dexterity or
+// protection items (natural armour counts, as for any AC).
+export function unmodifiedArmourClass(ch, opts = {}) {
+    const pd = (ch && ch.paperdoll) || {};
+    const natural = typeof getNaturalArmourClass === 'function' ? getNaturalArmourClass(ch) : null;
+    let ac = natural ?? 9;
+    if (pd.armor && !opts.noArmour) {
+        const worn = pd.armor.baseAC !== undefined && pd.armor.baseAC !== null ? Number(pd.armor.baseAC) : 7;
+        ac = natural !== null && natural !== undefined ? Math.min(natural, worn) : worn;
+    }
+    const shield = pd.offHand && (typeof isShieldItem === 'function' ? isShieldItem(pd.offHand) : pd.offHand.isShield);
+    if (shield && !opts.noShield && ch.characterClass !== 'Mystic') ac -= 1;
+    return ac;
+}
+
+// Wrestling rating: half the level (rounded up), Strength and Dexterity adjustments, and the
+// unmodified armour class; plus the Wrestling mastery bonus.
+export function wrestlingRating(ch, opts = {}) {
+    const lvl = Math.max(1, Number(ch.level) || 1);
+    const str = Number(ch.abilities?.strength?.modifier) || 0;
+    const dex = Number(ch.abilities?.dexterity?.modifier) || 0;
+    const rank = unarmedRank(ch, 'wrestling');
+    const parts = [
+        [`Level ${lvl} ÷ 2`, Math.ceil(lvl / 2)],
+        ['Strength', str],
+        ['Dexterity', dex],
+        ['Armour class (no magic or Dexterity)', unmodifiedArmourClass(ch, opts)],
+    ];
+    if (WRESTLING_MASTERY[rank].wr) parts.push([`${UC_RANK_NAMES[rank]} mastery`, WRESTLING_MASTERY[rank].wr]);
+    return { total: parts.reduce((s, p) => s + p[1], 0), parts, rank };
+}
+
+// Striking numbers for a character (RC Chapter 8; the boxing table = Unarmed Strikes): rank, to-hit,
+// damage text, the knockout save and whether a knockout is possible at all. Pure: no page access.
+export function strikingStats(ch, mode = 'armed') {
+    const db = window.GlobalWeaponsDatabase || {};
+    const lvl = Math.max(1, Number(ch.level) || 1);
+    const str = Number(ch.abilities?.strength?.modifier) || 0;
+    const rank = unarmedRank(ch, 'unarmed_strikes');
+    const tier = db.unarmed_strikes?.[mode === 'unarmed' ? 'unarmed' : 'armed']?.[rank] || { toHit: 0, damage: '1' };
+    const plusStr = dmg => (str > 0 ? `${dmg} + ${str}` : str < 0 ? `${dmg} − ${Math.abs(str)}` : dmg);
+    const koMatch = /Knockout\s*([+−-]\s*\d+)/i.exec(tier.special || '');
+    const koPenalty = koMatch ? Number(koMatch[1].replace('−', '-').replace(/\s/g, '')) || 0 : 0;
+    return {
+        rank, tier, str,
+        toHit: (Number(tier.toHit) || 0) + str,
+        thac0: (Number(ch.thac0) || 19) - ((Number(tier.toHit) || 0) + str),
+        damage: String(tier.damage) === '1' ? String(Math.max(1, 1 + str)) : `${plusStr(tier.damage)} (at least 1)`,
+        koSave: 4 + koPenalty,          // the victim's save vs Death Ray against a knockout
+        canKnockOut: lvl >= 4,          // below 4 Hit Dice a strike only stuns
+        offHand: /off-hand/i.test(tier.special || ''),
+    };
+}
+
+export function renderUnarmedCombat(opts = {}) {
+    const box = document.getElementById('combat-unarmed');
+    const ch = window.currentCharacter;
+    if (!box || !ch) return;
+    const db = window.GlobalWeaponsDatabase || {};
+    const cls = ch.characterClass || '';
+    const lvl = Math.max(1, Number(ch.level) || 1);
+    const str = Number(ch.abilities?.strength?.modifier) || 0;
+    const baseThac0 = Number(ch.thac0) || 19;
+    const mode = window.currentOpponentMode === 'unarmed' ? 'unarmed' : 'armed';
+    const signed = n => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
+    const plusStr = dmg => (str > 0 ? `${dmg} + ${str}` : str < 0 ? `${dmg} − ${Math.abs(str)}` : dmg);
+    const pinDamage = str > 0 ? `1d6 + ${str}` : '1d6';   // "plus Strength bonus, if any"
+
+
+    // ---- Striking
+    const strike = strikingStats(ch, mode);
+    const sRank = strike.rank, sTier = strike.tier, toHit = strike.toHit, strikeDamage = strike.damage;
+    const koSave = strike.koSave, canKnockOut = strike.canKnockOut, offHand = strike.offHand;
+
+    const strikeItems = [
+        `Strike with a fist, kick, head-butt, elbow or knee; a fist must be empty (drop or put away what it holds).`,
+        canKnockOut
+            ? `A creature you hit rolls 1d20 minus its Constitution (monsters: twice their Hit Dice). On 1 or more it is <strong>stunned</strong> for 1 round and must save vs Death Ray at <strong>${signed(koSave)}</strong> or be <strong>knocked out</strong> for that many rounds.`
+            : `A creature you hit rolls 1d20 minus its Constitution (monsters: twice their Hit Dice). On 1 or more it is <strong>stunned</strong> for 1 round. Below 4 Hit Dice you cannot knock anyone out.`,
+        `Stunned: no attacks, a third of its movement, −4 to saves, AC 4 worse, no spells, magic items or skills, weapon mastery drops to Basic.`,
+        `No stun or knockout against a creature twice your height or more. Undead, constructs, oozes, jellies and molds are immune to strikes. Creatures hit only by magic need magic gloves or boots on the striking limb.`,
+        `Off-hand strike instead of a second weapon: −4 to hit and one rank lower${offHand ? ' — no penalty at your rank' : ''}.`,
+    ];
+    if (opts.hasCombatOptions) {
+        strikeItems.push(`<strong>Haymaker</strong> (Smash with a fist): −5 to hit, add half your Strength score to the damage; the knockout save loses its +4, and it works on creatures of any size.`);
+    }
+    if (cls === 'Mystic') strikeItems.push(`Mystics use these rules only to fight without real harm; their martial arts are above.`);
+    const strikeOptional = [
+        `Your Strength adjustment also counts against the knockout save (${signed(-str)} to it).`,
+        `A cestus or a heavy pouch in the fist: −2 more to the knockout save.`,
+        `Only a fist can knock out; other strikes stun for 1d20 − Constitution rounds.`,
+        `No knockout against a creature with more Hit Dice than you.`,
+        `You may pull a punch: leave out your Strength bonus.`,
+    ];
+
+    // ---- Wrestling
+    const wr = wrestlingRating(ch);
+    const wrNoShield = wrestlingRating(ch, { noShield: true }).total;
+    const wrNoArmour = wrestlingRating(ch, { noShield: true, noArmour: true }).total;
+    const pd = ch.paperdoll || {};
+    const hasShield = pd.offHand && (typeof isShieldItem === 'function' ? isShieldItem(pd.offHand) : pd.offHand.isShield) && cls !== 'Mystic';
+    const variants = [];
+    if (hasShield && wrNoShield !== wr.total) variants.push(`without the shield <strong>${wrNoShield}</strong>`);
+    if (pd.armor && wrNoArmour !== (hasShield ? wrNoShield : wr.total)) variants.push(`out of armour <strong>${wrNoArmour}</strong>`);
+    const wm = WRESTLING_MASTERY[wr.rank];
+    const wTier = db.wrestling?.[mode]?.[wr.rank];
+    const classAdj = WRESTLING_CLASS_ADJ[cls] || 0;
+    const skill = (Array.isArray(ch.skills) ? ch.skills : []).find(s => s && (s.skillId === 'wrestling' || /^wrestling$/i.test(s.name || '')));
+    const skillBonus = skill ? (Number(skill.slots) || 1) : 0;
+
+    const wrestleItems = [
+        `Each round both sides roll 1d20; the one wrestling adds the rating. Higher wins, a tie changes nothing. Each win moves the loser one step: free → <strong>grabbed</strong> → <strong>taken down</strong> → <strong>pinned</strong>; the loser's wins move back up.`,
+        `An armed opponent always wins initiative against you.`,
+        `Pinned: no manoeuvres, only one roll a round to break free (back to taken down), at −3 to the rating${wm.pinned !== -3 ? ` (<strong>${signed(wm.pinned)}</strong> for those you pin)` : ''}. The one pinning may deal <strong>${pinDamage}</strong> a round (a save vs Death Ray avoids it; a natural 20 escapes).`,
+        `Grabbed: attack only unarmed or with a small or medium hand weapon, or throw at someone else; no missile fire, spells or magic items. Taken down: small weapons only.`,
+        `Holding someone while another attacks: let go, or keep the hold at −4 to the rating against a wrestler, or at AC 9 against weapons.`,
+    ];
+    if (skillBonus) wrestleItems.push(`<strong>Wrestling skill</strong>: a successful roll gives +${skillBonus} to the rating that round.`);
+    const wrestleOptional = [
+        `Class adjustment: ${classAdj ? `${signed(classAdj)} for a ${escapeHtml(cls)} (rating ${wr.total + classAdj})` : 'none for your class'} (fighters, dwarves, thieves, mystics +1; magic-users −1).`,
+        `Instant pin when your total beats the other's by 20 or more.`,
+        `Simplified rolls: the higher rating adds the difference to its 1d20, the other rolls plain 1d20.`,
+        `Groups: the best wrestler leads; +1 for each helper with half his Hit Dice or less, +5 for each stronger helper; at most four on one foe of the same size.`,
+    ];
+
+    const stat = (label, value, title = '') => `<div class="uc-stat"${title ? ` title="${escapeHtml(title)}"` : ''}><span class="eyebrow">${label}</span><span class="uc-num">${value}</span></div>`;
+    const list = items => `<ul class="uc-list">${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+    const optional = items => `<details class="uc-optional"><summary>Optional rules</summary>${list(items.map(escapeHtml))}</details>`;
+    const rankTag = (rank, trained) => `<span class="tag" style="color: var(--text-muted);" title="${trained ? 'Trained on the Weapon Mastery panel' : 'Everyone has Basic for free; train higher ranks on the Weapon Mastery panel'}">${UC_RANK_NAMES[rank]}${trained ? '' : ' · free'}</span>`;
+    const trained = id => (Array.isArray(ch.weaponFeats) ? ch.weaponFeats : []).some(w => w && w.weaponId === id);
+
+    patchHtml(box, `
+        <div class="note-col">
+            <div class="note-col-head"><span class="note-col-title">Striking</span>${rankTag(sRank, trained('unarmed_strikes'))}</div>
+            <div class="uc-stats">
+                ${stat('To-hit', signed(toHit), `Strength ${signed(str)}${sTier.toHit ? `, mastery ${signed(Number(sTier.toHit))}` : ''} · vs ${mode} opponents`)}
+                ${stat('THAC0', `<span class="rubric">${baseThac0 - toHit}</span>`)}
+                ${stat('Damage', escapeHtml(strikeDamage))}
+                ${stat('Knockout', canKnockOut ? `save ${signed(koSave)}` : 'stun only', canKnockOut ? 'The victim\'s save vs Death Ray against a knockout' : 'Below 4 Hit Dice a strike can only stun')}
+            </div>
+            ${list(strikeItems)}
+            ${optional(strikeOptional)}
+        </div>
+        <div class="note-col">
+            <div class="note-col-head"><span class="note-col-title">Wrestling</span>${rankTag(wr.rank, trained('wrestling'))}</div>
+            <div class="uc-stats">
+                ${stat('Rating (WR)', `<span class="rubric">${wr.total}</span>`, wr.parts.map(p => `${p[0]} ${signed(p[1])}`).join(' · '))}
+                ${stat('Pin damage', escapeHtml(pinDamage))}
+                ${wr.rank !== 'B' && wTier ? stat('Mastery damage', escapeHtml(plusStr(wTier.damage))) : ''}
+            </div>
+            <p class="uc-sum">${wr.parts.map(p => `${escapeHtml(p[0])} ${signed(p[1])}`).join(' · ')}${variants.length ? `<br>Rating ${variants.join(', ')}.` : ''}</p>
+            ${list(wrestleItems)}
+            ${optional(wrestleOptional)}
+        </div>`);
+}
+
+// ---- Mass combat: the character in the BATTLESYSTEM game (TSR 1019, 1985) ----------------------
+// What a character needs on the battlefield: command radius [4.8], charisma bonus [4.9], movement in
+// inches [3.1], attack ratings [8.3] with the Combat Results Table column of each weapon [8.5], and
+// the rules for characters in units, as commanders and as heroes [9.0], and for experience [16.2].
+export const BS_CRT_COLUMNS = ['D2', 'D3', 'D4', 'D6', 'D8', 'D10', 'D12', 'D14', 'D16', 'D18', 'D20'];
+// Table 9: ratio adjustment to THAC0 for the Attack Rating.
+export const BS_RATIO_ADJ = [['10:1', 0], ['5:1', 5], ['2:1', 10], ['1:1 (alone)', 15]];
+
+// Table 8: Charisma bonus to the morale of the troops a character commands.
+export function bsCharismaBonus(cha) {
+    if (cha >= 19) return 3;
+    if (cha >= 17) return 2;
+    if (cha >= 15) return 1;
+    if (cha >= 7) return 0;
+    if (cha >= 5) return -1;
+    if (cha >= 3) return -2;
+    return -3;
+}
+
+// [8.5] Dice conversion: "1d8+3" -> the CRT column it is read on. A plus shifts one column right per
+// point (past D20 it wraps to D2 and adds the D20 result), a minus one column left (never past D2);
+// several dice multiply the result.
+export function bsCrtColumn(damage) {
+    const m = /^\s*(\d*)\s*d\s*(\d+)\s*(?:([+-])\s*(\d+))?\s*$/i.exec(String(damage || '').replace(/\s+/g, ''));
+    if (!m) return null;
+    const dice = Number(m[1]) || 1;
+    const idx = BS_CRT_COLUMNS.indexOf(`D${m[2]}`);
+    if (idx < 0) return null;
+    const k = (m[3] === '-' ? -1 : 1) * (Number(m[4]) || 0);
+    let text;
+    if (k >= 0) {
+        const pos = idx + k;
+        const wraps = Math.floor(pos / BS_CRT_COLUMNS.length);
+        const col = BS_CRT_COLUMNS[pos % BS_CRT_COLUMNS.length];
+        text = [...Array(wraps).fill('D20'), col].join(' + ');
+    } else {
+        text = BS_CRT_COLUMNS[Math.max(0, idx + k)];
+    }
+    return dice > 1 ? `${text} × ${dice}` : text;
+}
+
+// Add a flat bonus to a damage text: "1d8" + 3 -> "1d8+3" (also "1d6+1" + 2 -> "1d6+3").
+export function bsAddToDamage(damage, plus) {
+    const m = /^\s*(\d*d\d+)\s*(?:([+-])\s*(\d+))?\s*$/i.exec(String(damage || ''));
+    if (!m) return String(damage || '');
+    const k = (m[2] === '-' ? -1 : 1) * (Number(m[3]) || 0) + plus;
+    return `${m[1]}${k > 0 ? `+${k}` : k < 0 ? `${k}` : ''}`;
+}
+
+// [14.20] D&D magic items for commanders: a rod of ruling gives its wielder +2 Charisma; a rod of
+// victory raises the morale of his whole side by 1.
+export function bsCommandCharisma(ch) {
+    const base = typeof getEffectiveScore === 'function' ? Number(getEffectiveScore(ch, 'charisma')) || 0 : Number(ch?.abilities?.charisma?.score) || 0;
+    const items = [...(Array.isArray(ch?.inventory) ? ch.inventory : []), ...Object.values(ch?.paperdoll || {})].filter(x => x && typeof x === 'object');
+    const has = re => items.some(it => re.test(String(it.name || '')));
+    const rod = has(/\brod of rul(ing|ership)\b/i);
+    return { cha: base + (rod ? 2 : 0), base, rod, victory: has(/\brod of victory\b/i) };
+}
+
+// A character's BATTLESYSTEM ratings ([3.1], [4.8], [4.9], [8.3], [8.5]): command radius, Charisma
+// bonus, movement in inches, attacks, and each trained weapon's THAC0, Attack Rating alone (1:1) and
+// CRT column. turnFeet = the character's movement per turn in feet. Pure: no page access.
+export function massCombatRatings(ch, turnFeet = 120) {
+    const db = window.GlobalWeaponsDatabase || {};
+    const cls = ch.characterClass || '';
+    const sub = ch.subClass || '';
+    const lvl = Math.max(1, Number(ch.level) || 1);
+    const command = bsCommandCharisma(ch);
+    const str = Number(ch.abilities?.strength?.modifier) || 0;
+    const dex = Number(ch.abilities?.dexterity?.modifier) || 0;
+    const baseThac0 = Number(ch.thac0) || 19;
+    const fighterLike = cls === 'Fighter' || /^(Paladin|Avenger|Knight)$/i.test(sub);
+    const held = ch.paperdoll?.mainHand;
+    const weapons = (Array.isArray(ch.weaponFeats) ? ch.weaponFeats : []).map(f => {
+        const w = db[f.weaponId];
+        if (!w || f.weaponId === 'wrestling') return null;
+        const tier = (w.armed && (w.armed[f.rank] || w.armed.B)) || null;
+        if (!tier || !tier.damage || tier.damage === '-') return null;
+        const missile = w.type === 'missile';
+        const magic = held && held.weaponId === f.weaponId ? Number(held.magicBonus) || 0 : 0;
+        const toHit = (Number(tier.toHit) || 0) + (missile ? dex : str) + magic;
+        const thac0 = baseThac0 - toHit;
+        const damage = bsAddToDamage(tier.damage, (missile ? 0 : str) + magic);
+        return { id: f.weaponId, name: w.name, magic, thac0, ar: thac0 + 15, damage, column: bsCrtColumn(damage) };
+    }).filter(Boolean);
+    return {
+        command, cha: command.cha, lvl, fighterLike,
+        cr: Math.floor((command.cha + lvl) / 2) + (fighterLike ? 3 : 0),
+        cb: bsCharismaBonus(command.cha),
+        turnFeet, mv: Math.round(turnFeet / 10),
+        attacks: typeof getAttacksPerRound === 'function' ? getAttacksPerRound(cls, lvl, ch).count : 1,
+        weapons,
+    };
+}
+
+export function renderMassCombat() {
+    const box = document.getElementById('combat-mass');
+    const ch = window.currentCharacter;
+    if (!box || !ch) return;
+    const signed = n => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
+    // [3.1] D&D movement per turn in feet (shown on the Combat tab) ÷ 10.
+    const m = massCombatRatings(ch, parseInt(document.getElementById('speed-explore')?.innerText || '', 10) || 120);
+    const { command, cha, lvl, fighterLike, cr, cb, turnFeet, mv } = m;
+    const attacks = { count: m.attacks };
+    const rows = m.weapons.map(w => ({ ...w, name: w.name + (w.magic ? ` ${signed(w.magic)}` : '') }));
+
+    const stat = (label, value, title = '') => `<div class="uc-stat"${title ? ` title="${escapeHtml(title)}"` : ''}><span class="eyebrow">${label}</span><span class="uc-num">${value}</span></div>`;
+    const list = items => `<ul class="uc-list">${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+    const caster = typeof spellsLeftToday === 'function' && spellsLeftToday() !== null;   // null: casts no spells
+
+    const commandItems = [
+        `A unit is in command while all its figures are within your <strong>${cr}"</strong> command radius and it has not failed a discipline check or routed. Only units in command get the combat and morale bonuses.`,
+        `Your Charisma bonus <strong>${signed(cb)}</strong> is added to the current morale of the unit you command (morale checks: 2d10 equal to or under it).`,
+        ...(command.rod ? ['Your <strong>rod of ruling</strong> gives you +2 Charisma as a commander (counted above).'] : []),
+        ...(command.victory ? ['Your <strong>rod of victory</strong> raises the morale of your whole side by 1.'] : []),
+        `A unit commander leads one unit; a brigade commander 4–8 units (he can take over a unit, rally any routed unit, and give orders to mobs); the army commander anything in the army.`,
+        ...(caster ? [`Casting a spell while commanding puts your unit out of command for the whole game round. Magic items and innate powers do not.`] : []),
+        `If your unit is wiped out while you fight in it, roll 1d10: 1 killed and the body lost; 2–3 killed, the body on the field; 4–7 badly wounded (1–6 hp left); 8–0 unhurt but unconscious for 1–10 turns.`,
+    ];
+    const heroItems = [
+        `As a hero you move and fight alone (1:1). Only one figure at a time attacks a man-sized hero; each hit die of damage it rolls costs you <strong>4 hit points</strong>.`,
+        `Your attack on a figure wounds it if it does at least half that figure's hit dice; anything less has no effect, and you cannot kill a figure in one game round unless you can affect every creature in it at once (an area spell, or very weak foes).`,
+        `Against another 1:1 figure fight with the normal rules: three melee rounds to each BATTLESYSTEM melee phase.`,
+        `Attack roll: your AR minus the target's AC plus 2d6; read the CRT on your damage column — a lower roll does more damage. In a unit, use the figure's ratio instead of +15: ${BS_RATIO_ADJ.map(([r, a]) => `${r} +${a}`).join(', ')}.`,
+    ];
+    const xpItems = [
+        `Unit commander: 25% of the XP of the enemies the unit killed or routed off the table, minus 25% of the XP of its own figures removed (never below 0).`,
+        `Brigade commander: 25% of what each of his unit commanders (and skirmish or mob units) earns. Army commander: 50% of what each brigade commander earns.`,
+        `After the battle, 2/3 of your own fallen troops on ground you hold come back, and 2/3 of those routed off the table.`,
+    ];
+
+    patchHtml(box, `
+        <div class="uc-stats">
+            ${stat('Command radius', `<span class="rubric">${cr}"</span>`, `(Charisma ${cha}${command.rod ? ', with +2 from the rod of ruling' : ''} + level ${lvl}) ÷ 2${fighterLike ? ' + 3" for a fighter' : ''}`)}
+            ${stat('Charisma bonus', signed(cb), 'Added to the morale of the troops you command (Table 8)')}
+            ${stat('Movement', `${mv}"`, `${turnFeet}' a turn ÷ 10`)}
+            ${stat('Attacks', attacks.count, 'Attacks per BATTLESYSTEM melee phase, as per melee round')}
+        </div>
+        <div class="ledger bs-ledger">
+            <div class="ledger-row ledger-headings bs-row" aria-hidden="true"><span class="eyebrow">Weapon</span><span class="eyebrow">THAC0</span><span class="eyebrow">AR alone</span><span class="eyebrow">Damage</span><span class="eyebrow">CRT column</span></div>
+            ${rows.length ? '' : '<div class="ledger-note" style="padding: 8px 0;">No weapons trained yet (Weapon Mastery panel).</div>'}
+            ${rows.map(r => `<div class="ledger-row bs-row">
+                <span class="ledger-name">${escapeHtml(r.name)}</span>
+                <span class="ledger-num">${r.thac0}</span>
+                <span class="ledger-num rubric">${r.ar}</span>
+                <span class="ledger-num">${escapeHtml(r.damage)}</span>
+                <span class="ledger-num">${escapeHtml(r.column || '—')}</span></div>`).join('')}
+        </div>
+        <div class="note-cols uc-cols bs-cols">
+            <div class="note-col"><div class="note-col-head"><span class="note-col-title">Commanding</span></div>${list(commandItems)}</div>
+            <div class="note-col"><div class="note-col-head"><span class="note-col-title">Fighting</span></div>${list(heroItems)}</div>
+        </div>
+        <details class="uc-optional"><summary>Experience from battles</summary>${list(xpItems)}</details>`);
+}
+
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    getHpFormula, updateCombatVitals, statusStripBuild, renderStatusStrip, tabJumpTargets,
+    renderTabJumps, hpApplyAmount, getAttacksPerRound, fmtSignedBonus, renderCombatManoeuvres,
+    addUnarmedCombatWeapons, unarmedRank, unmodifiedArmourClass, wrestlingRating, strikingStats,
+    renderUnarmedCombat, bsCharismaBonus, bsCrtColumn, bsAddToDamage, bsCommandCharisma,
+    massCombatRatings, renderMassCombat
+});

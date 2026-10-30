@@ -2,12 +2,13 @@
 // The Seven Secret Crafts (pp. 69-76), the Great School of Magic (pp. 58-59),
 // Creating Spells and Magical Items (pp. 64-66) and the Secret of the Radiance (pp. 68, 77-78).
 
-const GAZ3 = 'GAZ3 The Principalities of Glantri';
 
-// Study cycle per circle (p. 69). Cycle = days to study one ability; cost = ducats per day;
+export const GAZ3 = 'GAZ3 The Principalities of Glantri';
+
+// Study cycle per circle (p. 69). Cycle = days to study one ability; cost = gp per day (Glantrian ducats count as gp);
 // xp = XP the disciple must earn with the new ability before the next cycle (then lost);
 // level = minimum level to start the circle; base = success % before adding +1% per level.
-const CRAFT_CIRCLES = [
+export const CRAFT_CIRCLES = [
     null,
     { circle: 1, cycle: 14, cost: 500,  xp: 5000,  level: 5,  base: 60, uses: 3, per: 'day',   usesLabel: '3 a day' },
     { circle: 2, cycle: 28, cost: 1000, xp: 10000, level: 7,  base: 50, uses: 2, per: 'day',   usesLabel: '2 a day' },
@@ -16,7 +17,7 @@ const CRAFT_CIRCLES = [
     { circle: 5, cycle: 70, cost: 2500, xp: 55000, level: 20, base: 20, uses: 1, per: 'month', usesLabel: '1 a month' },
 ];
 
-const CRAFT_RULES = [
+export const CRAFT_RULES = [
     'To enter an order you must find a disciple who will sponsor you, then swear loyalty. Revealing the craft gets you expelled and probably hunted.',
     'Abilities are innate, not spells: they need no memorising, but can be dispelled (except alchemy). A failed attempt counts as a use.',
     'Each ability takes one study cycle, paid in advance to the teacher. At the end roll d20 under Intelligence, or study it again.',
@@ -25,13 +26,13 @@ const CRAFT_RULES = [
     'A roll of 01 is always a mishap (see each ability).',
 ];
 
-const SECRET_CRAFTS = {
+export const SECRET_CRAFTS = {
     alchemy: {
         name: 'Alchemy', order: 'The Masters of Alchemy', title: 'Alchemist', bookName: "Alchemist's Codex", page: 70,
         summary: 'Rare ingredients and compounds; the alteration of matter, energy or bodies. Abilities are laboratory experiments, not spells: 1d6 hours at the 1st circle up to 5d6 at the 5th, uninterrupted (-5% per minor interruption). One experiment at a time.',
         notes: [
-            'Laboratory: 5,000 dc per circle (25,000 dc for a High Master). Components cost 500 dc a month plus 1,000 dc per experiment; in Glantri City finding them takes a week per 1,000 dc, twice that elsewhere.',
-            'Field laboratory: 3,000 dc per circle, usable up to the 3rd circle; ten uses, then 500 dc to restock. Chances of success are halved.',
+            'Laboratory: 5,000 gp per circle (25,000 gp for a High Master). Components cost 500 gp a month plus 1,000 gp per experiment; in Glantri City finding them takes a week per 1,000 gp, twice that elsewhere.',
+            'Field laboratory: 3,000 gp per circle, usable up to the 3rd circle; ten uses, then 500 gp to restock. Chances of success are halved.',
         ],
         detail: { key: 'lab', label: 'Laboratory', options: ['Full laboratory', 'Field laboratory (chances halved)', 'None'] },
         abilities: [
@@ -39,8 +40,8 @@ const SECRET_CRAFTS = {
             { id: 'alch_prep', circle: 1, name: 'Alchemical Preparation', text: 'Concoct a powder, balm or liquid with a specific effect. The formula must first be researched in a laboratory (as spell research) and written in the Codex. Preparations last 1d4 days. Not magical, but they can imitate neutralize poison, cure disease, cure light wounds (1d6 hp per character per day) or purify food and water, or make poisons, inflammable oil, smoke devices. The DM rolls in secret; 01 means harmful components.' },
             { id: 'alch_findmagic', circle: 2, name: 'Find Magical Components', text: 'As Find Components, but identifies the components of magical potions and items, and detects the kind of energy radiating from an item (electrical, Radiance, magical...). 01: a false interpretation.' },
             { id: 'alch_magprep', circle: 2, name: 'Magical Preparation', text: 'As Alchemical Preparation, but creates magical or clerical potions at half price without knowing the spells. Use the normal chance for making potions or the alchemist\'s success roll, whichever is better. Powders, balms, pills or oils are possible. They last 1d4 days per level of the alchemist. 01: a flaw in the components (effects up to the DM).' },
-            { id: 'alch_transmute', circle: 3, name: 'Transmute Matter', text: 'Change one non-living object into another non-living matter (minerals, crystals, metals, gas, liquid, wood, hides, bone...). Up to 10 cn per level, 1 cu. ft. of gas or 1 quart of liquid per level; the result weighs the same, remaining matter burns away. The original must be a single item. Gems made are worth 1 dc per level per cn. 01: a fireball, 1d6 per 10 cn transmuted (max 20d6, save for half).' },
-            { id: 'alch_energy', circle: 4, name: 'Transcend Energy', text: 'Focus energy into matter: a bolt from the sky in a storm, the Radiance (Brotherhood members), concentrated sunlight in a solar eruption, or spells dealing 60d6 at once. Recharges magic items, animates golems or constructs (1 HD per level), reverses ageing (1 week per level) or recalls a creature to life (dead no more than 1 day per level). Needs a laboratory device with a 12,000 dc component, destroyed at each use. 01: a fireball destroys the laboratory (1d6 per level, max 20d6, save for half).' },
+            { id: 'alch_transmute', circle: 3, name: 'Transmute Matter', text: 'Change one non-living object into another non-living matter (minerals, crystals, metals, gas, liquid, wood, hides, bone...). Up to 10 cn per level, 1 cu. ft. of gas or 1 quart of liquid per level; the result weighs the same, remaining matter burns away. The original must be a single item. Gems made are worth 1 gp per level per cn. 01: a fireball, 1d6 per 10 cn transmuted (max 20d6, save for half).' },
+            { id: 'alch_energy', circle: 4, name: 'Transcend Energy', text: 'Focus energy into matter: a bolt from the sky in a storm, the Radiance (Brotherhood members), concentrated sunlight in a solar eruption, or spells dealing 60d6 at once. Recharges magic items, animates golems or constructs (1 HD per level), reverses ageing (1 week per level) or recalls a creature to life (dead no more than 1 day per level). Needs a laboratory device with a 12,000 gp component, destroyed at each use. 01: a fireball destroys the laboratory (1d6 per level, max 20d6, save for half).' },
             { id: 'alch_mutate', circle: 5, name: 'Mutate Lifeform', text: 'High Master. Alter part or all of your body (or a helpless man-sized victim\'s) into a mineral, metal, gas, liquid, crystal or another living flesh, gaining its innate abilities (troll flesh gives claws and bite, not regeneration; dragon flesh no breath). Only appearance and consistency change. 01: the recipient becomes that matter or lifeform for good.' },
         ],
     },
@@ -120,7 +121,7 @@ const SECRET_CRAFTS = {
             { id: 'cry_matter', circle: 1, name: 'Runes of Matter', text: 'Research runes for non-living materials (gold, steel, granite, sand, crystal, water, glass, leather, silk, tar...), each as a common 1st-level spell. With the rune you reshape matter within a one-foot sphere per level for 1d4 rounds; the change then becomes permanent or reverts, as you choose.' },
             { id: 'cry_life', circle: 2, name: 'Runes of Life', text: 'Research runes for non-intelligent or animal-intelligence life (fox, eagle, zombie, gray ooze, oak, iron statue, rust monster...), each as a 3rd-level spell. Affect up to your level in HD (or a one-foot sphere per level): a telepathic link, and the creature follows your orders as if charmed. One turn per level.' },
             { id: 'cry_power', circle: 3, name: 'Runes of Power', text: 'Research runes for energies (fire, cold, electricity, wind, light, gravity...), each as a 5th-level spell. Alter an energy within a one-foot sphere per level: up to 1d6 per level (max 20d6), or reduce its damage. Lasts up to 1 round per level.' },
-            { id: 'cry_magic', circle: 4, name: 'Runes of Magic', text: 'Research runes for spell effects you know (each as a 7th-level spell) and inscribe one on an item with a trigger; it turns invisible (detect magic finds it, dispel magic removes it). Build magic circles that guard against an effect or a creature type. Five runes on one circle make it permanent; five runes of magic animate a golem (1 HD per level; 5,000 dc of components per asterisk).' },
+            { id: 'cry_magic', circle: 4, name: 'Runes of Magic', text: 'Research runes for spell effects you know (each as a 7th-level spell) and inscribe one on an item with a trigger; it turns invisible (detect magic finds it, dispel magic removes it). Build magic circles that guard against an effect or a creature type. Five runes on one circle make it permanent; five runes of magic animate a golem (1 HD per level; 5,000 gp of components per asterisk).' },
             { id: 'cry_truename', circle: 5, name: 'Truename', text: 'High Master. Find the truename rune of one intelligent being (each as a new 9th-level spell, from 21st level) and command it as a Rune of Life. You can also read its memorised spells (Intelligence check) and cast them yourself.' },
         ],
     },
@@ -146,7 +147,7 @@ const SECRET_CRAFTS = {
 };
 
 // Complementary courses of the Great School (p. 59). One at a time; finished on reaching the next level.
-const SCHOOL_COURSES = [
+export const SCHOOL_COURSES = [
     { id: 'agility', name: 'Agility Training', text: 'Roll d20 under Dexterity to cast while moving at a normal walking pace. Riding or dodging attacks adds a -1 to -10 penalty. If the roll fails the spell is lost.' },
     { id: 'companion', name: 'Conjure Companion', text: 'Summon a creature as your companion during a full moon: 2% per level, -10% per asterisk, using a part of that creature as the component. It has your level in hp and 1 HD per 2 points of Intelligence above 10, Intelligence 9-18, your alignment, and a mental link you can see and hear through. One at a time; it cannot be dismissed. If it dies you take damage equal to its hp and cannot conjure another for a year.' },
     { id: 'languages', name: 'Learning Languages', text: 'Learn one extra language per course, up to the number your Intelligence allows. Almost any language is taught.', repeatable: true },
@@ -157,7 +158,7 @@ const SCHOOL_COURSES = [
 ];
 
 // The Secret of the Radiance (pp. 68, 77-78). Nobility rank: Baron 1 ... Prince 7.
-const RADIANCE_RANKS = [
+export const RADIANCE_RANKS = [
     { rank: 1, title: 'Baron',    callRange: 24 },
     { rank: 2, title: 'Viscount', callRange: 48 },
     { rank: 3, title: 'Count',    callRange: 72 },
@@ -166,16 +167,16 @@ const RADIANCE_RANKS = [
     { rank: 6, title: 'Archduke', callRange: 144 },
     { rank: 7, title: 'Prince',   callRange: 168 },
 ];
-const RADIANCE_BODY_PARTS = ['Left hand', 'Right hand', 'Left arm', 'Right arm', 'Left leg', 'Right leg', 'Chest', 'Back', 'Head', 'Face'];
-const RADIANCE_RULES = [
-    'The Radiance is drawn only near your receptacle: a single crystal of at least 4,000 cn enchanted as a permanent 6th-level effect (36,000 dc). It must stay within your own dominion; the Brotherhood\'s first law is to draw the power of Rad only from your own fief.',
+export const RADIANCE_BODY_PARTS = ['Left hand', 'Right hand', 'Left arm', 'Right arm', 'Left leg', 'Right leg', 'Chest', 'Back', 'Head', 'Face'];
+export const RADIANCE_RULES = [
+    'The Radiance is drawn only near your receptacle: a single crystal of at least 4,000 cn enchanted as a permanent 6th-level effect (36,000 gp). It must stay within your own dominion; the Brotherhood\'s first law is to draw the power of Rad only from your own fief.',
     'Every use of a Radiance spell has a 1% chance to rot a body part (hand, arm, leg, chest, back, head or face; ten in all), a disease no mortal magic heals. If the face or head rots you may lose Charisma, sight, hearing or speech. When the whole body is affected the wizard becomes a lich (21st level or more) or a zombie-like creature.',
     'Radiance spells are researched at twice the normal cost with half the normal chance. They cannot be bought or stolen; the ingredients and lore come from quests.',
     'The higher your title, the closer to the capital your dominion and the more power you can draw.',
 ];
 
 // Spell research and enchantment (pp. 64-66).
-const RESEARCH_MATERIALS = [
+export const RESEARCH_MATERIALS = [
     { label: 'Precious stones (gems, crystal)', mod: 6 },
     { label: 'Precious metals (gold, silver)', mod: 4 },
     { label: 'Rare, elaborately carved woods', mod: 2 },
@@ -184,17 +185,18 @@ const RESEARCH_MATERIALS = [
     { label: 'Common stones', mod: -4 },
     { label: 'Other mundane material (bone, claw, leather, powder...)', mod: -6 },
 ];
-const RESEARCH_TIME_LIMITS = [
+export const RESEARCH_TIME_LIMITS = [
     { label: 'No limit', cut: 0 },
     { label: 'Usable hourly', cut: 20 },
     { label: 'Usable daily', cut: 25 },
     { label: 'Usable weekly', cut: 30 },
     { label: 'Usable monthly', cut: 35 },
 ];
-const RESEARCH_RULES = [
+export const RESEARCH_RULES = [
     'Spell research needs a large library (a major city\'s or a Wizard-Prince\'s, or your own) and components, usually from a monster with HD at least equal to the spell level.',
-    'Cost: 1,000 dc x spell level. Time: a week plus a day per 1,000 dc. You spend 1,000 dc a day until the DM calls for the roll, and may stop to adventure and resume later.',
-    'Chance: (Intelligence + level) x 2, minus 3 per spell level for a common spell or 5 for a new one. A roll of 95 or more always fails.',
+    'Cost: 1,000 gp x spell level. Time: a week of initial research, plus a day per 1,000 gp. After the first week you spend 1,000 gp a day until the DM calls for the roll, and may stop to adventure and resume later (pause the project, or count the days by hand).',
+    'Chance: (Intelligence + level) x 2, minus 3 per spell level for a common spell or 5 for a new one. A roll of 95 or more always fails. After a failure you start over, with +5% for each earlier failure at that spell (Rules Cyclopedia).',
     'Magic items need 9th level and a component for each effect. Effects are rolled separately, as new spells (as common spells once you have made that item before). Each interruption costs 5%.',
-    'Your own library must be worth 4,000 dc for 1st-level research plus 2,000 dc per further spell level. Every 2,000 dc above that minimum adds +1% (max +10%), and 10% of the gold spent on each discovery is added to its value.',
+    'Weapons and armour, per +1 (enchanted as a common spell of that level). GAZ3: a weapon costs price x encumbrance x 5, armour price x encumbrance / 3. House rule (Vladar): a melee weapon (price + encumbrance + min. + max. damage) x 40; a missile weapon (the same + long range) x 20; armour (price + encumbrance) x (9 - base AC) x 3, a shield counting as AC 0. Either way at least 100 gp for a weapon and 3,000 gp for armour, rounded up to 10 gp, and a dagger is priced as a short sword. Choose the rule under "Prices" on a weapon or armour project.',
+    'Your own library must be worth 4,000 gp for 1st-level research plus 2,000 gp per further spell level. Every 2,000 gp above that minimum adds +1% (max +10%), and 10% of the gold spent on each discovery is added to its value.',
 ];

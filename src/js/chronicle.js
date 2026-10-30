@@ -1,10 +1,31 @@
 // js/chronicle.js — the character's record: adventure log, level-up records and
 // version history (restore points kept by the main process).
 
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    debouncedSave, escapeHtml, getClassOption, getThac0TableFor, jsStr, okToDiscard,
+    registerModalCloser, resetFormEdits, safeSetText, safeSetVal, sheetConfirm, sheetToast, toRoman,
+    watchFormEdits
+} from './state.js';
+import { getAttacksPerRound, updateCombatVitals } from './combat.js';
+import { openAddWeaponModal } from './weapons.js';
+import { getCasterProfiles, openCompendiumModal } from './magic.js';
+import { getTotalSkillSlots, openAddSkillModal } from './skills.js';
+import { getNaturalArmourClass } from './paperdoll.js';
+import {
+    addSuggestedDailyUses, dailyUseChangesFor, limitedUseAbilities, renderDailyUses
+} from './everyday.js';
+import { backupBeforeLevelUp } from './backups.js';
+import { gameDateText } from './calendar.js';
+import { loadCharacterToUI, saveChanges, saveQueue, showSaveError, switchTab } from './app.js';
+import { patchHtml } from './morph.js';
+
+
 // ---------------------------------------------------------------------------
 // Adventure log
 // ---------------------------------------------------------------------------
-const CHRONICLE_KINDS = {
+export const CHRONICLE_KINDS = {
     xp:       { label: 'Experience',  icon: 'star' },
     subxp:    { label: 'Sub-class XP', icon: 'star' },
     treasure: { label: 'Treasure',    icon: 'coin' },
@@ -19,11 +40,11 @@ const CHRONICLE_KINDS = {
     holding:  { label: 'Holdings',    icon: 'vault' },
     time:     { label: 'Time',        icon: 'hourglass' },
 };
-let chronicleFilter = 'all';
+export let chronicleFilter = 'all';
 
-function fmtNum(n) { return (Math.round(Number(n) || 0)).toLocaleString('en-US'); }
+export function fmtNum(n) { return (Math.round(Number(n) || 0)).toLocaleString('en-US'); }
 
-function addChronicleEntry(kind, text, data = {}) {
+export function addChronicleEntry(kind, text, data = {}) {
     if (!currentCharacter) return null;
     if (!Array.isArray(currentCharacter.chronicle)) currentCharacter.chronicle = [];
     const entry = { id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, at: new Date().toISOString(), kind, text, data };
@@ -34,12 +55,12 @@ function addChronicleEntry(kind, text, data = {}) {
     return entry;
 }
 
-function setChronicleFilter(kind) {
+export function setChronicleFilter(kind) {
     chronicleFilter = kind;
     renderChronicle();
 }
 
-function renderChronicle() {
+export function renderChronicle() {
     const list = document.getElementById('chronicle-list');
     const count = document.getElementById('chronicle-count');
     if (!list) return;
@@ -48,18 +69,18 @@ function renderChronicle() {
                      level: e => e.kind === 'level' || e.kind === 'training', realm: e => e.kind === 'arcana' || e.kind === 'dominion',
                      other: e => ['edit', 'restore', 'note', 'companion', 'holding', 'time'].includes(e.kind) };
     const shown = all.filter(groups[chronicleFilter] || groups.all).slice().reverse();     // newest first
-    if (count) count.innerText = all.length;
+    if (count) count.innerText = String(all.length);
     document.querySelectorAll('[data-chronicle-filter]').forEach(b => b.classList.toggle('on', b.dataset.chronicleFilter === chronicleFilter));
 
     if (!shown.length) {
-        list.innerHTML = `<div class="ledger-note" style="padding: 10px 0;">${all.length ? 'Nothing of this kind yet.' : 'No entries yet. XP awards, treasure shares, level-ups and edits will be recorded here.'}</div>`;
+        patchHtml(list, `<div class="ledger-note" style="padding: 10px 0;">${all.length ? 'Nothing of this kind yet.' : 'No entries yet. XP awards, treasure shares, level-ups and edits will be recorded here.'}</div>`);
         return;
     }
-    list.innerHTML = shown.map(e => {
+    patchHtml(list, shown.map(e => {
         const meta = CHRONICLE_KINDS[e.kind] || CHRONICLE_KINDS.note;
         const when = new Date(e.at);
-        const date = isNaN(when) ? '' : when.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-        const time = isNaN(when) ? '' : when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+        const date = isNaN(when.getTime()) ? '' : when.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        const time = isNaN(when.getTime()) ? '' : when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
         return `
             <div class="chronicle-row" data-log-id="${String(e.id).replace(/[^\w-]/g, '')}">
                 <span class="chronicle-icon" title="${escapeHtml(meta.label)}">${getIcon(meta.icon, 16)}</span>
@@ -67,12 +88,12 @@ function renderChronicle() {
                     <div class="chronicle-text">${escapeHtml(e.text)}</div>
                     <div class="chronicle-meta">${escapeHtml(meta.label)}${e.gameDate ? ` · <span class="chronicle-gamedate" title="In-game date">${escapeHtml(e.gameDate)}</span>` : ''} · ${escapeHtml(date)} ${escapeHtml(time)}</div>
                 </div>
-                <button type="button" class="icon-btn danger" onclick="deleteChronicleEntry('${String(e.id).replace(/[^\w-]/g, '')}')" title="Delete entry (does not change your totals)" aria-label="Delete entry">${getIcon('close', 14)}</button>
+                <button type="button" class="icon-btn danger" data-on-click="deleteChronicleEntry('${jsStr(String(e.id).replace(/[^\w-]/g, ''))}')" title="Delete entry (does not change your totals)" aria-label="Delete entry">${getIcon('close', 14)}</button>
             </div>`;
-    }).join('');
+    }).join(''));
 }
 
-async function deleteChronicleEntry(id) {
+export async function deleteChronicleEntry(id) {
     if (!currentCharacter || !Array.isArray(currentCharacter.chronicle)) return;
     const ok = await sheetConfirm('Delete this log entry? Your XP, coins and hit points are not changed.', 'Delete');
     if (!ok) return;
@@ -81,7 +102,7 @@ async function deleteChronicleEntry(id) {
     if (typeof debouncedSave === 'function') debouncedSave();
 }
 
-function addChronicleNote() {
+export function addChronicleNote() {
     const input = document.getElementById('chronicle-note-input');
     const text = input ? input.value.trim() : '';
     if (!text || !currentCharacter) return;
@@ -91,7 +112,7 @@ function addChronicleNote() {
 
 // Manual edits of XP and levels are logged with their before/after values, so the
 // record always explains the totals. The value is captured when the field gains focus.
-const TRACKED_FIELDS = {
+export const TRACKED_FIELDS = {
     'char-xp':       { label: 'XP',              read: () => Number(currentCharacter?.experiencePoints) || 0, fmt: fmtNum },
     'char-level':    { label: 'Level',           read: () => Number(currentCharacter?.level) || 1, fmt: v => v },
     'char-subxp':    { label: 'Sub-class XP',    read: () => Number(currentCharacter?.subClassXP) || 0, fmt: fmtNum },
@@ -119,19 +140,19 @@ document.addEventListener('change', e => {
 // ---------------------------------------------------------------------------
 // Level-up walkthrough: hit points, what changes, and what to do next
 // ---------------------------------------------------------------------------
-let pendingLevelUp = null;
+export let pendingLevelUp = null;
 
 // The character as it is at a level, or at a stage before 1st level (creature heroes).
-function charAt(character, lvl, stage) {
+export function charAt(character, lvl, stage) {
     const info = ClassesDatabase[character.characterClass] || {};
     if (stage) return { ...character, level: 1, experiencePoints: stage.xp };
     const minXp = (info.xpTable && info.xpTable[lvl]) || 0;
     return { ...character, level: lvl, experiencePoints: Math.max(Number(character.experiencePoints) || 0, minXp, 0) };
 }
-function withLevel(character, level) { return charAt(character, level, null); }
+export function withLevel(character, level) { return charAt(character, level, null); }
 
 // Saving throw row [death, wands, paralysis, breath, spells] at a level or stage (no Wisdom or items).
-function savesAt(character, lvl, stage) {
+export function savesAt(character, lvl, stage) {
     const info = ClassesDatabase[character.characterClass] || {};
     const own = stage?.saves || info.savesByLevel?.[lvl];
     let row = null;
@@ -144,12 +165,12 @@ function savesAt(character, lvl, stage) {
     const bonus = Number(stage ? stage.saveBonus : info.saveBonus?.[lvl]) || 0;
     return row ? row.map(v => v - bonus) : null;
 }
-function thac0At(character, lvl, stage) {
+export function thac0At(character, lvl, stage) {
     if (stage) return stage.thac0;
     const t = (typeof getThac0TableFor === 'function' && getThac0TableFor(withLevel(character, lvl))) || ClassesDatabase[character.characterClass]?.thac0;
     return t ? t[lvl] : undefined;
 }
-function hitDiceAt(character, lvl, stage) {
+export function hitDiceAt(character, lvl, stage) {
     const info = ClassesDatabase[character.characterClass] || {};
     if (stage) return { dice: stage.dice, plus: 0, die: stage.die || info.hitDie || 8 };
     const row = Array.isArray(info.hitDiceTable) ? (info.hitDiceTable[lvl] || [0, 0]) : null;
@@ -158,7 +179,7 @@ function hitDiceAt(character, lvl, stage) {
 
 // What changes between two points (levels, or stages before 1st level), and what to do about it.
 // opts: { stageFrom, stageTo, sub } (sub = a sub-class with its own level).
-function describeLevelGains(character, fromLvl, toLvl, opts = {}) {
+export function describeLevelGains(character, fromLvl, toLvl, opts = {}) {
     const info = ClassesDatabase[character.characterClass] || {};
     const option = (typeof getClassOption === 'function') ? getClassOption(character) : null;
     const notes = [], steps = [];
@@ -269,7 +290,7 @@ function describeLevelGains(character, fromLvl, toLvl, opts = {}) {
 }
 
 // opts: { stageFrom, stageTo } for a growing creature, { sub: true } for a sub-class level.
-function openLevelUpDialog(fromLvl, toLvl, opts = {}) {
+export function openLevelUpDialog(fromLvl, toLvl, opts = {}) {
     if (!currentCharacter) return;
     const gains = describeLevelGains(currentCharacter, fromLvl, toLvl, opts);
     pendingLevelUp = { fromLvl, toLvl, gains, opts, done: new Set() };
@@ -299,19 +320,19 @@ function openLevelUpDialog(fromLvl, toLvl, opts = {}) {
     if (hpInput && gains.fixedHp === null && !gains.noHp) setTimeout(() => hpInput.focus(), 50);
 }
 
-function renderLevelUpSteps() {
+export function renderLevelUpSteps() {
     const wrap = document.getElementById('levelup-steps-wrap');
     const box = document.getElementById('levelup-steps');
     if (!wrap || !box || !pendingLevelUp) return;
     const steps = pendingLevelUp.gains.steps || [];
     wrap.style.display = steps.length ? '' : 'none';
-    box.innerHTML = steps.map((st, i) => {
+    patchHtml(box, steps.map((st, i) => {
         const done = pendingLevelUp.done.has(st.key);
-        return `<div class="levelup-step${done ? ' done' : ''}"><span class="levelup-tick">${done ? getIcon('check', 13) : ''}</span><span>${escapeHtml(st.label)}</span><button type="button" class="btn btn-sm" onclick="runLevelUpStep(${i})">${done ? 'Again' : 'Do it'}</button></div>`;
-    }).join('');
+        return `<div class="levelup-step${done ? ' done' : ''}"><span class="levelup-tick">${done ? getIcon('check', 13) : ''}</span><span>${escapeHtml(st.label)}</span><button type="button" class="btn btn-sm" data-on-click="runLevelUpStep(${i})">${done ? 'Again' : 'Do it'}</button></div>`;
+    }).join(''));
 }
 // A step opens its window in front of the level-up window, which waits behind it.
-function runLevelUpStep(i) {
+export function runLevelUpStep(i) {
     const st = pendingLevelUp?.gains.steps?.[i];
     if (!st) return;
     pendingLevelUp.done.add(st.key);
@@ -321,7 +342,7 @@ function runLevelUpStep(i) {
     try { st.run(); } catch (e) { console.error(e); }
 }
 
-function confirmLevelUp(recordHp = true) {
+export function confirmLevelUp(recordHp = true) {
     if (!pendingLevelUp || !currentCharacter) return closeLevelUpDialog();
     const { fromLvl, toLvl, gains, opts } = pendingLevelUp;
     if (opts.sub) {
@@ -356,7 +377,7 @@ function confirmLevelUp(recordHp = true) {
     closeLevelUpDialog();
 }
 
-function closeLevelUpDialog() {
+export function closeLevelUpDialog() {
     pendingLevelUp = null;
     const m = document.getElementById('levelup-modal');
     if (m) m.style.display = 'none';
@@ -364,7 +385,7 @@ function closeLevelUpDialog() {
 
 // "Later": close without writing anything to the log. The level itself is already on the sheet;
 // a short message offers to open the window again.
-function laterLevelUp() {
+export function laterLevelUp() {
     const p = pendingLevelUp;
     closeLevelUpDialog();
     if (!p || typeof sheetToast !== 'function') return;
@@ -374,7 +395,7 @@ function laterLevelUp() {
     });
 }
 // Esc or a click outside = Later (asking first if hit points were typed).
-async function dismissLevelUp() {
+export async function dismissLevelUp() {
     const m = document.getElementById('levelup-modal');
     if (typeof okToDiscard === 'function' && !(await okToDiscard(m))) return;
     laterLevelUp();
@@ -386,13 +407,11 @@ async function dismissLevelUp() {
     m.addEventListener('click', e => { if (e.target === m) dismissLevelUp(); });
     if (typeof registerModalCloser === 'function') registerModalCloser('levelup-modal', dismissLevelUp);
 })();
-window.runLevelUpStep = runLevelUpStep;
-window.laterLevelUp = laterLevelUp;
 
 // ---------------------------------------------------------------------------
 // Version history
 // ---------------------------------------------------------------------------
-async function openHistoryModal() {
+export async function openHistoryModal() {
     const modal = document.getElementById('history-modal');
     const list = document.getElementById('history-list');
     if (!modal || !list) return;
@@ -419,19 +438,19 @@ async function openHistoryModal() {
                     <div class="chronicle-text">${escapeHtml(when.toLocaleString())}</div>
                     <div class="chronicle-meta">${escapeHtml(v.name || '')} · ${escapeHtml(v.characterClass || '')} level ${escapeHtml(String(v.level ?? '?'))} · ${fmtNum(v.experiencePoints)} XP${escapeHtml(hp)}</div>
                 </div>
-                <button type="button" class="btn btn-sm" onclick="restoreVersion('${escapeHtml(v.file)}')">Restore</button>
+                <button type="button" class="btn btn-sm" data-on-click="restoreVersion('${jsStr(v.file)}')">Restore</button>
             </div>`;
     }).join('');
 }
 
-function closeHistoryModal() {
+export function closeHistoryModal() {
     const m = document.getElementById('history-modal');
     if (m) m.style.display = 'none';
 }
 // Read-only window: Esc closes it (the backdrop click is in index.html).
 if (typeof registerModalCloser === 'function') registerModalCloser('history-modal', closeHistoryModal);
 
-async function saveRestorePointNow() {
+export async function saveRestorePointNow() {
     if (!currentCharacter) return;
     if (typeof debouncedSave?.cancel === 'function') debouncedSave.cancel();
     window.__forceRestorePoint = true;
@@ -439,7 +458,7 @@ async function saveRestorePointNow() {
     await openHistoryModal();
 }
 
-async function restoreVersion(file) {
+export async function restoreVersion(file) {
     if (!currentCharacter || !currentFileName) return;
     const when = new Date(Number(String(file).replace('.json', ''))).toLocaleString();
     if (!(await sheetConfirm(`Restore ${currentCharacter.name || 'this character'} to the version saved ${when}?\n\nThe current version is kept as a restore point first.`, 'Restore'))) return;
@@ -461,16 +480,12 @@ async function restoreVersion(file) {
     }
 }
 
-window.addChronicleEntry = addChronicleEntry;
-window.renderChronicle = renderChronicle;
-window.setChronicleFilter = setChronicleFilter;
-window.deleteChronicleEntry = deleteChronicleEntry;
-window.addChronicleNote = addChronicleNote;
-window.openLevelUpDialog = openLevelUpDialog;
-window.confirmLevelUp = confirmLevelUp;
-window.closeLevelUpDialog = closeLevelUpDialog;
-window.describeLevelGains = describeLevelGains;
-window.openHistoryModal = openHistoryModal;
-window.closeHistoryModal = closeHistoryModal;
-window.saveRestorePointNow = saveRestorePointNow;
-window.restoreVersion = restoreVersion;
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    fmtNum, addChronicleEntry, setChronicleFilter, renderChronicle, deleteChronicleEntry,
+    addChronicleNote, charAt, withLevel, savesAt, thac0At, hitDiceAt, describeLevelGains,
+    openLevelUpDialog, renderLevelUpSteps, runLevelUpStep, confirmLevelUp, closeLevelUpDialog,
+    laterLevelUp, dismissLevelUp, openHistoryModal, closeHistoryModal, saveRestorePointNow,
+    restoreVersion
+});

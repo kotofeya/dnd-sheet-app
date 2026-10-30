@@ -1,14 +1,27 @@
-const WEAPON_FEAT_COST = { 'N': 0, 'B': 1, 'S': 2, 'E': 3, 'M': 4, 'G': 5 };
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    debouncedSave, escapeHtml, getClassOption, registerModalCloser, safeSetText, sheetAlert,
+    sheetConfirm
+} from './state.js';
+import { hasDivineCasting } from './character-rules.js';
+import { renderCombatManoeuvres, wrestlingRating } from './combat.js';
+import {
+    freeFeatsForTraining, renderTrainingPanel, startWeaponTraining, trainingDirectEdit
+} from './training.js';
+import { drawingFor } from './morph.js';
+
+export const WEAPON_FEAT_COST = { 'N': 0, 'B': 1, 'S': 2, 'E': 3, 'M': 4, 'G': 5 };
 
 
-function setTargetOpponentMode(mode) {
+export function setTargetOpponentMode(mode) {
     window.currentOpponentMode = mode;
     document.getElementById('target-mode-armed')?.classList.toggle('on', mode === 'armed');
     document.getElementById('target-mode-unarmed')?.classList.toggle('on', mode !== 'armed');
     syncWeaponFeatsUI();
 }
 
-function getTotalWeaponFeats(character) {
+export function getTotalWeaponFeats(character) {
     if (!character) return 0;
     const className = character.characterClass || 'Fighter';
     const lvl = Number(character.level) || 1;
@@ -25,16 +38,32 @@ function getTotalWeaponFeats(character) {
     gainLevels.forEach(gainLvl => {
         if (lvl >= gainLvl) total++;
     });
-    return total;
+    return total + weaponFeatsFromSkills(character);
+}
+// GAZ13 / GAZ10 option: the general skill "Weapon Mastery" trades skill choices for weapon
+// mastery, one choice per mastery step. Each rank of the skill gives one more weapon feat.
+export function weaponFeatsFromSkills(character) {
+    if (!character || !Array.isArray(character.skills)) return 0;
+    return character.skills.filter(s => s && s.skillId === 'weapon_mastery_skill').reduce((n, s) => n + Math.max(1, Number(s.slots) || 1), 0);
 }
 
-function getSpentWeaponFeats(character) {
+// Rules Cyclopedia (Chapter 8): everyone has Basic mastery of striking and wrestling for free, so
+// only the ranks above it cost feats. Mystics still pay for Unarmed Strikes (Dark Dungeons: their
+// martial arts are built on that feat).
+export function hasFreeBasic(weaponId, character) {
+    return weaponId === 'wrestling' || (weaponId === 'unarmed_strikes' && (character && character.characterClass) !== 'Mystic');
+}
+export function weaponFeatCost(weaponId, rank, character) {
+    return Math.max(0, (WEAPON_FEAT_COST[rank] || 0) - (hasFreeBasic(weaponId, character) ? 1 : 0));
+}
+
+export function getSpentWeaponFeats(character) {
     if (!character || !Array.isArray(character.weaponFeats)) return 0;
     // Every trained weapon counts, including ones missing from the weapons database.
-    return character.weaponFeats.reduce((spent, item) => spent + (WEAPON_FEAT_COST[item.rank] || 0), 0);
+    return character.weaponFeats.reduce((spent, item) => spent + weaponFeatCost(item.weaponId, item.rank, character), 0);
 }
 
-function syncWeaponFeatsUI() {
+export function syncWeaponFeatsUI() {
     if (!window.currentCharacter) return;
     if (!Array.isArray(window.currentCharacter.weaponFeats)) {
         window.currentCharacter.weaponFeats = [];
@@ -48,22 +77,25 @@ function syncWeaponFeatsUI() {
     const inTraining = window.currentCharacter.weaponTraining?.active ? 1 : 0;
     const available = total - spent - inTraining;
 
-    window.safeSetText('wf-total-badge', total);
-    window.safeSetText('wf-spent-badge', spent);
+    safeSetText('wf-total-badge', total);
+    const fromSkill = weaponFeatsFromSkills(window.currentCharacter);
+    const totalBadge = document.getElementById('wf-total-badge');
+    if (totalBadge) totalBadge.title = fromSkill ? `${total - fromSkill} from class and level, ${fromSkill} from the Weapon Mastery skill` : '';
+    safeSetText('wf-spent-badge', spent);
     const availBadge = document.getElementById('wf-avail-badge');
     if (availBadge) {
-        availBadge.innerText = available < 0 ? `${-available} overspent` : available;
+        availBadge.innerText = available < 0 ? `${-available} overspent` : String(available);
         availBadge.title = available < 0 ? `More weapon feats are spent than you have: ${-available} too many` : (inTraining ? 'One feat is held by the training in progress' : '');
         availBadge.style.color = available < 0 ? 'var(--danger)' : (available === 0 ? 'var(--text-muted)' : 'var(--good)');
     }
 
     renderWeaponFeatsGrid();
     if (typeof renderTrainingPanel === 'function') renderTrainingPanel();
-    if (typeof window.renderCombatManoeuvres === 'function') window.renderCombatManoeuvres();
+    if (typeof renderCombatManoeuvres === 'function') renderCombatManoeuvres();
 }
 
-function renderWeaponFeatsGrid() {
-    const grid = document.getElementById('weapon-feats-grid');
+export function renderWeaponFeatsGrid() {
+    const grid = drawingFor(document.getElementById('weapon-feats-grid'));
     if (!grid || !window.currentCharacter) return;
 
     grid.innerHTML = '';
@@ -75,7 +107,7 @@ function renderWeaponFeatsGrid() {
         note.className = 'ledger-row mystic-unarmed-note';
         note.innerHTML = `<div class="ledger-note" style="grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--warn);">
             Mystic martial arts (Strike to Kill and Strike to Stun) use the Unarmed Strikes weapon feat, which this mystic does not have.
-            <button type="button" class="btn btn-sm btn-accent" onclick="addMysticUnarmedFeat()">Add Unarmed Strikes (Basic)</button></div>`;
+            <button type="button" class="btn btn-sm btn-accent" data-on-click="addMysticUnarmedFeat()">Add Unarmed Strikes (Basic)</button></div>`;
         grid.appendChild(note);
     }
     if (weapons.length === 0) {
@@ -97,7 +129,7 @@ function renderWeaponFeatsGrid() {
             unknown.style.cssText = 'grid-template-columns: 1fr auto;';
             unknown.innerHTML = `
                 <div style="font-size: 0.85rem; color: var(--danger);">Unknown weapon <code>${escapeHtml(item.weaponId)}</code> (${escapeHtml(item.rank)}) — not in the weapons database</div>
-                <button onclick="removeWeaponFeat(${index})" style="background: transparent; border: none; color: var(--danger); cursor: pointer; font-size: 0.85rem;" title="Untrain Weapon" aria-label="Untrain weapon">${getIcon('close', 15)}</button>
+                <button data-on-click="removeWeaponFeat(${index})" style="background: transparent; border: none; color: var(--danger); cursor: pointer; font-size: 0.85rem;" title="Untrain Weapon" aria-label="Untrain weapon">${getIcon('close', 15)}</button>
             `;
             grid.appendChild(unknown);
             return;
@@ -107,7 +139,7 @@ function renderWeaponFeatsGrid() {
         const tierData = (weaponData[mode] && weaponData[mode][item.rank]) ? weaponData[mode][item.rank] : weaponData[mode]['B'];
         const isMissile = weaponData.type === 'missile';
 
-        // Проверка надетого в руку оружия из Paperdoll
+        // Is the weapon held in a hand on the paperdoll?
         const mainWeaponItem = window.currentCharacter.paperdoll?.mainHand;
         // Link the held item to this feat by weapon id; fall back to an exact name match
         // for items saved before ids were stored (never a substring, which matched every sword).
@@ -132,6 +164,7 @@ function renderWeaponFeatsGrid() {
         }
 
         const finalToHitBonus = tierData.toHit + (isMissile ? dexMod : strMod) + magicWeaponBonus + archerBonus;
+        const isWrestling = item.weaponId === 'wrestling' && typeof wrestlingRating === 'function';
         const weaponThac0 = baseThac0 - finalToHitBonus;
 
         let finalDamage = tierData.damage;
@@ -164,17 +197,18 @@ function renderWeaponFeatsGrid() {
         const RANK_NAMES = { N: 'Unskilled', B: 'Basic', S: 'Skilled', E: 'Expert', M: 'Master', G: 'Grand Master' };
         const prevName = currRankIdx > 0 ? RANK_NAMES[rankOrder[currRankIdx - 1]] : '';
         const downBtnHtml = currRankIdx > 0
-            ? `<button type="button" class="icon-btn" onclick="downgradeWeaponFeat(${index})" title="Lower to ${prevName} (gives back its feats)" aria-label="Lower ${escapeHtml(weaponData.name)} to ${prevName}">${getIcon('down', 15)}</button>`
+            ? `<button type="button" class="icon-btn" data-on-click="downgradeWeaponFeat(${index})" title="Lower to ${prevName} (gives back its feats)" aria-label="Lower ${escapeHtml(weaponData.name)} to ${prevName}">${getIcon('down', 15)}</button>`
             : '';
         const direct = typeof trainingDirectEdit === 'function' ? trainingDirectEdit() : true;
         const trainingThis = window.currentCharacter.weaponTraining?.active?.weaponId === item.weaponId;
         const canRaise = !isLevel1 && currRankIdx < rankOrder.length - 1;
         const nextName = canRaise ? RANK_NAMES[rankOrder[currRankIdx + 1]] : '';
         // Two ways up: train (Dark Dungeons Chapter 11) or just set the rank.
+        const noFeat = typeof freeFeatsForTraining === 'function' && freeFeatsForTraining() < 1;
         const trainBtn = canRaise && !direct && !trainingThis
-            ? `<button type="button" class="btn btn-sm wpn-rank-btn" onclick="upgradeWeaponFeat(${index})" title="Begin training to ${nextName} (uses a free weapon feat; takes weeks)" aria-label="Train ${escapeHtml(weaponData.name)} to ${nextName}">Train</button>` : '';
+            ? `<button type="button" class="btn btn-sm wpn-rank-btn${noFeat ? ' no-feat' : ''}" data-on-click="upgradeWeaponFeat(${index})" title="${noFeat ? 'No free weapon feat to train with: feats come with new levels (Set rank still works)' : `Begin training to ${nextName} (uses a free weapon feat; takes weeks)`}" aria-label="Train ${escapeHtml(weaponData.name)} to ${nextName}">Train</button>` : '';
         const directBtn = canRaise && !trainingThis
-            ? `<button type="button" class="btn btn-sm wpn-rank-btn" onclick="upgradeWeaponFeat(${index}, true)" title="Raise to ${nextName} now, without training" aria-label="Set ${escapeHtml(weaponData.name)} to ${nextName} without training">Set rank</button>` : '';
+            ? `<button type="button" class="btn btn-sm wpn-rank-btn" data-on-click="upgradeWeaponFeat(${index}, true)" title="Raise to ${nextName} now, without training" aria-label="Set ${escapeHtml(weaponData.name)} to ${nextName} without training">Set rank</button>` : '';
         const upBtnHtml = (trainingThis ? `<span class="tag" style="color: var(--arcane);" title="In training">training</span>` : trainBtn) + directBtn;
 
         const isAllowedByClass = canCharacterUseWeapon(weaponData, window.currentCharacter);
@@ -190,7 +224,6 @@ function renderWeaponFeatsGrid() {
         // used one-handed (Compendium: no shield while it is used two-handed).
         const hasShield = Boolean(window.currentCharacter.paperdoll?.offHand?.isShield);
         if (hasShield && weaponData.type === '2h-melee') tags.push(`<span class="tag" style="color: var(--warn);" title="Two-handed weapon: remove the shield to use it">Needs both hands</span>`);
-        if (hasShield && weaponData.type === 'versatile') tags.push(`<span class="tag" style="color: var(--warn);" title="With a shield this weapon can only be used one-handed">One-handed only (shield)</span>`);
 
         const specialParts = [];
         if (tierData.acBonus) specialParts.push(`${tierData.acBonus} AC`);
@@ -210,18 +243,52 @@ function renderWeaponFeatsGrid() {
                 <span class="rank-seal" title="${RANK_NAMES[item.rank] || item.rank}">${escapeHtml(item.rank)}</span>
                 ${upBtnHtml}
             </div>
-            <div class="ledger-num">${finalToHitBonus >= 0 ? '+' + finalToHitBonus : finalToHitBonus}</div>
-            <div class="ledger-num rubric">${weaponThac0}</div>
+            <div class="ledger-num">${isWrestling ? '—' : (finalToHitBonus >= 0 ? '+' + finalToHitBonus : finalToHitBonus)}</div>
+            <div class="ledger-num rubric"${isWrestling ? ' title="Wrestling rating: wrestling uses no attack roll (see Unarmed Combat)"' : ''}>${isWrestling ? `WR ${wrestlingRating(window.currentCharacter).total}` : weaponThac0}</div>
             <div class="ledger-num" style="font-size: 1.1rem;">${damageHtml}</div>
             <div class="ledger-note">${specialParts.length || mysticNote ? escapeHtml([...specialParts, mysticNote].filter(Boolean).join(' · ')) : '—'}</div>
-            <div class="ledger-actions"><button type="button" class="icon-btn danger" onclick="removeWeaponFeat(${index})" title="Untrain weapon" aria-label="Untrain ${escapeHtml(weaponData.name)}">${getIcon('close', 15)}</button></div>
+            <div class="ledger-actions"><button type="button" class="icon-btn danger" data-on-click="removeWeaponFeat(${index})" title="Untrain weapon" aria-label="Untrain ${escapeHtml(weaponData.name)}">${getIcon('close', 15)}</button></div>
         `;
         grid.appendChild(row);
+
+        // A versatile weapon (bastard sword) is used one- or two-handed, with its own figures each way.
+        const twoKey = mode === 'unarmed' ? 'twoHandedUnarmed' : 'twoHandedArmed';
+        if (weaponData.type === 'versatile' && weaponData[twoKey]) {
+            const tier2 = weaponData[twoKey][item.rank] || weaponData[twoKey].B;
+            const cls = window.currentCharacter.characterClass || '';
+            // Thieves and those who fight like them (Rake, Bandit, Assassin, woodrakes, sidhe rogues) never use two-handed melee.
+            const oneHandOnly = /one[- ]handed (melee )?weapons?|no two-handed melee/i.test(window.ClassesDatabase?.[cls]?.allowedWeapons || '')
+                || ['Assassin', 'Woodrake', 'Sidhe (Rogue)'].includes(cls);
+            const toHit2 = finalToHitBonus - tierData.toHit + tier2.toHit;
+            const dmg2 = String(tier2.damage) + finalDamage.substring(String(tierData.damage).length);
+            const special2 = [];
+            if (tier2.acBonus) special2.push(`${tier2.acBonus} AC`);
+            if (tier2.deflect) special2.push(`Deflect ${tier2.deflect}`);
+            if (tier2.special) special2.push(tier2.special);
+            if (tier2.range) special2.push(`Range ${tier2.range}`);
+            const why = oneHandOnly ? 'Your class uses it one-handed only' : hasShield ? 'Not with a shield' : '';
+            const name1 = row.querySelector('.ledger-name');
+            if (name1) name1.insertAdjacentHTML('afterend', '<span class="eyebrow wpn-grip">one-handed</span>');
+            const row2 = document.createElement('div');
+            row2.className = 'ledger-row ledger-subrow' + (why ? ' wpn-grip-off' : '');
+            row2.innerHTML = `
+                <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0;">
+                    <span class="ledger-name wpn-grip-name">${escapeHtml(weaponData.name)}</span><span class="eyebrow wpn-grip" title="Same mastery rank as above, used with both hands">two-handed</span>
+                    ${why ? `<span class="sub-caption" style="margin: 0;">${escapeHtml(why)}</span>` : ''}
+                </div>
+                <div class="rank-cell"></div>
+                <div class="ledger-num">${toHit2 >= 0 ? '+' + toHit2 : toHit2}</div>
+                <div class="ledger-num rubric">${baseThac0 - toHit2}</div>
+                <div class="ledger-num" style="font-size: 1.1rem;">${escapeHtml(dmg2)}</div>
+                <div class="ledger-note">${special2.length ? escapeHtml(special2.join(' · ')) : '—'}</div>
+                <div class="ledger-actions"></div>`;
+            grid.appendChild(row2);
+        }
     });
 }
 
 // "Sword, Short" matches "Short Sword", "short sword +1", "Sword, Short" — but not "Sword, Normal".
-function weaponNameMatches(itemName, dbName) {
+export function weaponNameMatches(itemName, dbName) {
     const words = str => String(str || '').toLowerCase().replace(/[+-]\d+/g, '').split(/[^a-z]+/).filter(Boolean).sort().join(' ');
     return words(itemName) !== '' && words(itemName) === words(dbName);
 }
@@ -229,19 +296,19 @@ function weaponNameMatches(itemName, dbName) {
 // A patron's favoured weapons are listed like "Short swords, Clubs".
 // Each entry must name this exact weapon (plural "s" ignored), so "Short swords"
 // favours "Sword, Short" but not every weapon with "sword" in its name.
-function isPatronWeaponFor(weaponData, character) {
+export function isPatronWeaponFor(weaponData, character) {
     const deity = character && character.deity ? window.GlobalDeitiesDatabase?.[character.deity] : null;
     return Boolean(deity && weaponListMatches(deity.weapons, weaponData));
 }
 
 // A weapon the patron also allows (Codex: "allowed all bludgeoning weapons and short sword").
-function isPatronAllowedWeapon(weaponData, character) {
+export function isPatronAllowedWeapon(weaponData, character) {
     const deity = character && character.deity ? window.GlobalDeitiesDatabase?.[character.deity] : null;
     return Boolean(deity && weaponListMatches(deity.allowedWeapons, weaponData));
 }
 
 // Codex weapon names that the Rules Cyclopedia list calls something else.
-const PATRON_WEAPON_SYNONYMS = {
+export const PATRON_WEAPON_SYNONYMS = {
     'longsword': 'Sword, Normal', 'long sword': 'Sword, Normal', 'broadsword': 'Sword, Normal', 'sword': 'Sword, Normal',
     'gladius': 'Sword, Short', 'quarterstaff': 'Staff', 'warhammer': 'Hammer, War', 'war hammer': 'Hammer, War',
     'battleaxe': 'Axe, Battle', 'battle axe': 'Axe, Battle', 'hand axe': 'Axe, Hand', 'morning star': 'Morningstar',
@@ -249,7 +316,7 @@ const PATRON_WEAPON_SYNONYMS = {
     'long bow': 'Bow, Long', 'longbow': 'Bow, Long', 'short bow': 'Bow, Short', 'shortbow': 'Bow, Short',
     'two handed sword': 'Sword, Two-Handed', 'two-handed sword': 'Sword, Two-Handed', 'blowpipe': 'Blowgun, Small',
 };
-function weaponListMatches(list, weaponData) {
+export function weaponListMatches(list, weaponData) {
     if (!list || !weaponData) return false;
     return String(list).split(',').some(raw => {
         const entry = raw.trim();
@@ -267,30 +334,30 @@ function weaponListMatches(list, weaponData) {
     });
 }
 
-function showWeaponModalError(msg) {
+export function showWeaponModalError(msg) {
     const el = document.getElementById('weapon-modal-error');
     if (el) { el.innerText = msg; el.style.display = 'block'; }
 }
 
-function clearWeaponModalError() {
+export function clearWeaponModalError() {
     const el = document.getElementById('weapon-modal-error');
     if (el) el.style.display = 'none';
 }
 
-function handleWeaponModalBackdrop(event) {
+export function handleWeaponModalBackdrop(event) {
     if (event.target && event.target.id === 'weapon-modal') closeAddWeaponModal();
 }
 if (typeof registerModalCloser === 'function') registerModalCloser('weapon-modal', closeAddWeaponModal);
 
-function closeAddWeaponModal() {
+export function closeAddWeaponModal() {
     const modal = document.getElementById('weapon-modal');
     if (modal) modal.style.display = 'none';
     clearWeaponModalError();
 }
 
 // "Train it" (a new weapon is trained to Basic) or "Add directly" at the chosen rank.
-let weaponAddMode = 'direct';
-function setWeaponAddMode(mode) {
+export let weaponAddMode = 'direct';
+export function setWeaponAddMode(mode) {
     weaponAddMode = mode === 'train' ? 'train' : 'direct';
     const train = weaponAddMode === 'train';
     const r = document.getElementById(train ? 'weapon-mode-train' : 'weapon-mode-direct'); if (r) r.checked = true;
@@ -299,25 +366,32 @@ function setWeaponAddMode(mode) {
     const saveBtn = document.getElementById('weapon-modal-save'); if (saveBtn) saveBtn.style.display = train ? 'none' : '';
     updateWeaponCostPreview();
 }
-function weaponFeatsText(n) { return `${n} weapon feat${n === 1 ? '' : 's'}`; }
-function updateWeaponCostPreview() {
+export function weaponFeatsText(n) { return `${n} weapon feat${n === 1 ? '' : 's'}`; }
+export function updateWeaponCostPreview() {
     const rankSelect = document.getElementById('weapon-rank-select');
     const costDisplay = document.getElementById('weapon-cost-preview');
     if (!rankSelect || !costDisplay) return;
     const training = weaponAddMode === 'train' && document.getElementById('weapon-mode-group')?.style.display !== 'none';
-    const cost = training ? 1 : (WEAPON_FEAT_COST[rankSelect.value] || 1);
+    const weaponId = document.getElementById('weapon-select')?.value || '';
+    const cost = training ? 1 : weaponFeatCost(weaponId, rankSelect.value, window.currentCharacter);
+    if (!training && cost === 0) {
+        costDisplay.textContent = 'Free: everyone has Basic in unarmed combat';
+        costDisplay.style.color = 'var(--accent-gold)';
+        return;
+    }
     const free = window.currentCharacter ? freeWeaponFeats(window.currentCharacter) : 0;
     const freeText = free < 0 ? `${weaponFeatsText(-free).replace('weapon ', '')} overspent already`
         : free >= cost ? `${free} free` : `only ${free} free`;
-    costDisplay.textContent = `Costs ${weaponFeatsText(cost)}${training ? ' (Basic)' : ''} · ${freeText}`;
+    const trainsTo = hasFreeBasic(weaponId, window.currentCharacter) ? 'Skilled' : 'Basic';
+    costDisplay.textContent = `Costs ${weaponFeatsText(cost)}${training ? ` (${trainsTo})` : ''} · ${freeText}`;
     costDisplay.style.color = free < cost ? 'var(--danger)' : 'var(--accent-gold)';
 }
 
-function canCharacterUseWeapon(weaponData, character) {
+export function canCharacterUseWeapon(weaponData, character) {
     if (!weaponData || !character) return false;
     let className = character.characterClass || 'Fighter';
     // A class option may narrow the weapons (Shadow Shaman: bludgeoning only, as a Cleric).
-    const option = (typeof window.getClassOption === 'function') ? window.getClassOption(character) : null;
+    const option = (typeof getClassOption === 'function') ? getClassOption(character) : null;
     if (option && option.weaponsAs) className = option.weaponsAs;
 
     // A divine caster may also use the patron's favoured and allowed weapons (Codex Immortalis).
@@ -327,7 +401,7 @@ function canCharacterUseWeapon(weaponData, character) {
     return Array.isArray(weaponData.useableBy) && weaponData.useableBy.includes(className);
 }
 
-function updateRankSelectOptions() {
+export function updateRankSelectOptions() {
     const rankSelect = document.getElementById('weapon-rank-select');
     if (!rankSelect || !window.currentCharacter) return;
 
@@ -358,7 +432,7 @@ function updateRankSelectOptions() {
     updateWeaponCostPreview();
 }
 
-function populateWeaponSelectOptions() {
+export function populateWeaponSelectOptions() {
     const select = document.getElementById('weapon-select');
     const filterBox = document.getElementById('weapon-ignore-class-filter');
     const showAll = filterBox ? filterBox.checked : false;
@@ -397,7 +471,7 @@ function populateWeaponSelectOptions() {
     });
 }
 
-function openAddWeaponModal() {
+export function openAddWeaponModal() {
     const modal = document.getElementById('weapon-modal');
     const filterBox = document.getElementById('weapon-ignore-class-filter');
     if (!modal) return;
@@ -418,15 +492,15 @@ function openAddWeaponModal() {
 }
 
 // Weapon feats not yet spent (a training in progress holds one).
-function freeWeaponFeats(ch) {
+export function freeWeaponFeats(ch) {
     return getTotalWeaponFeats(ch) - getSpentWeaponFeats(ch) - (ch.weaponTraining?.active ? 1 : 0);
 }
-async function confirmFeatCost(ch, cost) {
+export async function confirmFeatCost(ch, cost) {
     const free = freeWeaponFeats(ch);
     if (cost <= 0 || free >= cost) return true;
     return sheetConfirm(`That needs ${cost} weapon feat${cost > 1 ? 's' : ''}, but only ${Math.max(0, free)} ${free === 1 ? 'is' : 'are'} free. Do it anyway (your feats will show as overspent)?`, 'Do it anyway');
 }
-async function saveCharacterWeapon(directly = false) {
+export async function saveCharacterWeapon(directly = false) {
     if (!window.currentCharacter) return;
     clearWeaponModalError();
 
@@ -442,7 +516,13 @@ async function saveCharacterWeapon(directly = false) {
     }
     // Above 1st level a feat is spent through training unless ranks are being edited directly.
     if (!directly && !isLevel1 && typeof trainingDirectEdit === 'function' && !trainingDirectEdit()) {
-        const known = (window.currentCharacter.weaponFeats || []).find(w => w.weaponId === weaponId);
+        let known = (window.currentCharacter.weaponFeats || []).find(w => w.weaponId === weaponId);
+        // Striking and wrestling start at a free Basic: training goes on to Skilled.
+        if (!known && hasFreeBasic(weaponId, window.currentCharacter)) {
+            if (!Array.isArray(window.currentCharacter.weaponFeats)) window.currentCharacter.weaponFeats = [];
+            known = { weaponId, rank: 'B', isEquipped: true };
+            window.currentCharacter.weaponFeats.push(known);
+        }
         closeAddWeaponModal();
         startWeaponTraining(weaponId, known ? null : 'B');
         return;
@@ -460,7 +540,7 @@ async function saveCharacterWeapon(directly = false) {
         showWeaponModalError('First-level characters cannot spend multiple feats on the same weapon.');
         return;
     }
-    const featCost = (WEAPON_FEAT_COST[rank] || 0) - (existing ? (WEAPON_FEAT_COST[existing.rank] || 0) : 0);
+    const featCost = weaponFeatCost(weaponId, rank, window.currentCharacter) - (existing ? weaponFeatCost(weaponId, existing.rank, window.currentCharacter) : 0);
     if (!(await confirmFeatCost(window.currentCharacter, featCost))) return;
     if (existing) {
         existing.rank = rank;
@@ -469,22 +549,22 @@ async function saveCharacterWeapon(directly = false) {
     }
 
     closeAddWeaponModal();
-    if (typeof window.debouncedSave === 'function') window.debouncedSave();
+    if (typeof debouncedSave === 'function') debouncedSave();
     syncWeaponFeatsUI();
 }
 
-async function removeWeaponFeat(index) {
+export async function removeWeaponFeat(index) {
     if (!window.currentCharacter || !window.currentCharacter.weaponFeats) return;
     const wf = window.currentCharacter.weaponFeats[index];
     const wname = wf ? (window.GlobalWeaponsDatabase?.[wf.weaponId]?.name || wf.weaponId) : '';
     const isConfirmed = await sheetConfirm(wname ? `Untrain ${wname}? Its weapon feats become free again.` : 'Remove this weapon feat?', 'Untrain');
     if (!isConfirmed) return;
     window.currentCharacter.weaponFeats.splice(index, 1);
-    if (typeof window.debouncedSave === 'function') window.debouncedSave();
+    if (typeof debouncedSave === 'function') debouncedSave();
     syncWeaponFeatsUI();
 }
 
-async function upgradeWeaponFeat(index, directly = false) {
+export async function upgradeWeaponFeat(index, directly = false) {
     if (!window.currentCharacter || !Array.isArray(window.currentCharacter.weaponFeats)) return;
     const item = window.currentCharacter.weaponFeats[index];
     if (!item) return;
@@ -502,43 +582,26 @@ async function upgradeWeaponFeat(index, directly = false) {
         const next = rankProgression[item.rank];
         if (!(await confirmFeatCost(window.currentCharacter, (WEAPON_FEAT_COST[next] || 0) - (WEAPON_FEAT_COST[item.rank] || 0)))) return;
         item.rank = next;
-        if (typeof window.debouncedSave === 'function') window.debouncedSave();
+        if (typeof debouncedSave === 'function') debouncedSave();
         syncWeaponFeatsUI();
     }
 }
 
-function downgradeWeaponFeat(index) {
+export function downgradeWeaponFeat(index) {
     if (!window.currentCharacter || !Array.isArray(window.currentCharacter.weaponFeats)) return;
     const item = window.currentCharacter.weaponFeats[index];
     if (!item) return;
     const rankRegression = { 'G': 'M', 'M': 'E', 'E': 'S', 'S': 'B' };
     if (rankRegression[item.rank]) {
         item.rank = rankRegression[item.rank];
-        if (typeof window.debouncedSave === 'function') window.debouncedSave();
+        if (typeof debouncedSave === 'function') debouncedSave();
         syncWeaponFeatsUI();
     }
 }
 
 
-window.WEAPON_FEAT_COST = WEAPON_FEAT_COST;
-window.setTargetOpponentMode = setTargetOpponentMode;
-window.getTotalWeaponFeats = getTotalWeaponFeats;
-window.getSpentWeaponFeats = getSpentWeaponFeats;
-window.syncWeaponFeatsUI = syncWeaponFeatsUI;
-window.renderWeaponFeatsGrid = renderWeaponFeatsGrid;
-window.openAddWeaponModal = openAddWeaponModal;
-window.closeAddWeaponModal = closeAddWeaponModal;
-window.saveCharacterWeapon = saveCharacterWeapon;
-window.handleWeaponModalBackdrop = handleWeaponModalBackdrop;
-window.populateWeaponSelectOptions = populateWeaponSelectOptions;
-window.updateWeaponCostPreview = updateWeaponCostPreview;
-window.setWeaponAddMode = setWeaponAddMode;
-window.removeWeaponFeat = removeWeaponFeat;
-window.upgradeWeaponFeat = upgradeWeaponFeat;
-window.downgradeWeaponFeat = downgradeWeaponFeat;
-
 // Give a mystic the Unarmed Strikes feat (Basic) their martial arts rely on.
-async function addMysticUnarmedFeat() {
+export async function addMysticUnarmedFeat() {
     const ch = window.currentCharacter;
     if (!ch) return;
     if (!Array.isArray(ch.weaponFeats)) ch.weaponFeats = [];
@@ -549,4 +612,14 @@ async function addMysticUnarmedFeat() {
     if (typeof debouncedSave === 'function') debouncedSave();
     syncWeaponFeatsUI();
 }
-window.addMysticUnarmedFeat = addMysticUnarmedFeat;
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    setTargetOpponentMode, getTotalWeaponFeats, weaponFeatsFromSkills, hasFreeBasic, weaponFeatCost,
+    getSpentWeaponFeats, syncWeaponFeatsUI, renderWeaponFeatsGrid, weaponNameMatches, isPatronWeaponFor,
+    isPatronAllowedWeapon, weaponListMatches, showWeaponModalError, clearWeaponModalError,
+    handleWeaponModalBackdrop, closeAddWeaponModal, setWeaponAddMode, weaponFeatsText,
+    updateWeaponCostPreview, canCharacterUseWeapon, updateRankSelectOptions,
+    populateWeaponSelectOptions, openAddWeaponModal, freeWeaponFeats, confirmFeatCost,
+    saveCharacterWeapon, removeWeaponFeat, upgradeWeaponFeat, downgradeWeaponFeat, addMysticUnarmedFeat
+});

@@ -5,15 +5,39 @@
 // The calendar counts whole days (no time of day). Internally the date is stored as seconds since
 // 1 Nuwmont, 0 AC, always on the start of a day.
 
-const CAL_MONTHS = ['Nuwmont', 'Vatermont', 'Thaumont', 'Flaurmont', 'Yarthmont', 'Klarmont', 'Felmont', 'Fyrmont', 'Ambyrmont', 'Sviftmont', 'Eirmont', 'Kaldmont'];
-const CAL_WEEKDAYS = ['Lunadain', 'Gromdain', 'Tserdain', 'Moldain', 'Nytdain', 'Loshdain', 'Soladain'];
-const CAL_SEASONS = ['Winter', 'Winter', 'Spring', 'Spring', 'Spring', 'Summer', 'Summer', 'Summer', 'Autumn', 'Autumn', 'Autumn', 'Winter'];
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    clampInt, debouncedSave, escapeHtml, jsStr, registerModalCloser, safeSetVal, sheetAlert,
+    sheetConfirm, sheetDialog, sheetToast
+} from './state.js';
+import { getCasterProfiles, restSpellbook } from './magic.js';
+import { addChronicleEntry } from './chronicle.js';
+import { RESEARCH_KINDS } from './arcana-rules.js';
+import { arcanaTimePassed, craftStudyAddDays } from './arcana-school.js';
+import { researchTimePassed, researchWorkDays } from './arcana-research.js';
+import { renderArcana } from './arcana.js';
+import { activeParty, partyData, setPartyData } from './party.js';
+import { compLog, monthlyCost, renderCompanions } from './companions.js';
+import {
+    holdingsDue, holdingsLog, holdingsPay, householdBills, monthlyPaySource, paySourceFunds,
+    paySourceLabel, paySourceSelect, renderHoldings
+} from './holdings.js';
+import { everydayTimePassed } from './everyday.js';
+import { loadCharacterToUI, saveChanges } from './app.js';
+import { birthdayOf, notesFormModal, renderBirthday, syncBirthdayAge } from './notes.js';
+import { patchHtml } from './morph.js';
+
+
+export const CAL_MONTHS = ['Nuwmont', 'Vatermont', 'Thaumont', 'Flaurmont', 'Yarthmont', 'Klarmont', 'Felmont', 'Fyrmont', 'Ambyrmont', 'Sviftmont', 'Eirmont', 'Kaldmont'];
+export const CAL_WEEKDAYS = ['Lunadain', 'Gromdain', 'Tserdain', 'Moldain', 'Nytdain', 'Loshdain', 'Soladain'];
+export const CAL_SEASONS = ['Winter', 'Winter', 'Spring', 'Spring', 'Spring', 'Summer', 'Summer', 'Summer', 'Autumn', 'Autumn', 'Autumn', 'Winter'];
 // GAZ13 names 15 months for a 14-month year; its own worked example (day 101 = 5th of Crystals) omits "Name".
-const SHADOW_ELF_MONTHS = ['Gathering', 'Refuge', 'Stone', 'Shaman', 'Crystals', 'Birth', 'Wanderers', 'Temple', 'Food', 'Days', 'Army', 'King', 'Others', 'Bounty'];
-const CAL = { ROUND: 10, TURN: 600, HOUR: 3600, DAY: 86400, WEEK: 7 * 86400, MONTH: 28 * 86400, YEAR: 336 * 86400 };
+export const SHADOW_ELF_MONTHS = ['Gathering', 'Refuge', 'Stone', 'Shaman', 'Crystals', 'Birth', 'Wanderers', 'Temple', 'Food', 'Days', 'Army', 'King', 'Others', 'Bounty'];
+export const CAL = { ROUND: 10, TURN: 600, HOUR: 3600, DAY: 86400, WEEK: 7 * 86400, MONTH: 28 * 86400, YEAR: 336 * 86400 };
 // The Mystaran zodiac, one House per Thyatian month (Alphatian month names alongside).
 // Kit Navarro, "Arcana Mystara: The Mystaran Zodiac", The Vaults of Pandius (pandius.com/mzodiac.html).
-const CAL_ZODIAC = [
+export const CAL_ZODIAC = [
     { sign: 'Manticore', alphatian: 'Nyxmir', glyph: 'barbed wings and tail', rulers: 'Vanya, Planet of Ventures (Thyatian); Rathanos, Planet of Ardor (Alphatian)', virtues: 'bold, brave and cunning', flaws: 'short-tempered, violent, always looking for a fight' },
     { sign: 'Hydra', alphatian: 'Amphimir', glyph: 'many heads', rulers: 'Asterius, Alphaks', virtues: 'resourceful and shrewd; weighs many options and spots opportunities early', flaws: 'self-centred and greedy for the sake of self-preservation' },
     { sign: 'Centaur', alphatian: 'Alphamir', glyph: 'bow and arrow', rulers: 'Ixion, the Sun (life, birth and beginnings)', virtues: 'vigorous, strong and generous', flaws: 'egotistic, overly dramatic, extravagant, a spendthrift' },
@@ -27,11 +51,11 @@ const CAL_ZODIAC = [
     { sign: 'Warrior', alphatian: 'Eimir', glyph: 'helmet', rulers: 'Rathanos (Alphatian) or Vanya (Thyatian); later also Protius', virtues: 'courageous, astute, efficient; with Protius, wise and purposeful', flaws: 'jaded, heartless in its efficiency' },
     { sign: 'Giant', alphatian: 'Burymir', glyph: 'titan with a ploughshare', rulers: 'Tarastia (law) and Thanatos', virtues: 'strong, steadfast, a stubborn survivor', flaws: 'selfish, even more than the Salamander' },
 ];
-function zodiacOf(month) { return CAL_ZODIAC[((Number(month) % 12) + 12) % 12] || null; }
-function zodiacText(z) { return z ? `House of the ${z.sign} (${z.glyph}). Ruled by ${z.rulers}. At best ${z.virtues}; at worst ${z.flaws}.` : ''; }
+export function zodiacOf(month) { return CAL_ZODIAC[((Number(month) % 12) + 12) % 12] || null; }
+export function zodiacText(z) { return z ? `House of the ${z.sign} (${z.glyph}). Ruled by ${z.rulers}. At best ${z.virtues}; at worst ${z.flaws}.` : ''; }
 
 // Thyatian holidays (month index, first day, last day).
-const CAL_HOLIDAYS = [
+export const CAL_HOLIDAYS = [
     [0, 1, 7, 'New Year and the Winter Festivals (also the Crowning of Zendrolion I)'],
     [1, 22, 28, 'Late Vatermont: the port of Thyatis declares the Shipping Season open (the exact day varies)'],
     [2, 1, 1, 'First day of Spring; planting begins'],
@@ -47,7 +71,7 @@ const CAL_HOLIDAYS = [
 ];
 
 // ---------------------------------------------------------------------------
-function calendarState(ch = currentCharacter) {
+export function calendarState(ch = currentCharacter) {
     if (!ch) return null;
     if (!ch.calendar || typeof ch.calendar !== 'object') ch.calendar = {};
     const c = ch.calendar;
@@ -62,11 +86,11 @@ function calendarState(ch = currentCharacter) {
     return c;
 }
 // The date was set by hand (not lived through): bills and dominion accounts start again from the new month.
-function rebaseCalendarBills(c) {
+export function rebaseCalendarBills(c) {
     const m = calParts(c.t).monthAbs;
     ['wagesMonth', 'holdingsMonth', 'dominionMonth'].forEach(k => { if (c[k] === undefined || Number(c[k]) < m) c[k] = m; });
 }
-function calParts(t) {
+export function calParts(t) {
     const year = Math.floor(t / CAL.YEAR);
     let rem = t - year * CAL.YEAR;
     const doy = Math.floor(rem / CAL.DAY);
@@ -78,7 +102,7 @@ function calParts(t) {
         monthAbs: year * 12 + month, dayAbs: Math.floor(t / CAL.DAY),
     };
 }
-function calMoon(day) {
+export function calMoon(day) {
     // Matera is full on the 15th (Dawn of the Emperors: the Day of Valerias, 15 Felmont, is a full moon).
     if (day >= 13 && day <= 17) return 'Full moon';
     if (day <= 2 || day >= 27) return 'New moon';
@@ -86,19 +110,19 @@ function calMoon(day) {
     if (day >= 20 && day <= 24) return 'Last quarter';
     return day < 15 ? 'Waxing moon' : 'Waning moon';
 }
-const pad2 = n => String(n).padStart(2, '0');
-function calDateText(p, long = true) {
+export const pad2 = n => String(n).padStart(2, '0');
+export function calDateText(p, long = true) {
     return `${long ? CAL_WEEKDAYS[p.weekday] + ', ' : ''}${p.day} ${CAL_MONTHS[p.month]} ${p.year} AC`;
 }
-function shadowElfDateText(p) {
+export function shadowElfDateText(p) {
     return `${p.doy % 24 + 1} of the Month of ${SHADOW_ELF_MONTHS[Math.floor(p.doy / 24)]}, year ${p.year + 1105}`;
 }
 // Short in-game date for log entries and the journal (e.g. "17 Thaumont 1000 AC").
-function gameDateText() {
+export function gameDateText() {
     if (!currentCharacter) return '';
     return calDateText(calParts(calendarState().t), false);
 }
-function holidaysOn(month, day, year) {
+export function holidaysOn(month, day, year) {
     const c = calendarState();
     const fixed = CAL_HOLIDAYS.filter(h => h[0] === month && day >= h[1] && day <= h[2]).map(h => ({ name: h[3], fixed: true }));
     const own = (c?.events || []).filter(e => Number(e.month) === month && Number(e.day) === day && (!e.year || Number(e.year) === year)).map(e => ({ name: e.name, id: e.id }));
@@ -107,7 +131,7 @@ function holidaysOn(month, day, year) {
         ? [{ name: `${currentCharacter.name || 'The character'}'s birthday${b.year !== null && year > b.year ? ` (${year - b.year})` : ''}`, birthday: true }] : [];
     return [...bday, ...fixed, ...own];
 }
-function formatDuration(secs) {
+export function formatDuration(secs) {
     const d = Math.max(0, Math.round(secs / CAL.DAY));
     if (d >= 28 && d % 28 === 0) { const m = d / 28; return `${m} month${m === 1 ? '' : 's'}`; }
     if (d >= 7 && d % 7 === 0) { const w = d / 7; return `${w} week${w === 1 ? '' : 's'}`; }
@@ -116,11 +140,12 @@ function formatDuration(secs) {
 
 // ---------------------------------------------------------------------------
 // What is due: monthly wages and dominion accounts, weapon training, studies, expired timers.
-function calendarDue() {
+export function calendarDue() {
     const ch = currentCharacter;
     if (!ch) return [];
     const c = calendarState();
     const p = calParts(c.t);
+    /** @type {{ text: string, tab?: string, timer?: string }[]} */
     const due = [];
     const wages = typeof monthlyCost === 'function' && Array.isArray(ch.companions) ? ch.companions.reduce((s, x) => s + monthlyCost(x), 0) : 0;
     const wMonths = c.wagesMonth === undefined ? 1 : p.monthAbs - c.wagesMonth;
@@ -135,12 +160,24 @@ function calendarDue() {
     if (typeof holdingsDue === 'function') due.push(...holdingsDue());
     return due;
 }
-function activeStudies() {
+export function activeStudies() {
     const a = currentCharacter?.arcana;
     if (!a) return [];
+    /** @type {{ key: string, label: string, auto?: boolean, add: (n: number) => string | void }[]} */
     const out = [];
-    (a.research || []).filter(r => r.status === 'active').forEach(r => out.push({ key: `research:${r.id}`, label: `Research: ${r.name || r.kind}`, add: n => { r.days = (Number(r.days) || 0) + n; } }));
-    if (a.craft?.study) out.push({ key: 'craft', label: 'Secret craft study', add: n => { a.craft.study.days = (Number(a.craft.study.days) || 0) + n; } });
+    // Research counted by the calendar is ticked by default (untick it if you were away); by hand, unticked.
+    (a.research || []).filter(r => r.status === 'active' && !(r.counting !== 'hand' && r.paused)).forEach(r => out.push({ key: `research:${r.id}`, label: `Research: ${r.name || r.kind}`, auto: r.counting !== 'hand',
+        add: n => {
+            if (typeof researchWorkDays !== 'function') { r.days = (Number(r.days) || 0) + n; return; }
+            const done = researchWorkDays(r, n);
+            const what = `research on ${r.name || (typeof RESEARCH_KINDS !== 'undefined' ? RESEARCH_KINDS[r.kind] : r.kind)}`;
+            return done < n ? `+${done} day${done === 1 ? '' : 's'} to ${what}; the money ran out after that` : `+${n} day${n > 1 ? 's' : ''} to ${what}`;
+        } }));
+    if (a.craft?.study) out.push({ key: 'craft', label: 'Secret craft study', add: n => {
+        if (typeof craftStudyAddDays !== 'function') { a.craft.study.days = (Number(a.craft.study.days) || 0) + n; return; }
+        const r = craftStudyAddDays(n);
+        return r.short ? `+${r.added} day${r.added === 1 ? '' : 's'} to secret craft study; not enough money for the fee after that` : `+${r.added} day${r.added === 1 ? '' : 's'} to secret craft study`;
+    } });
     (a.mentor?.spells || []).filter(s => s.status === 'studying').forEach(s => out.push({ key: `mentor:${s.id}`, label: `Learning ${s.name} from the mentor`, add: n => { s.days = (Number(s.days) || 0) + n; } }));
     return out;
 }
@@ -148,7 +185,7 @@ function activeStudies() {
 // ---------------------------------------------------------------------------
 // Passing time
 // opts: { rest: bool (full rest: 2 hp a day), studies: [keys], recoverSpells: bool, quiet: bool }
-async function advanceTime(secs, opts = {}) {
+export async function advanceTime(secs, opts = {}) {
     const ch = currentCharacter;
     if (!ch || !(secs > 0)) return;
     // Undo: a deep copy of the whole character as it was before time passed (pending edits written first).
@@ -178,9 +215,13 @@ async function advanceTime(secs, opts = {}) {
     // Downtime counted toward studies.
     const days = Math.floor(secs / CAL.DAY);
     if (days > 0 && Array.isArray(opts.studies) && opts.studies.length) {
-        activeStudies().filter(s => opts.studies.includes(s.key)).forEach(s => { s.add(days); notes.push(`+${days} day${days > 1 ? 's' : ''} to ${s.label.toLowerCase()}`); });
-        if (typeof renderArcana === 'function') { try { renderArcana(); } catch (e) { console.error(e); } }
+        activeStudies().filter(s => !s.auto && opts.studies.includes(s.key)).forEach(s => { const r = s.add(days); notes.push(typeof r === 'string' ? r : `+${days} day${days > 1 ? 's' : ''} to ${s.label.toLowerCase()}`); });
     }
+    // Research counted by the calendar follows every day that passes (unless unticked in Pass time).
+    if (days > 0 && typeof researchTimePassed === 'function') {
+        try { notes.push(...researchTimePassed(days, Array.isArray(opts.skipStudies) ? opts.skipStudies : [])); } catch (e) { console.error(e); }
+    }
+    if (days > 0 && typeof renderArcana === 'function') { try { renderArcana(); } catch (e) { console.error(e); } }
     // Ageing: on the character's birthday, or on 1 Nuwmont if no birthday is set.
     const bday = typeof birthdayOf === 'function' ? birthdayOf(ch) : null;
     if (bday && ch.bio) {
@@ -210,8 +251,8 @@ async function advanceTime(secs, opts = {}) {
     // Daily uses refill, rations are eaten and lights burn down (js/everyday.js).
     if (typeof everydayTimePassed === 'function') { try { notes.push(...everydayTimePassed(before, after, secs)); } catch (e) { console.error(e); } }
     // Arcana (research, crafting...) follows the days that passed (js/arcana.js, optional hook).
-    if (typeof window.arcanaTimePassed === 'function') {
-        try { const r = window.arcanaTimePassed(mornings); if (Array.isArray(r)) notes.push(...r.filter(x => typeof x === 'string' && x)); } catch (e) { console.error(e); }
+    if (typeof arcanaTimePassed === 'function') {
+        try { const r = arcanaTimePassed(mornings); if (Array.isArray(r)) notes.push(...r.filter(x => typeof x === 'string' && x)); } catch (e) { console.error(e); }
     }
     // Monthly bills paid by themselves (option): one charge for each month that began.
     const autoPaid = c.settings.autoPay ? autoPayMonthly(after) : [];
@@ -253,8 +294,8 @@ async function advanceTime(secs, opts = {}) {
 
 // One message after time passes: what happened, with an Undo button for about ten seconds.
 // Only the latest one is kept (an older Undo would also throw away the time passed since).
-let calCloseLastToast = null;
-function calTimeToast({ label, after, notes, light, undoSnap, postState, charRef, file }) {
+export let calCloseLastToast = null;
+export function calTimeToast({ label, after, notes, light, undoSnap, postState, charRef, file }) {
     if (typeof sheetToast !== 'function') return;
     const bits = [`now ${calDateText(after, false)}`, ...light, ...notes.filter(n => !/^paid |^could not pay/.test(n))];
     const shown = bits.slice(0, 4).join(' · ') + (bits.length > 4 ? ` · and ${bits.length - 4} more (see the log)` : '');
@@ -263,7 +304,7 @@ function calTimeToast({ label, after, notes, light, undoSnap, postState, charRef
     if (!undoSnap) { calCloseLastToast = sheetToast(text, { ms: 8000 }); return; }
     calCloseLastToast = sheetToast(text, { action: 'Undo', ms: 10000, onAction: () => calUndoTime({ label, undoSnap, postState, charRef, file }) });
 }
-async function calUndoTime({ label, undoSnap, postState, charRef, file }) {
+export async function calUndoTime({ label, undoSnap, postState, charRef, file }) {
     if (!currentCharacter || currentCharacter !== charRef || currentFileName !== file) {
         await sheetAlert('Another character is on screen now, so the time that passed cannot be undone.');
         return;
@@ -285,7 +326,7 @@ async function calUndoTime({ label, undoSnap, postState, charRef, file }) {
 }
 
 // Wages and household costs for each new month, from the purse. Returns lines for the log.
-function autoPayMonthly(now) {
+export function autoPayMonthly(now) {
     const ch = currentCharacter, c = calendarState(), out = [];
     if (typeof holdingsPay !== 'function' || typeof paySourceFunds !== 'function') return out;
     const src = monthlyPaySource();
@@ -313,7 +354,7 @@ function autoPayMonthly(now) {
     return out;
 }
 
-async function quickAdvance(kind) {
+export async function quickAdvance(kind) {
     if (kind === 'day') return advanceTime(CAL.DAY, { label: 'A day passed' });
     if (kind === 'week') return advanceTime(CAL.WEEK, { label: 'A week passed' });
     if (kind === 'rest') {
@@ -323,9 +364,9 @@ async function quickAdvance(kind) {
     }
 }
 
-async function openPassTime() {
-    window.__calStudyPick = [];
+export async function openPassTime() {
     const studies = activeStudies();
+    window.__calStudyPick = studies.filter(s => s.auto).map(s => s.key);
     const res = await notesFormModal({
         title: 'Pass time', okText: 'Pass time',
         fields: [
@@ -337,13 +378,14 @@ async function openPassTime() {
             { key: 'why', label: 'What happened (for the log)', placeholder: 'e.g. Travelled to Specularum', wide: true },
         ],
         values: { amount: '1', unit: CAL.DAY },
-        extraHtml: studies.length ? `<div class="cal-studies"><span class="eyebrow">Count the days toward</span>${studies.map(s => `<label class="arc-check"><input type="checkbox" class="cal-study" value="${escapeHtml(s.key)}"> ${escapeHtml(s.label)}</label>`).join('')}</div>` : '',
+        extraHtml: studies.length ? `<div class="cal-studies"><span class="eyebrow">Count the days toward</span>${studies.map(s => `<label class="arc-check"><input type="checkbox" class="cal-study" value="${escapeHtml(s.key)}" ${s.auto ? 'checked' : ''}> ${escapeHtml(s.label)}</label>`).join('')}</div>` : '',
     });
     // notesFormModal removes its DOM before resolving, so read the study boxes from a snapshot taken on click.
     if (!res) return;
     const secs = Math.round((Number(res.amount) || 0) * Number(res.unit) / CAL.DAY) * CAL.DAY;   // whole days
     if (!(secs > 0)) return;
-    await advanceTime(secs, { rest: res.rest === '1', studies: window.__calStudyPick || [], label: res.why ? `${res.why} (${formatDuration(secs)})` : undefined });
+    const picked = window.__calStudyPick || [];
+    await advanceTime(secs, { rest: res.rest === '1', studies: picked, skipStudies: studies.filter(s => s.auto && !picked.includes(s.key)).map(s => s.key), label: res.why ? `${res.why} (${formatDuration(secs)})` : undefined });
     window.__calStudyPick = [];
 }
 // Remember which study boxes were ticked before the dialog closes.
@@ -355,7 +397,7 @@ document.addEventListener('change', e => {
 
 // ---------------------------------------------------------------------------
 // The clock bar under the character's name
-function renderGameClock() {
+export function renderGameClock() {
     const bar = document.getElementById('game-clock');
     if (!bar) return;
     if (!currentCharacter) { bar.style.display = 'none'; return; }
@@ -365,8 +407,8 @@ function renderGameClock() {
     const today = holidaysOn(p.month, p.day, p.year);
     const due = calendarDue();
     const nextTimer = c.timers.filter(x => x.ends > c.t).sort((a, b) => a.ends - b.ends)[0];
-    bar.innerHTML = `
-        <button type="button" class="game-clock-date" onclick="openCalendar()" title="Open the calendar">
+    patchHtml(bar, `
+        <button type="button" class="game-clock-date" data-on-click="openCalendar()" title="Open the calendar">
             <span class="gc-date">${escapeHtml(calDateText(p))}</span>
             <span class="gc-meta">${CAL_SEASONS[p.month]} · ${calMoon(p.day)}${c.settings.shadowElf ? ` · ${escapeHtml(shadowElfDateText(p))}` : ''}</span>
             ${today.length ? `<span class="gc-holiday" title="${escapeHtml(today.map(h => h.name).join('\n'))}">${getIcon('star', 12)} ${escapeHtml(today[0].name.split(':')[0].split('(')[0].trim())}</span>` : ''}
@@ -374,18 +416,18 @@ function renderGameClock() {
             ${due.length ? `<span class="gc-due" title="${escapeHtml(due.map(d => d.text).join('\n'))}">${due.length} due</span>` : ''}
         </button>
         <span class="game-clock-btns" role="group" aria-label="Pass time">
-            <button type="button" class="btn btn-sm" onclick="openCalendar()" title="Calendar, timers, events and options">${getIcon('hourglass', 13)} Calendar</button>
-            <button type="button" class="btn btn-sm" onclick="quickAdvance('day')">+ Day</button>
-            <button type="button" class="btn btn-sm" onclick="quickAdvance('week')">+ Week</button>
-            <button type="button" class="btn btn-sm" onclick="quickAdvance('rest')" title="A full day of rest: heals 2 hp; casters may recover spells">Rest a day</button>
-            <button type="button" class="btn btn-sm btn-accent" onclick="openPassTime()">Pass time…</button>
-        </span>`;
+            <button type="button" class="btn btn-sm" data-on-click="openCalendar()" title="Calendar, timers, events and options">${getIcon('hourglass', 13)} Calendar</button>
+            <button type="button" class="btn btn-sm" data-on-click="quickAdvance('day')">+ Day</button>
+            <button type="button" class="btn btn-sm" data-on-click="quickAdvance('week')">+ Week</button>
+            <button type="button" class="btn btn-sm" data-on-click="quickAdvance('rest')" title="A full day of rest: heals 2 hp; casters may recover spells">Rest a day</button>
+            <button type="button" class="btn btn-sm btn-accent" data-on-click="openPassTime()">Pass time…</button>
+        </span>`);
 }
 
 // ---------------------------------------------------------------------------
 // The calendar window
-let calView = null;      // { year, month } being shown
-function openCalendar() {
+export let calView = null;      // { year, month } being shown
+export function openCalendar() {
     if (!currentCharacter) return;
     const p = calParts(calendarState().t);
     calView = { year: p.year, month: p.month };
@@ -401,11 +443,11 @@ function openCalendar() {
     }
     renderCalendarModal();
 }
-function closeCalendar() {
+export function closeCalendar() {
     document.getElementById('calendar-modal')?.remove();
 }
 // Open the calendar at its options (where wages and household costs are paid from).
-function openCalendarSettings() {
+export function openCalendarSettings() {
     openCalendar();
     const box = document.getElementById('cal-options');
     if (!box) return;
@@ -414,13 +456,13 @@ function openCalendarSettings() {
     setTimeout(() => box.classList.remove('notes-flash'), 2000);
 }
 if (typeof registerModalCloser === 'function') registerModalCloser('calendar-modal', closeCalendar);
-function calShiftMonth(delta) {
+export function calShiftMonth(delta) {
     let m = calView.month + delta, y = calView.year;
     while (m < 0) { m += 12; y--; } while (m > 11) { m -= 12; y++; }
     calView = { year: y, month: m };
     renderCalendarModal();
 }
-function renderCalendarModal() {
+export function renderCalendarModal() {
     const m = document.getElementById('calendar-modal');
     if (!m || !currentCharacter) return;
     const c = calendarState();
@@ -431,64 +473,64 @@ function renderCalendarModal() {
         const hol = holidaysOn(month, d, year);
         const isToday = year === now.year && month === now.month && d === now.day;
         const moon = calMoon(d);
-        cells.push(`<button type="button" class="cal-day${isToday ? ' today' : ''}${hol.length ? ' holiday' : ''}${hol.some(h => h.birthday) ? ' birthday' : ''}" onclick="calPickDay(${d})" title="${escapeHtml([`${CAL_WEEKDAYS[(d - 1) % 7]} ${d} ${CAL_MONTHS[month]}`, moon, ...hol.map(h => h.name)].join('\n'))}">
+        cells.push(`<button type="button" class="cal-day${isToday ? ' today' : ''}${hol.length ? ' holiday' : ''}${hol.some(h => h.birthday) ? ' birthday' : ''}" data-on-click="calPickDay(${d})" title="${escapeHtml([`${CAL_WEEKDAYS[(d - 1) % 7]} ${d} ${CAL_MONTHS[month]}`, moon, ...hol.map(h => h.name)].join('\n'))}">
             <span class="cal-num">${d}</span>${moon === 'Full moon' && d === 15 ? '<span class="cal-moon full" aria-label="Full moon"></span>' : moon === 'New moon' && d === 1 ? '<span class="cal-moon new" aria-label="New moon"></span>' : ''}
             ${hol.length ? `<span class="cal-hol">${escapeHtml(hol[0].name.split(':')[0].split('(')[0].trim())}</span>` : ''}</button>`);
     }
     const bdayHere = typeof birthdayOf === 'function' ? birthdayOf() : null;
     const monthHols = [...(bdayHere && bdayHere.month === month ? [`${bdayHere.day}: ${escapeHtml(currentCharacter.name || 'The character')}'s birthday${bdayHere.year !== null ? ` (born ${bdayHere.year} AC)` : ''}`] : []),
         ...CAL_HOLIDAYS.filter(h => h[0] === month).map(h => `${h[1]}${h[2] !== h[1] ? '-' + h[2] : ''}: ${h[3]}`),
-        ...c.events.filter(e => Number(e.month) === month && (!e.year || Number(e.year) === year)).map(e => `${e.day}: ${e.name}${e.year ? '' : ' (every year)'} <button type="button" class="icon-btn danger" onclick="removeCalendarEvent('${e.id}')" aria-label="Remove event">${getIcon('close', 11)}</button>`)];
+        ...c.events.filter(e => Number(e.month) === month && (!e.year || Number(e.year) === year)).map(e => `${e.day}: ${e.name}${e.year ? '' : ' (every year)'} <button type="button" class="icon-btn danger" data-on-click="removeCalendarEvent('${jsStr(e.id)}')" aria-label="Remove event">${getIcon('close', 11)}</button>`)];
     const timers = c.timers.slice().sort((a, b) => a.ends - b.ends);
     const due = calendarDue();
-    m.innerHTML = `
+    patchHtml(m, `
     <div class="card cal-card">
         <div class="arc-row-head" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
             <div><h2 style="border: none; padding: 0; margin: 0; font-size: 1.15rem;">${escapeHtml(calDateText(now))}</h2>
                 <span class="sub-caption">${CAL_SEASONS[now.month]}, ${calMoon(now.day).toLowerCase()} · Shadow elves: ${escapeHtml(shadowElfDateText(now))}</span></div>
-            <button type="button" class="icon-btn" onclick="closeCalendar()" aria-label="Close">${getIcon('close', 14)}</button>
+            <button type="button" class="icon-btn" data-on-click="closeCalendar()" aria-label="Close">${getIcon('close', 14)}</button>
         </div>
         <div class="cal-layout">
             <div>
                 <div class="cal-nav">
-                    <button type="button" class="icon-btn" onclick="calShiftMonth(-1)" aria-label="Previous month">${getIcon('arrowLeft', 14)}</button>
+                    <button type="button" class="icon-btn" data-on-click="calShiftMonth(-1)" aria-label="Previous month">${getIcon('arrowLeft', 14)}</button>
                     <strong>${CAL_MONTHS[month]} ${year} AC</strong> <span class="eyebrow">${CAL_SEASONS[month]}</span>
                     <span class="eyebrow cal-zodiac" title="${escapeHtml(zodiacText(zodiacOf(month)) + ' Alphatian month: ' + zodiacOf(month).alphatian + '.')}">${getIcon('star', 11)} ${escapeHtml(zodiacOf(month).sign)}</span>
-                    <button type="button" class="icon-btn" onclick="calShiftMonth(1)" aria-label="Next month">${getIcon('arrowRight', 14)}</button>
+                    <button type="button" class="icon-btn" data-on-click="calShiftMonth(1)" aria-label="Next month">${getIcon('arrowRight', 14)}</button>
                 </div>
                 <div class="cal-grid">${CAL_WEEKDAYS.map(w => `<span class="cal-wd" title="${w}">${w.slice(0, 3)}</span>`).join('')}${cells.join('')}</div>
                 <p class="sub-caption">Click a day to jump to it (or to add an event). Matera is full on the 15th.</p>
                 ${monthHols.length ? `<div class="cal-list"><span class="eyebrow eyebrow-strong">This month</span>${monthHols.map(h => `<div>${h}</div>`).join('')}</div>` : ''}
             </div>
             <div class="cal-side">
-                <div class="cal-list"><span class="eyebrow eyebrow-strong">Due</span>${due.length ? due.map(d => `<div class="cal-due-row">${escapeHtml(d.text)} ${d.tab ? `<button type="button" class="link-btn" onclick="closeCalendar(); switchTab('${d.tab}')">open</button>` : ''}${d.timer ? `<button type="button" class="link-btn" onclick="removeCalendarTimer('${d.timer}')">clear</button>` : ''}</div>`).join('') : '<div class="ledger-note">Nothing due.</div>'}</div>
-                <div class="cal-list"><span class="arc-row-head"><span class="eyebrow eyebrow-strong">Timers</span><button type="button" class="btn btn-sm" onclick="addCalendarTimer()">+ Timer</button></span>
-                    ${timers.length ? timers.map(x => `<div class="cal-timer${x.ends <= c.t ? ' done' : ''}"><span>${escapeHtml(x.name)}</span><span class="eyebrow">${x.ends <= c.t ? 'done' : formatDuration(x.ends - c.t) + ' left'}</span><button type="button" class="icon-btn danger" onclick="removeCalendarTimer('${x.id}')" aria-label="Remove timer">${getIcon('close', 11)}</button></div>`).join('') : '<div class="ledger-note">No timers. Count down the days to anything: a ship sailing, a debt falling due, a wand recharging.</div>'}</div>
+                <div class="cal-list"><span class="eyebrow eyebrow-strong">Due</span>${due.length ? due.map(d => `<div class="cal-due-row">${escapeHtml(d.text)} ${d.tab ? `<button type="button" class="link-btn" data-on-click="closeCalendar(); switchTab('${jsStr(d.tab)}')">open</button>` : ''}${d.timer ? `<button type="button" class="link-btn" data-on-click="removeCalendarTimer('${jsStr(d.timer)}')">clear</button>` : ''}</div>`).join('') : '<div class="ledger-note">Nothing due.</div>'}</div>
+                <div class="cal-list"><span class="arc-row-head"><span class="eyebrow eyebrow-strong">Timers</span><button type="button" class="btn btn-sm" data-on-click="addCalendarTimer()">+ Timer</button></span>
+                    ${timers.length ? timers.map(x => `<div class="cal-timer${x.ends <= c.t ? ' done' : ''}"><span>${escapeHtml(x.name)}</span><span class="eyebrow">${x.ends <= c.t ? 'done' : formatDuration(x.ends - c.t) + ' left'}</span><button type="button" class="icon-btn danger" data-on-click="removeCalendarTimer('${jsStr(x.id)}')" aria-label="Remove timer">${getIcon('close', 11)}</button></div>`).join('') : '<div class="ledger-note">No timers. Count down the days to anything: a ship sailing, a debt falling due, a wand recharging.</div>'}</div>
                 <div class="cal-list"><span class="eyebrow eyebrow-strong">Set the date</span>
                     <div class="cal-set">
                         <input type="number" id="cal-set-day" class="stat-input arc-input" min="1" max="28" value="${now.day}" aria-label="Day">
                         <select id="cal-set-month" class="stat-input arc-input" aria-label="Month">${CAL_MONTHS.map((n, i) => `<option value="${i}" ${i === now.month ? 'selected' : ''}>${n}</option>`).join('')}</select>
                         <input type="number" id="cal-set-year" class="stat-input arc-input" value="${now.year}" aria-label="Year (AC)">
-                        <button type="button" class="btn btn-sm" onclick="setCalendarFromForm()">Set</button>
+                        <button type="button" class="btn btn-sm" data-on-click="setCalendarFromForm()">Set</button>
                     </div>
                     <p class="sub-caption">Setting the date moves the calendar without healing, wages or log entries; use “Pass time” for time that the characters live through.</p>
                 </div>
                 <div class="cal-list" id="cal-options"><span class="eyebrow eyebrow-strong">Options</span>
-                    <label class="arc-check"><input type="checkbox" ${c.settings.heal ? 'checked' : ''} onchange="setCalendarSetting('heal', this.checked)"> Heal naturally each day (1 hp, 2 if resting)</label>
-                    <label class="arc-check"><input type="checkbox" ${c.settings.age ? 'checked' : ''} onchange="setCalendarSetting('age', this.checked)"> Add a year to the character's age on their birthday (1 Nuwmont if no birthday is set)</label>
+                    <label class="arc-check"><input type="checkbox" ${c.settings.heal ? 'checked' : ''} data-on-change="setCalendarSetting('heal', this.checked)"> Heal naturally each day (1 hp, 2 if resting)</label>
+                    <label class="arc-check"><input type="checkbox" ${c.settings.age ? 'checked' : ''} data-on-change="setCalendarSetting('age', this.checked)"> Add a year to the character's age on their birthday (1 Nuwmont if no birthday is set)</label>
                     <div class="cal-bills-opts"><span class="eyebrow">Monthly bills (wages and household costs)</span>
                     ${typeof paySourceSelect === 'function' ? paySourceSelect() : ''}
-                    <label class="arc-check"><input type="checkbox" ${c.settings.autoPay ? 'checked' : ''} onchange="setCalendarSetting('autoPay', this.checked)"> Pay them automatically when a new month begins</label></div>
-                    <label class="arc-check"><input type="checkbox" ${c.settings.shadowElf ? 'checked' : ''} onchange="setCalendarSetting('shadowElf', this.checked)"> Show the shadow elf date on the calendar bar</label>
-                    ${typeof activeParty === 'function' ? '<button type="button" class="btn btn-sm" onclick="shareDateWithParty()" title="Set every party member\'s calendar to this date and time">Share this date with the party</button>' : ''}
+                    <label class="arc-check"><input type="checkbox" ${c.settings.autoPay ? 'checked' : ''} data-on-change="setCalendarSetting('autoPay', this.checked)"> Pay them automatically when a new month begins</label></div>
+                    <label class="arc-check"><input type="checkbox" ${c.settings.shadowElf ? 'checked' : ''} data-on-change="setCalendarSetting('shadowElf', this.checked)"> Show the shadow elf date on the calendar bar</label>
+                    ${typeof activeParty === 'function' ? '<button type="button" class="btn btn-sm" data-on-click="shareDateWithParty()" title="Set every party member\'s calendar to this date and time">Share this date with the party</button>' : ''}
                 </div>
             </div>
         </div>
         <div class="arc-source">Calendar and holidays: Dawn of the Emperors, Players' Guide to Thyatis pp. 17-18 · Shadow elf calendar: GAZ13 p. 36 · Healing: Dark Dungeons p. 143</div>
-    </div>`;
+    </div>`);
 }
 
-async function calPickDay(d) {
+export async function calPickDay(d) {
     const c = calendarState();
     const now = calParts(c.t);
     const label = `${CAL_WEEKDAYS[(d - 1) % 7]}, ${d} ${CAL_MONTHS[calView.month]} ${calView.year} AC`;
@@ -521,13 +563,13 @@ async function calPickDay(d) {
         renderCalendarModal(); renderGameClock();
     }
 }
-function removeCalendarEvent(id) {
+export function removeCalendarEvent(id) {
     const c = calendarState();
     c.events = c.events.filter(e => e.id !== id);
     if (typeof debouncedSave === 'function') debouncedSave();
     renderCalendarModal(); renderGameClock();
 }
-function setCalendarFromForm() {
+export function setCalendarFromForm() {
     const c = calendarState();
     const d = clampInt(document.getElementById('cal-set-day')?.value, 1, 28, 1);
     const mo = clampInt(document.getElementById('cal-set-month')?.value, 0, 11, 0);
@@ -539,7 +581,7 @@ function setCalendarFromForm() {
     if (typeof syncBirthdayAge === 'function') { syncBirthdayAge(); renderBirthday(); }
     renderGameClock(); renderCalendarModal();
 }
-function setCalendarSetting(key, value) {
+export function setCalendarSetting(key, value) {
     calendarState().settings[key] = !!value;
     if (typeof debouncedSave === 'function') debouncedSave();
     renderGameClock();
@@ -549,7 +591,7 @@ function setCalendarSetting(key, value) {
         if (typeof renderHoldings === 'function') { try { renderHoldings(); } catch (e) { console.error(e); } }
     }
 }
-async function addCalendarTimer() {
+export async function addCalendarTimer() {
     const res = await notesFormModal({
         title: 'New timer', okText: 'Start',
         fields: [
@@ -569,7 +611,7 @@ async function addCalendarTimer() {
     if (typeof debouncedSave === 'function') debouncedSave();
     renderGameClock(); renderCalendarModal();
 }
-function removeCalendarTimer(id) {
+export function removeCalendarTimer(id) {
     const c = calendarState();
     c.timers = c.timers.filter(x => x.id !== id);
     if (typeof debouncedSave === 'function') debouncedSave();
@@ -577,9 +619,9 @@ function removeCalendarTimer(id) {
 }
 
 // Copy this character's date and time to the other members of the active party.
-async function shareDateWithParty() {
+export async function shareDateWithParty() {
     if (typeof partyData !== 'undefined' && !partyData.parties.length && window.api.getParties) {
-        try { const d = await window.api.getParties(); if (d && Array.isArray(d.parties)) partyData = d; } catch (e) { console.error(e); }
+        try { const d = await window.api.getParties(); if (d && Array.isArray(d.parties)) setPartyData(d); } catch (e) { console.error(e); }
     }
     const party = typeof activeParty === 'function' ? activeParty() : null;
     const members = (party?.members || []).filter(f => typeof f === 'string' && f && f !== currentFileName);
@@ -601,8 +643,13 @@ async function shareDateWithParty() {
     await sheetAlert(`Date shared with ${done} party member${done === 1 ? '' : 's'}.`);
 }
 
-Object.assign(window, {
-    calendarState, calParts, gameDateText, advanceTime, quickAdvance, openPassTime, renderGameClock, openCalendar, closeCalendar,
-    calShiftMonth, calPickDay, removeCalendarEvent, setCalendarFromForm, setCalendarSetting, addCalendarTimer, removeCalendarTimer,
-    shareDateWithParty, calendarDue, formatDuration, openCalendarSettings,
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    zodiacOf, zodiacText, calendarState, rebaseCalendarBills, calParts, calMoon, calDateText,
+    shadowElfDateText, gameDateText, holidaysOn, formatDuration, calendarDue, activeStudies,
+    advanceTime, calTimeToast, calUndoTime, autoPayMonthly, quickAdvance, openPassTime, renderGameClock,
+    openCalendar, closeCalendar, openCalendarSettings, calShiftMonth, renderCalendarModal, calPickDay,
+    removeCalendarEvent, setCalendarFromForm, setCalendarSetting, addCalendarTimer, removeCalendarTimer,
+    shareDateWithParty
 });

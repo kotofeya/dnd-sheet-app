@@ -1,49 +1,68 @@
 // js/notes.js — the Notes tab: biography, journal, contacts, factions and one search across all of it.
 
-const BIO_FIELDS = [
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    clampInt, debouncedSave, escapeHtml, jsStr, okToDiscard, registerModalCloser, resetFormEdits,
+    safeSetVal, sheetAlert, sheetConfirm, watchFormEdits
+} from './state.js';
+import { addChronicleEntry, fmtNum, setChronicleFilter } from './chronicle.js';
+import { SECRET_CRAFTS } from './arcana-data.js';
+import { craftCircleReached } from './arcana-rules.js';
+import { titleName } from './dominion.js';
+import { gazContactHtml, gazFindPerson } from './atlas.js';
+import {
+    CAL_MONTHS, CAL_SEASONS, CAL_WEEKDAYS, calendarState, calParts, gameDateText, renderGameClock,
+    zodiacOf
+} from './calendar.js';
+import { switchTab } from './app.js';
+import { patchHtml } from './morph.js';
+
+
+export const BIO_FIELDS = [
     'bio-age', 'bio-gender', 'bio-height', 'bio-weight',
     'bio-homeland', 'bio-deity', 'bio-languages', 'bio-family',
     'bio-appearance', 'bio-personality', 'bio-backstory'
 ];
-const BIO_LABELS = {
+export const BIO_LABELS = {
     age: 'Age', gender: 'Gender', height: 'Height', weight: 'Weight', homeland: 'Homeland', deity: 'Deity',
     languages: 'Languages', family: 'Family & relations', appearance: 'Appearance', personality: 'Personality', backstory: 'Backstory',
 };
 
 // Attitude of a contact toward the character, from ally to enemy.
-const ATTITUDES = [
+export const ATTITUDES = [
     { id: 'ally',       label: 'Ally',       color: 'var(--good)' },
     { id: 'friendly',   label: 'Friendly',   color: 'var(--info)' },
     { id: 'neutral',    label: 'Neutral',    color: 'var(--text-muted)' },
     { id: 'unfriendly', label: 'Unfriendly', color: 'var(--warn)' },
     { id: 'hostile',    label: 'Enemy',      color: 'var(--danger)' },
 ];
-const CONTACT_STATUS = [
+export const CONTACT_STATUS = [
     { id: 'alive',   label: 'Alive' },
     { id: 'missing', label: 'Missing' },
     { id: 'dead',    label: 'Dead' },
 ];
 // Standing with a faction, -3 (sworn enemy) to +3 (honoured).
-const STANDINGS = { '-3': 'Sworn enemy', '-2': 'Hostile', '-1': 'Distrusted', '0': 'Unknown', '1': 'Accepted', '2': 'Trusted', '3': 'Honoured' };
-const FACTION_TYPES = ['Noble house', 'Secret order', 'School or guild', 'Temple or church', 'Nation or realm', 'Thieves & criminals', 'Mercenaries', 'Other'];
+export const STANDINGS = { '-3': 'Sworn enemy', '-2': 'Hostile', '-1': 'Distrusted', '0': 'Unknown', '1': 'Accepted', '2': 'Trusted', '3': 'Honoured' };
+export const FACTION_TYPES = ['Noble house', 'Secret order', 'School or guild', 'Temple or church', 'Nation or realm', 'Thieves & criminals', 'Mercenaries', 'Other'];
 // Languages known from birth (Rules Cyclopedia: demihuman classes).
-const RACIAL_LANGUAGES = {
+export const RACIAL_LANGUAGES = {
     'Dwarf': ['Dwarvish', 'Gnome', 'Goblin', 'Kobold'],
     'Elf': ['Elvish', 'Gnoll', 'Hobgoblin', 'Orc'],
     'Halfling': ['Halfling'],
 };
-const NOTE_COIN_GP = { pp: 5, gp: 1, ep: 0.5, sp: 0.1, cp: 0.01 };
+export const NOTE_COIN_GP = { pp: 5, gp: 1, ep: 0.5, sp: 0.1, cp: 0.01 };
 
-let activeJournalEntryId = null;
-let journalPreview = false;
-let contactFilter = 'all';
+export let activeJournalEntryId = null;
+export let journalPreview = false;
+export let contactFilter = 'all';
 
-function notesId(prefix) { return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`; }
-function notesSave() { if (typeof debouncedSave === 'function') debouncedSave(); }
+export function notesId(prefix) { return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`; }
+export function notesSave() { if (typeof debouncedSave === 'function') debouncedSave(); }
 
 // The campaign notes, created and upgraded as needed. The old free-text contacts box becomes
 // one contact per line ("Name: role"); the original text is kept in campaignNotes.contacts.
-function notesState() {
+export function notesState() {
     if (!currentCharacter) return null;
     if (!currentCharacter.bio || typeof currentCharacter.bio !== 'object') currentCharacter.bio = {};
     if (!currentCharacter.campaignNotes || typeof currentCharacter.campaignNotes !== 'object') currentCharacter.campaignNotes = {};
@@ -63,11 +82,11 @@ function notesState() {
     return n;
 }
 
-function newContact(values = {}) {
+export function newContact(values = {}) {
     return { id: notesId('npc'), name: '', role: '', location: '', faction: '', attitude: 'neutral', status: 'alive', lastSeen: '', notes: '', ...values };
 }
 
-function syncNotesUI() {
+export function syncNotesUI() {
     if (!currentCharacter) return;
     notesState();
     BIO_FIELDS.forEach(id => {
@@ -93,9 +112,9 @@ function syncNotesUI() {
 // ---------------------------------------------------------------------------
 // Pictures are kept inside the character file, which is written on every autosave, so they are
 // shrunk on upload: at most 480 px on the long side, JPEG (PNG or WebP when the picture has transparency).
-const NOTES_IMG_MAX = 480;
-const NOTES_IMG_BIG = 300 * 1024;        // stored pictures larger than this are shrunk once when loaded
-function notesLoadImage(src) {
+export const NOTES_IMG_MAX = 480;
+export const NOTES_IMG_BIG = 300 * 1024;        // stored pictures larger than this are shrunk once when loaded
+export function notesLoadImage(src) {
     return new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => resolve(img);
@@ -103,7 +122,7 @@ function notesLoadImage(src) {
         img.src = src;
     });
 }
-async function shrinkImageDataUrl(src, max = NOTES_IMG_MAX) {
+export async function shrinkImageDataUrl(src, max = NOTES_IMG_MAX) {
     const img = await notesLoadImage(src);
     const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
     if (!w0 || !h0) throw new Error('This file could not be read as a picture.');
@@ -132,7 +151,7 @@ async function shrinkImageDataUrl(src, max = NOTES_IMG_MAX) {
     // Never keep a "smaller" copy that is in fact bigger (a tiny PNG icon, for example).
     return out.length < String(src).length ? out : src;
 }
-function readBioImage(event, key, after) {
+export function readBioImage(event, key, after) {
     const file = event.target?.files?.[0];
     if (!file) return;
     if (file.size > 25 * 1024 * 1024) { sheetAlert('This picture is larger than 25 MB. Please choose a smaller one.'); return; }
@@ -152,7 +171,7 @@ function readBioImage(event, key, after) {
     reader.readAsDataURL(file);
 }
 // Pictures saved by earlier versions at full size: shrink them once, in the background, and save.
-async function shrinkStoredBioImages() {
+export async function shrinkStoredBioImages() {
     const ch = currentCharacter;
     if (!ch || !ch.bio) return;
     let changed = false;
@@ -167,20 +186,20 @@ async function shrinkStoredBioImages() {
     }
     if (changed && currentCharacter === ch) { renderPortraitUI(); renderHeraldryUI(); notesSave(); }
 }
-function clickFileInput(id) {
+export function clickFileInput(id) {
     const input = document.getElementById(id);
     if (input) { input.value = ''; input.click(); }
 }
 
-function triggerPortraitUpload() { clickFileInput('portrait-file-input'); }
-function handlePortraitFile(event) { readBioImage(event, 'portrait', renderPortraitUI); }
-function removePortrait() {
+export function triggerPortraitUpload() { clickFileInput('portrait-file-input'); }
+export function handlePortraitFile(event) { readBioImage(event, 'portrait', renderPortraitUI); }
+export function removePortrait() {
     if (!currentCharacter?.bio) return;
     currentCharacter.bio.portrait = '';
     renderPortraitUI();
     notesSave();
 }
-function renderPortraitUI() {
+export function renderPortraitUI() {
     const img = document.getElementById('portrait-img');
     const placeholder = document.getElementById('portrait-placeholder');
     const removeBtn = document.getElementById('portrait-remove-btn');
@@ -194,15 +213,15 @@ function renderPortraitUI() {
     if (frame) frame.style.borderStyle = src ? 'solid' : 'dashed';
 }
 
-function triggerHeraldryUpload() { clickFileInput('heraldry-file-input'); }
-function handleHeraldryFile(event) { readBioImage(event, 'heraldry', renderHeraldryUI); }
-function removeHeraldry() {
+export function triggerHeraldryUpload() { clickFileInput('heraldry-file-input'); }
+export function handleHeraldryFile(event) { readBioImage(event, 'heraldry', renderHeraldryUI); }
+export function removeHeraldry() {
     if (!currentCharacter?.bio) return;
     currentCharacter.bio.heraldry = '';
     renderHeraldryUI();
     notesSave();
 }
-function renderHeraldryUI() {
+export function renderHeraldryUI() {
     const img = document.getElementById('heraldry-img');
     const placeholder = document.getElementById('heraldry-placeholder');
     const removeBtn = document.getElementById('heraldry-remove-btn');
@@ -217,25 +236,25 @@ function renderHeraldryUI() {
 }
 
 // Long biography boxes grow with what is written in them (the Languages box too).
-const NOTES_GROW_IDS = ['bio-languages', 'bio-family', 'bio-appearance', 'bio-personality', 'bio-backstory'];
-function notesAutoGrow(el) {
+export const NOTES_GROW_IDS = ['bio-languages', 'bio-family', 'bio-appearance', 'bio-personality', 'bio-backstory'];
+export function notesAutoGrow(el) {
     if (!el || el.tagName !== 'TEXTAREA' || !el.offsetParent) return;      // hidden tab: measured when shown
     const min = parseFloat(getComputedStyle(el).minHeight) || 0;
     el.style.height = 'auto';
     el.style.height = `${Math.max(min, el.scrollHeight + 2)}px`;
 }
-function notesAutoGrowAll() { NOTES_GROW_IDS.forEach(id => notesAutoGrow(document.getElementById(id))); }
+export function notesAutoGrowAll() { NOTES_GROW_IDS.forEach(id => notesAutoGrow(document.getElementById(id))); }
 
 // Languages the character should know: Common, the alignment tongue and any racial languages.
-function defaultLanguages(cls, alignment) {
+export function defaultLanguages(cls, alignment) {
     return ['Common', alignment ? `${alignment} (alignment)` : 'Alignment tongue', ...(RACIAL_LANGUAGES[cls] || [])];
 }
-function extraLanguageCount(intScore) {
+export function extraLanguageCount(intScore) {
     const s = Number(intScore) || 0;
     return s >= 18 ? 3 : s >= 16 ? 2 : s >= 13 ? 1 : 0;
 }
 
-function renderBioExtras() {
+export function renderBioExtras() {
     if (!currentCharacter) return;
     // Noble title from the Dominion tab
     const line = document.getElementById('bio-title-line');
@@ -246,7 +265,7 @@ function renderBioExtras() {
             text = `${titleName(nob)} ${currentCharacter.name || ''}${nob.of ? ` of ${nob.of}` : ''}`.trim();
             if (nob.liege) text += ` · vassal of ${nob.liege}`;
         }
-        line.innerHTML = text ? `${getIcon('crown', 14)} <span>${escapeHtml(text)}</span>` : '';
+        patchHtml(line, text ? `${getIcon('crown', 14)} <span>${escapeHtml(text)}</span>` : '');
         line.style.display = text ? 'flex' : 'none';
     }
     // Languages hint: Intelligence allows extra languages beyond the native ones.
@@ -257,27 +276,27 @@ function renderBioExtras() {
         const extra = extraLanguageCount(intScore);
         const known = String(currentCharacter.bio.languages || '').split(/[,;]/).map(s => s.trim()).filter(Boolean);
         const missing = native.filter(l => !known.some(k => k.toLowerCase().startsWith(l.split(' ')[0].toLowerCase())));
-        hint.innerHTML = `Native: ${escapeHtml(native.join(', '))}${extra ? ` · Intelligence ${escapeHtml(String(intScore))} allows ${extra} more` : ''}`
-            + (missing.length ? ` · <button type="button" class="link-btn" onclick="addMissingLanguages()">add ${escapeHtml(missing.join(', '))}</button>` : '');
+        patchHtml(hint, `Native: ${escapeHtml(native.join(', '))}${extra ? ` · Intelligence ${escapeHtml(String(intScore))} allows ${extra} more` : ''}`
+            + (missing.length ? ` · <button type="button" class="link-btn" data-on-click="addMissingLanguages()">add ${escapeHtml(missing.join(', '))}</button>` : ''));
     }
 }
 
 // --- Birthday (Thyatian calendar: 12 months of 28 days) ----------------------------
 // bio.birthday = { day: 1-28, month: 0-11, year?: AC }. With a year of birth the age follows the
 // game calendar; without one the calendar adds a year to the age on each birthday.
-function birthdayOf(ch = currentCharacter) {
+export function birthdayOf(ch = currentCharacter) {
     const b = ch && ch.bio && ch.bio.birthday;
     if (!b || !(Number(b.day) >= 1) || !(Number(b.month) >= 0) || Number(b.month) > 11 || b.month === '' || b.day === '') return null;
     const year = b.year === '' || b.year === null || b.year === undefined || !Number.isFinite(Number(b.year)) ? null : Math.trunc(Number(b.year));
     return { day: Math.min(28, Math.trunc(Number(b.day))), month: Math.trunc(Number(b.month)), year };
 }
-function ageOnDate(b, p) {
+export function ageOnDate(b, p) {
     if (!b || b.year === null) return null;
     const before = p.month < b.month || (p.month === b.month && p.day < b.day);
     return p.year - b.year - (before ? 1 : 0);
 }
 // Keep the Age field in step with the calendar when the year of birth is known.
-function syncBirthdayAge() {
+export function syncBirthdayAge() {
     const b = birthdayOf();
     if (!b || b.year === null || typeof calParts !== 'function' || typeof calendarState !== 'function') return;
     const age = ageOnDate(b, calParts(calendarState().t));
@@ -287,21 +306,21 @@ function syncBirthdayAge() {
         safeSetVal('bio-age', currentCharacter.bio.age);
     }
 }
-function renderBirthday() {
+export function renderBirthday() {
     if (!currentCharacter) return;
     const months = typeof CAL_MONTHS !== 'undefined' ? CAL_MONTHS : [];
     const daySel = document.getElementById('bio-bday-day');
     const monSel = document.getElementById('bio-bday-month');
     const yearIn = document.getElementById('bio-bday-year');
     if (!daySel || !monSel || !yearIn) return;
-    if (daySel.options.length < 29) daySel.innerHTML = '<option value="">Day</option>' + Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
-    if (monSel.options.length < months.length + 1) monSel.innerHTML = '<option value="">Month</option>' + months.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+    if (daySel.options.length < 29) patchHtml(daySel, '<option value="">Day</option>' + Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join(''));
+    if (monSel.options.length < months.length + 1) patchHtml(monSel, '<option value="">Month</option>' + months.map((m, i) => `<option value="${i}">${m}</option>`).join(''));
     const raw = (currentCharacter.bio && currentCharacter.bio.birthday) || {};
     daySel.value = raw.day !== undefined ? String(raw.day) : '';
     monSel.value = raw.month !== undefined ? String(raw.month) : '';
     yearIn.value = raw.year !== undefined && raw.year !== null ? String(raw.year) : '';
     const clearBtn = document.getElementById('bio-bday-clear');
-    if (clearBtn) { clearBtn.style.display = (raw.day || raw.month !== undefined || raw.year) ? '' : 'none'; clearBtn.innerHTML = getIcon('close', 12); }
+    if (clearBtn) { clearBtn.style.display = (raw.day || raw.month !== undefined || raw.year) ? '' : 'none'; patchHtml(clearBtn, getIcon('close', 12)); }
     const hint = document.getElementById('bio-bday-hint');
     const ageIn = document.getElementById('bio-age');
     const b = birthdayOf();
@@ -332,10 +351,10 @@ function renderBirthday() {
     const z = typeof zodiacOf === 'function' ? zodiacOf(b.month) : null;
     if (zEl) {
         zEl.style.display = z ? '' : 'none';
-        if (z) zEl.innerHTML = `${getIcon('star', 12)} <strong>${escapeHtml(z.sign)}</strong> <span class="bio-zodiac-glyph">(${escapeHtml(z.glyph)})</span> · ruled by ${escapeHtml(z.rulers)}<br><span class="bio-zodiac-good">${escapeHtml(z.virtues)}</span> · <span class="bio-zodiac-bad">${escapeHtml(z.flaws)}</span>`;
+        if (z) patchHtml(zEl, `${getIcon('star', 12)} <strong>${escapeHtml(z.sign)}</strong> <span class="bio-zodiac-glyph">(${escapeHtml(z.glyph)})</span> · ruled by ${escapeHtml(z.rulers)}<br><span class="bio-zodiac-good">${escapeHtml(z.virtues)}</span> · <span class="bio-zodiac-bad">${escapeHtml(z.flaws)}</span>`);
     }
 }
-function readBirthdayForm() {
+export function readBirthdayForm() {
     if (!currentCharacter) return;
     notesState();
     const day = document.getElementById('bio-bday-day')?.value || '';
@@ -351,16 +370,15 @@ function readBirthdayForm() {
     if (typeof renderGameClock === 'function') { try { renderGameClock(); } catch (e) { console.error(e); } }
     notesSave();
 }
-function clearBirthday() {
+export function clearBirthday() {
     if (!currentCharacter) return;
     notesState();
     delete currentCharacter.bio.birthday;
     renderBirthday();
     notesSave();
 }
-window.clearBirthday = clearBirthday;
 
-function addMissingLanguages() {
+export function addMissingLanguages() {
     if (!currentCharacter) return;
     notesState();
     const native = defaultLanguages(currentCharacter.characterClass, currentCharacter.alignment);
@@ -376,7 +394,7 @@ function addMissingLanguages() {
 // ---------------------------------------------------------------------------
 // Light formatting: **bold**, *italic*, # headings, - lists, 1. lists, [[Name]] links
 // ---------------------------------------------------------------------------
-function findNoteTarget(name) {
+export function findNoteTarget(name) {
     const n = notesState(); if (!n) return null;
     const key = String(name).trim().toLowerCase();
     const c = n.npcs.find(x => (x.name || '').trim().toLowerCase() === key);
@@ -387,20 +405,20 @@ function findNoteTarget(name) {
 }
 
 // `s` is already HTML-escaped.
-function notesInline(s) {
+export function notesInline(s) {
     return s
         .replace(/\[\[([^\]]{1,80})\]\]/g, (m, label) => {
             const raw = label.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
             const t = findNoteTarget(raw);
             if (!t) return `<span class="note-link missing" title="No contact or faction with this name yet">${label}</span>`;
             const fn = t.kind === 'contact' ? 'openContactEditor' : 'openFactionEditor';
-            return `<a href="#" class="note-link" onclick="event.preventDefault(); closeJournalModal(); ${fn}('${t.id}')">${label}</a>`;
+            return `<a href="#" class="note-link" data-on-click="event.preventDefault(); closeJournalModal(); ${fn}('${jsStr(t.id)}')">${label}</a>`;
         })
         .replace(/\*\*(?=\S)(.+?)\*\*/g, '<strong>$1</strong>')
         .replace(/(^|[^*\w])\*(?=\S)([^*]+?)\*(?!\*)/g, '$1<em>$2</em>');
 }
 
-function renderNoteMarkup(text) {
+export function renderNoteMarkup(text) {
     const lines = String(text || '').split(/\r?\n/);
     let html = '', list = null, para = [];
     const flushPara = () => { if (para.length) { html += `<p>${para.map(l => notesInline(escapeHtml(l))).join('<br>')}</p>`; para = []; } };
@@ -424,7 +442,7 @@ function renderNoteMarkup(text) {
     return html;
 }
 
-function plainNoteText(text) {
+export function plainNoteText(text) {
     return String(text || '')
         .replace(/\[\[([^\]]*)\]\]/g, '$1')
         .replace(/^\s*#{1,3}\s+/gm, '')
@@ -437,13 +455,13 @@ function plainNoteText(text) {
 // ---------------------------------------------------------------------------
 // Journal
 // ---------------------------------------------------------------------------
-function journalEntriesSorted() {
+export function journalEntriesSorted() {
     const entries = notesState()?.journalEntries || [];
     return [...entries].sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
 }
 
 // The adventure-log window an entry covers: after the previous entry was written, up to this one.
-function journalLogRange(entry) {
+export function journalLogRange(entry) {
     const sorted = journalEntriesSorted();
     const end = entry ? (Number(entry.timestamp) || 0) : Date.now();
     if (entry && !end) return null;
@@ -452,7 +470,7 @@ function journalLogRange(entry) {
     return { start, end };
 }
 
-function logEntriesBetween(range) {
+export function logEntriesBetween(range) {
     if (!range || !currentCharacter) return [];
     return (Array.isArray(currentCharacter.chronicle) ? currentCharacter.chronicle : []).filter(e => {
         const t = Date.parse(e.at);
@@ -460,7 +478,7 @@ function logEntriesBetween(range) {
     });
 }
 
-function summarizeLog(entries) {
+export function summarizeLog(entries) {
     const sum = { xp: 0, gp: 0, levels: [], events: 0, count: entries.length };
     entries.forEach(e => {
         const d = e.data || {};
@@ -474,7 +492,7 @@ function summarizeLog(entries) {
     return sum;
 }
 
-function summaryChips(sum) {
+export function summaryChips(sum) {
     if (!sum || !sum.count) return '';
     const chips = [];
     if (sum.xp) chips.push(`<span class="nj-chip">${getIcon('star', 12)} +${fmtNum(sum.xp)} XP</span>`);
@@ -484,12 +502,12 @@ function summaryChips(sum) {
     return chips.join('');
 }
 
-function nextSessionNumber() {
+export function nextSessionNumber() {
     const nums = (notesState()?.journalEntries || []).map(e => Number(e.session) || 0);
     return nums.length ? Math.max(0, ...nums) + 1 : 1;
 }
 
-function renderJournalEntriesList() {
+export function renderJournalEntriesList() {
     const container = document.getElementById('journal-entries-container');
     if (!container || !currentCharacter) return;
     const entries = journalEntriesSorted();
@@ -498,13 +516,13 @@ function renderJournalEntriesList() {
         return;
     }
     const ordered = [...entries].reverse().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-    container.innerHTML = ordered.map(entry => {
+    patchHtml(container, ordered.map(entry => {
         const sum = summarizeLog(logEntriesBetween(journalLogRange(entry)));
         const preview = plainNoteText(entry.content).slice(0, 140);
         const written = entry.timestamp ? new Date(Number(entry.timestamp)).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
         return `
-            <div class="nj-row${entry.pinned ? ' pinned' : ''}" onclick="openJournalModal('${entry.id}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openJournalModal('${entry.id}')">
-                <button type="button" class="nj-pin" onclick="event.stopPropagation(); toggleJournalPin('${entry.id}')" title="${entry.pinned ? 'Unpin' : 'Pin to the top'}" aria-label="${entry.pinned ? 'Unpin entry' : 'Pin entry'}">${getIcon('star', 14)}</button>
+            <div class="nj-row${entry.pinned ? ' pinned' : ''}" data-on-click="openJournalModal('${jsStr(entry.id)}')" role="button" tabindex="0" data-on-keydown="if (event.key === 'Enter') openJournalModal('${jsStr(entry.id)}')">
+                <button type="button" class="nj-pin" data-on-click="event.stopPropagation(); toggleJournalPin('${jsStr(entry.id)}')" title="${entry.pinned ? 'Unpin' : 'Pin to the top'}" aria-label="${entry.pinned ? 'Unpin entry' : 'Pin entry'}">${getIcon('star', 14)}</button>
                 <div class="nj-body">
                     <div class="nj-title">
                         ${entry.session ? `<span class="nj-session">Session ${escapeHtml(String(entry.session))}</span>` : ''}
@@ -516,10 +534,10 @@ function renderJournalEntriesList() {
                 </div>
                 <span class="nj-written">${escapeHtml(written)}</span>
             </div>`;
-    }).join('');
+    }).join(''));
 }
 
-function toggleJournalPin(id) {
+export function toggleJournalPin(id) {
     const entry = notesState()?.journalEntries.find(e => e.id === id);
     if (!entry) return;
     entry.pinned = !entry.pinned;
@@ -527,23 +545,23 @@ function toggleJournalPin(id) {
     notesSave();
 }
 
-function renderJournalLogSummary() {
+export function renderJournalLogSummary() {
     const box = document.getElementById('journal-log-summary');
     if (!box) return;
     const entry = activeJournalEntryId ? notesState().journalEntries.find(e => e.id === activeJournalEntryId) : null;
     const range = journalLogRange(entry);
     const logs = logEntriesBetween(range);
     if (!logs.length) {
-        box.innerHTML = `<span class="sub-caption">${range ? 'Nothing recorded in the adventure log ' + (entry ? 'between the previous entry and this one.' : 'since your last entry.') : 'This entry predates the adventure log.'}</span>`;
+        patchHtml(box, `<span class="sub-caption">${range ? 'Nothing recorded in the adventure log ' + (entry ? 'between the previous entry and this one.' : 'since your last entry.') : 'This entry predates the adventure log.'}</span>`);
         return;
     }
-    box.innerHTML = `
+    patchHtml(box, `
         <span class="eyebrow">${entry ? 'This session in the log' : 'Since your last entry'}</span>
         <div class="nj-chips">${summaryChips(summarizeLog(logs))}</div>
-        <button type="button" class="btn btn-sm" onclick="insertLogIntoJournal()" title="Add the adventure log lines to the notes as a list">Insert log lines</button>`;
+        <button type="button" class="btn btn-sm" data-on-click="insertLogIntoJournal()" title="Add the adventure log lines to the notes as a list">Insert log lines</button>`);
 }
 
-function insertLogIntoJournal() {
+export function insertLogIntoJournal() {
     const ta = document.getElementById('journal-entry-content');
     if (!ta) return;
     const entry = activeJournalEntryId ? notesState().journalEntries.find(e => e.id === activeJournalEntryId) : null;
@@ -555,7 +573,7 @@ function insertLogIntoJournal() {
     if (journalPreview) renderJournalPreview();
 }
 
-function openJournalModal(entryId = null) {
+export function openJournalModal(entryId = null) {
     const n = notesState();
     if (!n) return;
     activeJournalEntryId = entryId;
@@ -578,32 +596,32 @@ function openJournalModal(entryId = null) {
     if (!entry) document.getElementById('journal-entry-title')?.focus();
 }
 
-function closeJournalModal() {
+export function closeJournalModal() {
     const modal = document.getElementById('journal-entry-modal');
     if (modal) modal.style.display = 'none';
     activeJournalEntryId = null;
 }
 
 // Cancel, ✕, Esc and a click outside: ask before throwing away what was typed.
-async function requestCloseJournal() {
+export async function requestCloseJournal() {
     const modal = document.getElementById('journal-entry-modal');
     if (!modal || modal.style.display === 'none') return;
     if (!(await okToDiscard(modal))) return;
     closeJournalModal();
 }
-function handleJournalModalBackdrop(event) {
+export function handleJournalModalBackdrop(event) {
     if (event.target && event.target.id === 'journal-entry-modal') requestCloseJournal();
 }
-function journalMarkEdited() { const m = document.getElementById('journal-entry-modal'); if (m) m.__edited = true; }
+export function journalMarkEdited() { const m = document.getElementById('journal-entry-modal'); if (m) m.__edited = true; }
 
-function renderJournalPreview() {
+export function renderJournalPreview() {
     const pane = document.getElementById('journal-entry-preview');
     const ta = document.getElementById('journal-entry-content');
     if (!pane || !ta) return;
-    pane.innerHTML = ta.value.trim() ? renderNoteMarkup(ta.value) : '<p class="ledger-note">Nothing written yet.</p>';
+    patchHtml(pane, ta.value.trim() ? renderNoteMarkup(ta.value) : '<p class="ledger-note">Nothing written yet.</p>');
 }
 
-function setJournalPreview(on) {
+export function setJournalPreview(on) {
     journalPreview = !!on;
     const pane = document.getElementById('journal-entry-preview');
     const ta = document.getElementById('journal-entry-content');
@@ -620,7 +638,7 @@ function setJournalPreview(on) {
 }
 
 // Formatting buttons: wrap the selection or prefix the selected lines.
-function journalFormat(kind) {
+export function journalFormat(kind) {
     const ta = document.getElementById('journal-entry-content');
     if (!ta || journalPreview) return;
     const { selectionStart: s, selectionEnd: e, value: v } = ta;
@@ -646,7 +664,7 @@ function journalFormat(kind) {
     ta.focus();
 }
 
-function saveCurrentJournalEntry() {
+export function saveCurrentJournalEntry() {
     const n = notesState();
     if (!n) return;
     const get = id => document.getElementById(id)?.value || '';
@@ -664,7 +682,7 @@ function saveCurrentJournalEntry() {
     notesSave();
 }
 
-async function deleteCurrentJournalEntry() {
+export async function deleteCurrentJournalEntry() {
     if (!currentCharacter || !activeJournalEntryId) return;
     const ok = await sheetConfirm('Are you sure you want to delete this journal entry?', 'Delete');
     if (!ok) return;
@@ -677,7 +695,7 @@ async function deleteCurrentJournalEntry() {
 }
 
 // The whole journal as one page, oldest first, ready to open in a browser and print.
-function exportJournalDiary() {
+export function exportJournalDiary() {
     if (!currentCharacter) return;
     const entries = journalEntriesSorted();
     if (!entries.length) { sheetAlert('The journal is empty: there is nothing to export yet.'); return; }
@@ -723,12 +741,12 @@ ${body}
 // A small form dialog for contacts and factions (above the sheet, below sheetDialog).
 // Resolves to the values, '__delete__', or null when cancelled.
 // ---------------------------------------------------------------------------
-let notesFormDone = null;
-function notesCloseForm() { if (notesFormDone) notesFormDone(null); }
+export let notesFormDone = null;
+export function notesCloseForm() { if (notesFormDone) notesFormDone(null); }
 // Esc on a form: the same as Cancel (asks before throwing away what was typed).
 registerModalCloser('notes-form-modal', () => { const w = document.getElementById('notes-form-modal'); if (w && w.__notesCancel) w.__notesCancel(); });
 
-function notesFormModal({ title, fields, values = {}, okText = 'Save', canDelete = false, extraHtml = '' }) {
+export function notesFormModal({ title, fields, values = {}, okText = 'Save', canDelete = false, extraHtml = '' }) {
     notesCloseForm();
     return new Promise(resolve => {
         const wrap = document.createElement('div');
@@ -791,20 +809,20 @@ function notesFormModal({ title, fields, values = {}, okText = 'Save', canDelete
 }
 
 // Journal entries that mention a name, as links for the contact and faction dialogs.
-function journalMentions(name) {
+export function journalMentions(name) {
     const key = String(name || '').trim().toLowerCase();
     if (key.length < 2) return '';
     const hits = journalEntriesSorted().filter(e => `${e.title}\n${e.content}`.toLowerCase().includes(key));
     if (!hits.length) return '';
     return `<div class="nf-mentions"><span class="eyebrow">Mentioned in the journal</span>
-        ${hits.map(e => `<a href="#" class="note-link" onclick="event.preventDefault(); notesCloseForm(); openJournalModal('${e.id}')">${e.session ? `Session ${escapeHtml(String(e.session))}: ` : ''}${escapeHtml(e.title || 'Untitled')}</a>`).join('')}</div>`;
+        ${hits.map(e => `<a href="#" class="note-link" data-on-click="event.preventDefault(); notesCloseForm(); openJournalModal('${jsStr(e.id)}')">${e.session ? `Session ${escapeHtml(String(e.session))}: ` : ''}${escapeHtml(e.title || 'Untitled')}</a>`).join('')}</div>`;
 }
 
 // ---------------------------------------------------------------------------
 // Contacts
 // ---------------------------------------------------------------------------
-const attitudeOf = id => ATTITUDES.find(a => a.id === id) || ATTITUDES[2];
-const CONTACT_FILTERS = {
+export const attitudeOf = id => ATTITUDES.find(a => a.id === id) || ATTITUDES[2];
+export const CONTACT_FILTERS = {
     all: () => true,
     friends: c => (c.attitude === 'ally' || c.attitude === 'friendly') && c.status === 'alive',
     neutral: c => c.attitude === 'neutral' && c.status === 'alive',
@@ -812,26 +830,26 @@ const CONTACT_FILTERS = {
     gone: c => c.status !== 'alive',
 };
 
-function setContactFilter(f) { contactFilter = CONTACT_FILTERS[f] ? f : 'all'; renderContacts(); }
+export function setContactFilter(f) { contactFilter = CONTACT_FILTERS[f] ? f : 'all'; renderContacts(); }
 
-function contactRowHtml(c) {
+export function contactRowHtml(c) {
     const att = attitudeOf(c.attitude);
     const status = c.status && c.status !== 'alive' ? (CONTACT_STATUS.find(s => s.id === c.status)?.label || '') : '';
     const meta = [c.location, c.faction, c.lastSeen ? `last seen ${c.lastSeen}` : ''].filter(Boolean).map(escapeHtml).join(' · ');
     return `
-        <div class="nc-row${status ? ' gone' : ''}" data-contact-id="${c.id}" onclick="openContactEditor('${c.id}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openContactEditor('${c.id}')">
+        <div class="nc-row${status ? ' gone' : ''}" data-contact-id="${c.id}" data-on-click="openContactEditor('${jsStr(c.id)}')" role="button" tabindex="0" data-on-keydown="if (event.key === 'Enter') openContactEditor('${jsStr(c.id)}')">
             <span class="nc-att" style="--att: ${att.color};">${escapeHtml(att.label)}</span>
             <div class="nc-body">
-                <div class="nc-name">${escapeHtml(c.name || 'Unnamed')}${c.role ? ` <span class="nc-role">${escapeHtml(c.role)}</span>` : ''}${status ? ` <span class="nc-status">${escapeHtml(status)}</span>` : ''}</div>
+                <div class="nc-name">${escapeHtml(c.name || 'Unnamed')}${typeof gazFindPerson === 'function' && gazFindPerson(c.name) ? ` <span class="nc-gaz" title="In the gazetteer (Map tab)">${getIcon('book', 12)}</span>` : ''}${c.role ? ` <span class="nc-role">${escapeHtml(c.role)}</span>` : ''}${status ? ` <span class="nc-status">${escapeHtml(status)}</span>` : ''}</div>
                 ${meta ? `<div class="nc-meta">${meta}</div>` : ''}
             </div>
         </div>`;
 }
 
 // People the rest of the sheet already knows about: liege, dominion officials and an arcane mentor.
-function linkedContacts() {
+export function linkedContacts() {
     const out = [];
-    const ch = currentCharacter || {};
+    const ch = currentCharacter || /** @type {Character} */ ({});
     const nob = ch.dominion?.nobility;
     if (nob?.liege) out.push({ name: nob.liege, role: 'Liege', source: 'Dominion', attitude: 'friendly' });
     (ch.dominion?.officials || []).forEach(o => { if (o && (o.name || o.role)) out.push({ name: o.name || '', role: o.role || 'Official', source: 'Dominion', attitude: 'ally' }); });
@@ -840,31 +858,31 @@ function linkedContacts() {
     return out;
 }
 
-function renderContacts() {
+export function renderContacts() {
     const list = document.getElementById('contacts-list');
     if (!list || !currentCharacter) return;
     const n = notesState();
     document.querySelectorAll('[data-contact-filter]').forEach(b => b.classList.toggle('on', b.dataset.contactFilter === contactFilter));
     const shown = n.npcs.filter(CONTACT_FILTERS[contactFilter] || CONTACT_FILTERS.all)
         .sort((a, b) => (a.status === 'alive' ? 0 : 1) - (b.status === 'alive' ? 0 : 1) || (a.name || '').localeCompare(b.name || ''));
-    list.innerHTML = shown.length ? shown.map(contactRowHtml).join('')
-        : `<div class="ledger-note" style="padding: 6px 0;">${n.npcs.length ? 'No contacts of this kind.' : 'No contacts yet. Add the people you meet: patrons, rivals, informants, innkeepers.'}</div>`;
+    patchHtml(list, shown.length ? shown.map(contactRowHtml).join('')
+        : `<div class="ledger-note" style="padding: 6px 0;">${n.npcs.length ? 'No contacts of this kind.' : 'No contacts yet. Add the people you meet: patrons, rivals, informants, innkeepers.'}</div>`);
 
     const linkedBox = document.getElementById('contacts-linked');
     if (!linkedBox) return;
     const known = new Set(n.npcs.map(c => (c.name || '').trim().toLowerCase()));
     const linked = linkedContacts().filter(l => l.name && !known.has(l.name.trim().toLowerCase()));
-    linkedBox.innerHTML = linked.length ? `
+    patchHtml(linkedBox, linked.length ? `
         <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">From your sheet</span><span class="eyebrow">not yet in your contacts</span></div>
         ${linked.map((l, i) => `
             <div class="nc-row nc-linked-row">
                 <span class="nc-att" style="--att: ${attitudeOf(l.attitude).color};">${escapeHtml(l.source)}</span>
                 <div class="nc-body"><div class="nc-name">${escapeHtml(l.name)} <span class="nc-role">${escapeHtml(l.role)}</span></div></div>
-                <button type="button" class="btn btn-sm" onclick="adoptLinkedContact(${i})">Add</button>
-            </div>`).join('')}` : '';
+                <button type="button" class="btn btn-sm" data-on-click="adoptLinkedContact(${i})">Add</button>
+            </div>`).join('')}` : '');
 }
 
-function adoptLinkedContact(index) {
+export function adoptLinkedContact(index) {
     const n = notesState();
     const known = new Set(n.npcs.map(c => (c.name || '').trim().toLowerCase()));
     const l = linkedContacts().filter(x => x.name && !known.has(x.name.trim().toLowerCase()))[index];
@@ -874,7 +892,7 @@ function adoptLinkedContact(index) {
     notesSave();
 }
 
-async function openContactEditor(id = null) {
+export async function openContactEditor(id = null) {
     const n = notesState();
     if (!n) return;
     const c = id ? n.npcs.find(x => x.id === id) : null;
@@ -893,7 +911,7 @@ async function openContactEditor(id = null) {
             { key: 'lastSeen', label: 'Last seen', placeholder: 'In-game date or session' },
             { key: 'notes', label: 'Notes', type: 'textarea', wide: true, placeholder: 'What they want, what they owe you, what you owe them...' },
         ],
-        extraHtml: c ? journalMentions(c.name) : '',
+        extraHtml: c ? journalMentions(c.name) + (typeof gazContactHtml === 'function' ? gazContactHtml(c) : '') : '',
     });
     if (values === null) return;
     if (values === '__delete__') {
@@ -911,9 +929,9 @@ async function openContactEditor(id = null) {
 // ---------------------------------------------------------------------------
 // Factions and standing
 // ---------------------------------------------------------------------------
-function standingLabel(v) { return STANDINGS[String(clampInt(v, -3, 3, 0))]; }
+export function standingLabel(v) { return STANDINGS[String(clampInt(v, -3, 3, 0))]; }
 
-function factionPresets() {
+export function factionPresets() {
     const presets = [];
     if (typeof SECRET_CRAFTS === 'object') Object.values(SECRET_CRAFTS).forEach(c => presets.push({ name: c.order, type: 'Secret order' }));
     presets.push({ name: 'Great School of Magic', type: 'School or guild' });
@@ -924,16 +942,16 @@ function factionPresets() {
     return presets;
 }
 
-function renderFactionPresetSelect() {
+export function renderFactionPresetSelect() {
     const sel = document.getElementById('faction-preset');
     if (!sel) return;
     const have = new Set((notesState()?.factions || []).map(f => (f.name || '').toLowerCase()));
     const opts = factionPresets().filter(p => !have.has(p.name.toLowerCase()));
-    sel.innerHTML = `<option value="">Add a faction…</option><option value="__custom__">Custom faction (type your own)…</option>`
-        + (opts.length ? `<optgroup label="Suggested">${opts.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join('')}</optgroup>` : '');
+    patchHtml(sel, `<option value="">Add a faction…</option><option value="__custom__">Custom faction (type your own)…</option>`
+        + (opts.length ? `<optgroup label="Suggested">${opts.map(p => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join('')}</optgroup>` : ''));
 }
 
-function addFactionPreset(name) {
+export function addFactionPreset(name) {
     if (!name) return;
     if (name === '__custom__') { openFactionEditor(); return; }
     const p = factionPresets().find(x => x.name === name);
@@ -952,7 +970,7 @@ function addFactionPreset(name) {
     notesSave();
 }
 
-function renderFactions() {
+export function renderFactions() {
     const list = document.getElementById('factions-list');
     if (!list || !currentCharacter) return;
     const n = notesState();
@@ -962,13 +980,13 @@ function renderFactions() {
         return;
     }
     const ordered = [...n.factions].sort((a, b) => (Number(b.standing) || 0) - (Number(a.standing) || 0) || (a.name || '').localeCompare(b.name || ''));
-    list.innerHTML = ordered.map(f => {
+    patchHtml(list, ordered.map(f => {
         const v = clampInt(f.standing, -3, 3, 0);
         const last = (f.history || []).slice(-1)[0];
         const pips = [-3, -2, -1, 0, 1, 2, 3].map(i => `<span class="nf-pip${i === v ? ' on' : ''}${i < 0 ? ' neg' : i > 0 ? ' pos' : ''}" title="${escapeHtml(STANDINGS[String(i)])}"></span>`).join('');
         return `
             <div class="nf-row" data-faction-id="${f.id}">
-                <div class="nf-main" onclick="openFactionEditor('${f.id}')" role="button" tabindex="0" onkeydown="if (event.key === 'Enter') openFactionEditor('${f.id}')">
+                <div class="nf-main" data-on-click="openFactionEditor('${jsStr(f.id)}')" role="button" tabindex="0" data-on-keydown="if (event.key === 'Enter') openFactionEditor('${jsStr(f.id)}')">
                     <div class="nf-name">${escapeHtml(f.name || 'Unnamed')}</div>
                     <div class="nc-meta">${[f.type, f.rank].filter(Boolean).map(escapeHtml).join(' · ')}</div>
                     ${last ? `<div class="nc-meta nf-last">${escapeHtml(last.reason ? `${last.reason} (${standingLabel(last.to)})` : `Now ${standingLabel(last.to)}`)}</div>` : ''}
@@ -976,16 +994,16 @@ function renderFactions() {
                 <div class="nf-standing">
                     <div class="nf-pips" aria-label="Standing ${escapeHtml(standingLabel(v))}">${pips}</div>
                     <div class="nf-standing-row">
-                        <button type="button" class="icon-btn" onclick="changeFactionStanding('${f.id}', -1)" ${v <= -3 ? 'disabled' : ''} title="Standing worsens" aria-label="Lower standing">−</button>
+                        <button type="button" class="icon-btn" data-on-click="changeFactionStanding('${jsStr(f.id)}', -1)" ${v <= -3 ? 'disabled' : ''} title="Standing worsens" aria-label="Lower standing">−</button>
                         <span class="nf-label nf-${v < 0 ? 'neg' : v > 0 ? 'pos' : 'zero'}">${escapeHtml(standingLabel(v))}</span>
-                        <button type="button" class="icon-btn" onclick="changeFactionStanding('${f.id}', 1)" ${v >= 3 ? 'disabled' : ''} title="Standing improves" aria-label="Raise standing">+</button>
+                        <button type="button" class="icon-btn" data-on-click="changeFactionStanding('${jsStr(f.id)}', 1)" ${v >= 3 ? 'disabled' : ''} title="Standing improves" aria-label="Raise standing">+</button>
                     </div>
                 </div>
             </div>`;
-    }).join('');
+    }).join(''));
 }
 
-async function changeFactionStanding(id, delta) {
+export async function changeFactionStanding(id, delta) {
     const f = notesState()?.factions.find(x => x.id === id);
     if (!f) return;
     const from = clampInt(f.standing, -3, 3, 0);
@@ -1011,7 +1029,7 @@ async function changeFactionStanding(id, delta) {
     notesSave();
 }
 
-async function openFactionEditor(id = null) {
+export async function openFactionEditor(id = null) {
     const n = notesState();
     if (!n) return;
     const f = id ? n.factions.find(x => x.id === id) : null;
@@ -1021,7 +1039,7 @@ async function openFactionEditor(id = null) {
         <div class="nf-history"><span class="eyebrow">Standing history</span>
         ${history.map(h => {
             const d = new Date(h.at);
-            const real = isNaN(d) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+            const real = isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
             return `<div class="nf-history-row"><span>${escapeHtml(standingLabel(h.from))} → <strong>${escapeHtml(standingLabel(h.to))}</strong>${h.reason ? ` · ${escapeHtml(h.reason)}` : ''}</span><span class="nc-meta">${escapeHtml([h.when, real].filter(Boolean).join(' · '))}</span></div>`;
         }).join('')}</div>` : '';
     const values = await notesFormModal({
@@ -1062,7 +1080,7 @@ async function openFactionEditor(id = null) {
 // ---------------------------------------------------------------------------
 // Search across the journal, contacts, factions, biography and the adventure log
 // ---------------------------------------------------------------------------
-function searchSnippet(text, q, radius = 50) {
+export function searchSnippet(text, q, radius = 50) {
     const s = String(text || '').replace(/\s+/g, ' ');
     const i = s.toLowerCase().indexOf(q);
     if (i < 0) return escapeHtml(s.slice(0, radius * 2));
@@ -1070,7 +1088,7 @@ function searchSnippet(text, q, radius = 50) {
     return `${a > 0 ? '…' : ''}${escapeHtml(s.slice(a, i))}<mark>${escapeHtml(s.slice(i, i + q.length))}</mark>${escapeHtml(s.slice(i + q.length, b))}${b < s.length ? '…' : ''}`;
 }
 
-function notesSearchResults(query) {
+export function notesSearchResults(query) {
     const q = String(query || '').trim().toLowerCase();
     if (q.length < 2 || !currentCharacter) return [];
     const n = notesState();
@@ -1080,17 +1098,17 @@ function notesSearchResults(query) {
 
     push('Journal', journalEntriesSorted().reverse().map(e => {
         const hit = firstHit([['title', e.title], ['date', e.date], ['content', plainNoteText(e.content)]]);
-        return hit && { title: `${e.session ? `Session ${e.session}: ` : ''}${e.title || 'Untitled'}`, snippet: searchSnippet(hit[1], q), open: `openJournalModal('${e.id}')` };
+        return hit && { title: `${e.session ? `Session ${e.session}: ` : ''}${e.title || 'Untitled'}`, snippet: searchSnippet(hit[1], q), open: `openJournalModal('${jsStr(e.id)}')` };
     }).filter(Boolean));
 
     push('Contacts', n.npcs.map(c => {
         const hit = firstHit([['name', c.name], ['role', c.role], ['location', c.location], ['faction', c.faction], ['lastSeen', c.lastSeen], ['notes', c.notes]]);
-        return hit && { title: c.name || 'Unnamed', snippet: searchSnippet(hit[1], q), open: `openContactEditor('${c.id}')` };
+        return hit && { title: c.name || 'Unnamed', snippet: searchSnippet(hit[1], q), open: `openContactEditor('${jsStr(c.id)}')` };
     }).filter(Boolean));
 
     push('Factions', n.factions.map(f => {
         const hit = firstHit([['name', f.name], ['type', f.type], ['rank', f.rank], ['notes', f.notes], ...(f.history || []).map(h => ['history', h.reason])]);
-        return hit && { title: f.name || 'Unnamed', snippet: searchSnippet(hit[1], q), open: `openFactionEditor('${f.id}')` };
+        return hit && { title: f.name || 'Unnamed', snippet: searchSnippet(hit[1], q), open: `openFactionEditor('${jsStr(f.id)}')` };
     }).filter(Boolean));
 
     push('Companions', (Array.isArray(currentCharacter.companions) ? currentCharacter.companions : []).map(c => {
@@ -1105,12 +1123,12 @@ function notesSearchResults(query) {
 
     push('Adventure log', (currentCharacter.chronicle || []).slice().reverse().filter(e => String(e.text || '').toLowerCase().includes(q)).map(e => {
         const d = new Date(e.at);
-        return { title: isNaN(d) ? 'Log entry' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }), snippet: searchSnippet(e.text, q), open: `showLogEntry('${String(e.id).replace(/[^\w-]/g, '')}')` };
+        return { title: isNaN(d.getTime()) ? 'Log entry' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }), snippet: searchSnippet(e.text, q), open: `showLogEntry('${String(e.id).replace(/[^\w-]/g, '')}')` };
     }));
     return groups;
 }
 
-function renderNotesSearch() {
+export function renderNotesSearch() {
     const input = document.getElementById('notes-search');
     const box = document.getElementById('notes-search-results');
     if (!input || !box) return;
@@ -1119,26 +1137,26 @@ function renderNotesSearch() {
     const groups = notesSearchResults(q);
     const total = groups.reduce((s, g) => s + g.items.length, 0);
     box.style.display = 'block';
-    if (!total) { box.innerHTML = `<div class="ledger-note">Nothing matches “${escapeHtml(q)}”.</div>`; return; }
+    if (!total) { patchHtml(box, `<div class="ledger-note">Nothing matches “${escapeHtml(q)}”.</div>`); return; }
     const LIMIT = 8;
-    box.innerHTML = `<div class="eyebrow" style="margin-bottom: 4px;">${total} match${total === 1 ? '' : 'es'}</div>` + groups.map(g => `
+    patchHtml(box, `<div class="eyebrow" style="margin-bottom: 4px;">${total} match${total === 1 ? '' : 'es'}</div>` + groups.map(g => `
         <div class="ns-group">
             <div class="eyebrow eyebrow-strong">${escapeHtml(g.label)} <span class="eyebrow">${g.items.length}</span></div>
             ${g.items.slice(0, LIMIT).map(it => `
-                <button type="button" class="ns-item" onclick="${it.open}">
+                <button type="button" class="ns-item" data-on-click="${it.open}">
                     <span class="ns-title">${escapeHtml(it.title)}</span>
                     <span class="ns-snippet">${it.snippet}</span>
                 </button>`).join('')}
             ${g.items.length > LIMIT ? `<div class="sub-caption">and ${g.items.length - LIMIT} more: narrow the search.</div>` : ''}
-        </div>`).join('');
+        </div>`).join(''));
 }
 
-function refreshNotesSearch() {
+export function refreshNotesSearch() {
     const input = document.getElementById('notes-search');
     if (input && input.value.trim().length >= 2) renderNotesSearch();
 }
 
-function flashElement(el) {
+export function flashElement(el) {
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     el.classList.remove('notes-flash');
@@ -1147,26 +1165,26 @@ function flashElement(el) {
     setTimeout(() => el.classList.remove('notes-flash'), 2000);
 }
 
-function focusBioField(id) {
+export function focusBioField(id) {
     const el = document.getElementById(id);
     if (!el) return;
     flashElement(el);
     el.focus({ preventScroll: true });
 }
 
-function showCompanion(id) {
+export function showCompanion(id) {
     if (typeof switchTab === 'function') switchTab('tab-companions');
     setTimeout(() => flashElement(document.querySelector(`[data-companion-id="${id}"]`)), 50);
 }
 
-function showLogEntry(id) {
+export function showLogEntry(id) {
     if (typeof switchTab === 'function') switchTab('tab-core');
     if (typeof setChronicleFilter === 'function') setChronicleFilter('all');
     setTimeout(() => flashElement(document.querySelector(`[data-log-id="${id}"]`)), 50);
 }
 
 // ---------------------------------------------------------------------------
-function initNotesListeners() {
+export function initNotesListeners() {
     ['bio-bday-day', 'bio-bday-month', 'bio-bday-year'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('change', readBirthdayForm);
@@ -1214,14 +1232,23 @@ document.addEventListener('DOMContentLoaded', () => {
     initNotesListeners();
 });
 
-Object.assign(window, {
-    syncNotesUI, renderJournalEntriesList, openJournalModal, closeJournalModal, handleJournalModalBackdrop, requestCloseJournal,
-    shrinkImageDataUrl, notesAutoGrowAll,
-    saveCurrentJournalEntry, deleteCurrentJournalEntry, toggleJournalPin, setJournalPreview, journalFormat,
-    insertLogIntoJournal, exportJournalDiary, renderNoteMarkup,
-    triggerPortraitUpload, handlePortraitFile, removePortrait, renderPortraitUI,
-    triggerHeraldryUpload, handleHeraldryFile, removeHeraldry, renderHeraldryUI, addMissingLanguages, renderBioExtras,
-    setContactFilter, openContactEditor, adoptLinkedContact, renderContacts,
-    openFactionEditor, changeFactionStanding, addFactionPreset, renderFactions,
-    renderNotesSearch, focusBioField, showLogEntry, showCompanion, notesCloseForm, defaultLanguages,
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    notesId, notesSave, notesState, newContact, syncNotesUI, notesLoadImage, shrinkImageDataUrl,
+    readBioImage, shrinkStoredBioImages, clickFileInput, triggerPortraitUpload, handlePortraitFile,
+    removePortrait, renderPortraitUI, triggerHeraldryUpload, handleHeraldryFile, removeHeraldry,
+    renderHeraldryUI, notesAutoGrow, notesAutoGrowAll, defaultLanguages, extraLanguageCount,
+    renderBioExtras, birthdayOf, ageOnDate, syncBirthdayAge, renderBirthday, readBirthdayForm,
+    clearBirthday, addMissingLanguages, findNoteTarget, notesInline, renderNoteMarkup, plainNoteText,
+    journalEntriesSorted, journalLogRange, logEntriesBetween, summarizeLog, summaryChips,
+    nextSessionNumber, renderJournalEntriesList, toggleJournalPin, renderJournalLogSummary,
+    insertLogIntoJournal, openJournalModal, closeJournalModal, requestCloseJournal,
+    handleJournalModalBackdrop, journalMarkEdited, renderJournalPreview, setJournalPreview,
+    journalFormat, saveCurrentJournalEntry, deleteCurrentJournalEntry, exportJournalDiary,
+    notesCloseForm, notesFormModal, journalMentions, setContactFilter, contactRowHtml, linkedContacts,
+    renderContacts, adoptLinkedContact, openContactEditor, standingLabel, factionPresets,
+    renderFactionPresetSelect, addFactionPreset, renderFactions, changeFactionStanding,
+    openFactionEditor, searchSnippet, notesSearchResults, renderNotesSearch, refreshNotesSearch,
+    flashElement, focusBioField, showCompanion, showLogEntry, initNotesListeners
 });

@@ -1,0 +1,19 @@
+{
+  // `npm run typecheck`: TypeScript checks the sheet's modules (src/js/*.js, plain JavaScript)
+  // without building anything: every name a module uses must be imported, defined in it, or one of
+  // the true globals in src/page-types/sheet-globals.d.ts. JSDoc comments (/** @type {...} */) give
+  // types where TypeScript cannot work them out.
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2022",
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "types": [],
+    "strict": false,
+    "skipLibCheck": true
+  },
+  "include": ["src/js/**/*.js", "src/page-types/**/*.d.ts"]
+}

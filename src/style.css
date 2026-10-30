@@ -132,7 +132,7 @@ input.stat-input[style*="border"], select.stat-input[style*="border"], textarea.
 select.stat-input option, select.stat-input optgroup { background-color: var(--card-bg); color: var(--text-main); font-family: var(--font-ui); }
 .level-roman { font-family: var(--font-headings); font-weight: 700; font-size: 1.1rem; color: var(--accent-gold); letter-spacing: 0.04em; }
 
-/* ПАНЕЛЬ НАВИГАЦИОННЫХ ВКЛАДОК — bookmark tabs */
+/* THE TAB BAR — bookmark tabs */
 .tabs {
     display: flex;
     width: 100%;
@@ -205,7 +205,7 @@ select.stat-input option, select.stat-input optgroup { background-color: var(--c
     gap: 22px;
 }
 
-/* Характеристики */
+/* Ability scores */
 .ability-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dotted var(--border-color); }
 .ability-info { display: flex; flex-direction: column; width: 65%; }
 .ability-name { font-family: var(--font-headings); font-weight: 700; font-size: 1rem; letter-spacing: 0.05em; }
@@ -217,7 +217,7 @@ select.stat-input option, select.stat-input optgroup { background-color: var(--c
 .ability-mod { background-color: transparent; color: var(--text-muted); border: 2px solid var(--border-color); border-radius: 50%; width: 46px; height: 46px; display: flex; font-family: var(--font-headings); font-size: 1rem; font-weight: 700; }
 .ability-mod[data-sign="plus"], .ability-mod[data-sign="minus"] { background-color: var(--seal); border-color: var(--seal); color: var(--seal-text); }
 
-/* Спасброски — contents-page leaders */
+/* Saving throws — contents-page leaders */
 .saves-list { display: flex; flex-direction: column; gap: 4px; }
 .save-row { display: flex; align-items: baseline; gap: 10px; border: none; padding: 8px 0; }
 .save-row > :first-child { order: 0; flex: none; }
@@ -380,6 +380,46 @@ button:has(> .ui-icon) { display: inline-flex; align-items: center; justify-cont
 .note-col-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .note-col-title { font-family: var(--font-headings); font-weight: 700; color: var(--accent-gold); font-size: 1rem; }
 .note-col-body { font-size: 1rem; line-height: 1.4; }
+/* Unarmed combat (js/combat.js) */
+.uc-cols { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.uc-stats { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 4px 0 6px; }
+.uc-stat { display: flex; flex-direction: column; gap: 1px; }
+.uc-num { font-size: 1.15rem; font-weight: 700; }
+.uc-sum { margin: 0 0 4px; font-size: 0.9rem; color: var(--text-muted); }
+.uc-list { margin: 2px 0 4px; padding-left: 1.1em; line-height: 1.4; }
+.uc-list li { margin-bottom: 3px; }
+.uc-optional summary { cursor: pointer; color: var(--text-muted); font-size: 0.9rem; }
+.uc-optional .uc-list { font-size: 0.95rem; color: var(--text-muted); }
+/* Mass combat (js/combat.js) */
+.bs-row { grid-template-columns: minmax(140px, 1fr) 70px 80px 90px 150px; }
+.bs-ledger { margin: 10px 0 12px; }
+.bs-cols { margin-bottom: 6px; }
+/* Army units (js/army.js) */
+.army-unit { padding: 12px 0 10px; border-bottom: 1px dotted var(--border-color); }
+.army-unit:last-child { border-bottom: none; }
+.army-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.army-head > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
+.army-name { font-family: var(--font-headings); font-weight: 700; color: var(--accent-gold); font-size: 1.05rem; }
+.army-weapons { display: grid; gap: 2px; margin: 2px 0 6px; }
+.army-weapon { display: grid; grid-template-columns: minmax(160px, 1fr) 110px 170px; gap: 12px; font-size: 0.95rem; }
+.army-weapon > span:nth-child(n+2) { font-weight: 700; }
+.army-lost { width: 56px; padding: 0 4px; font-size: 1rem; }
+.army-tools { display: flex; gap: 8px; }
+.army-guide { margin: 4px 0 6px; }
+.army-guide-wrap { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); }
+.army-guide-title { font-family: var(--font-headings); color: var(--accent-gold); font-size: 1.05rem; margin: 0 0 6px; }
+.army-check { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 4px 0 8px; padding: 9px 12px; border: 1px solid var(--warn); border-left-width: 4px; background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.army-check-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.army-routed { color: var(--danger); border-color: var(--danger); }
+/* Spells in battle (js/battlemagic.js) */
+.bm-tools { margin-bottom: 6px; }
+.bm-ledger { margin-bottom: 12px; }
+.bm-row { grid-template-columns: minmax(150px, 1.2fr) minmax(130px, 1fr) 90px minmax(160px, 1.5fr) minmax(160px, 1.5fr); font-size: 0.95rem; }
+.bm-lvl { font-size: 0.8rem; color: var(--text-muted); }
+.bm-range { font-weight: 700; }
+.army-spells { margin: 4px 0 6px; padding: 6px 10px 2px; border-left: 3px solid var(--border-color); }
+.army-spells .bm-row { grid-template-columns: minmax(140px, 1.1fr) minmax(130px, 1fr) 80px minmax(200px, 2fr) 120px; padding: 6px 0; }
+.army-casts { white-space: nowrap; }
 /* Daily uses and supplies (js/everyday.js) */
 /* Inventory: search box and ticking several items */
 .inv-search-tool { display: inline-flex; align-items: center; gap: 6px; }
@@ -579,7 +619,7 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ==========================================================================
-   РЕЖИМ БУМАЖНОЙ ПЕЧАТИ (PRINT-FRIENDLY STYLESHEET)
+   PRINTING ON PAPER (PRINT-FRIENDLY STYLESHEET)
    ========================================================================== */
 /* ---- Notes tab: search, journal, contacts, factions ---- */
 .notes-search-card { padding: 10px 14px; margin-bottom: 20px; }
@@ -754,7 +794,7 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
         margin: 8mm 10mm;
     }
 
-    /* 1. Глобальный сброс фона и цветов в чистый черно-белый формат */
+    /* 1. Plain black on white: no page background or colours */
     *, *::before, *::after {
         background: transparent !important;
         color: #000 !important;
@@ -777,7 +817,7 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
         margin: 0 !important;
     }
 
-    /* 2. Скрытие интерактивных элементов интерфейса */
+    /* 2. Hide the buttons and other controls */
     button,
     .tabs,
     #character-roster,
@@ -791,7 +831,7 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
         display: none !important;
     }
 
-    /* 3. Разворачивание всех вкладок в сплошной последовательный документ */
+    /* 3. Every tab, one after another, as one document */
     .tab-content {
         display: block !important;
         max-width: 100% !important;
@@ -799,23 +839,23 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
         padding: 0 !important;
     }
 
-    /* Разделители страниц между ключевыми блоками */
+    /* Page breaks between the main parts */
     #tab-core {
         page-break-after: avoid;
     }
     #tab-combat {
-        page-break-after: always; /* Страница 1: Шапка, Характеристики, Спасы, Бой */
+        page-break-after: always; /* Page 1: heading, ability scores, saves, combat */
         break-after: page;
     }
     #tab-inventory {
-        page-break-after: always; /* Страница 2: Кукла, Инвентарь, Животные, Сокровища */
+        page-break-after: always; /* Page 2: paperdoll, inventory, mounts, treasure */
         break-after: page;
     }
     #tab-notes {
-        page-break-before: auto; /* Страница 3: Навыки, Способности класса, Заметки */
+        page-break-before: auto; /* Page 3: skills, class abilities, notes */
     }
 
-    /* 4. Оформление карточек и рамок */
+    /* 4. Cards and borders */
     .card {
         border: 1px solid #444 !important;
         border-radius: 4px !important;
@@ -833,7 +873,7 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
         color: #000 !important;
     }
 
-    /* 5. Шапка листа */
+    /* 5. The sheet's heading */
     .sheet-header {
         border-top: 3px solid #000 !important;
         border-bottom: 1px solid #444 !important;
@@ -846,7 +886,7 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
         font-weight: bold !important;
     }
 
-    /* 6. Поля ввода (Inputs & Textareas) */
+    /* 6. Fields (inputs and text boxes) */
     .stat-input, input, select, textarea {
         border: none !important;
         border-bottom: 1px solid #999 !important;
@@ -864,7 +904,7 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
         resize: none !important;
     }
 
-    /* 7. Кукла экипировки (Paperdoll) */
+    /* 7. The equipment paperdoll */
     .paperdoll-slot {
         border: 1px solid #666 !important;
         background: #fdfdfd !important;
@@ -884,7 +924,7 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
         font-weight: bold !important;
     }
 
-    /* 8. Индикаторы и прогресс-бары */
+    /* 8. Gauges and progress bars */
     #encumbrance-bar-fill,
     div[style*="height: 6px;"] div,
     div[style*="height: 10px;"] div {
@@ -892,7 +932,7 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
         background: #ccc !important;
     }
 
-    /* 9. Списки инвентаря и оружия */
+    /* 9. Inventory and weapon lists */
     #weapons-list > div,
     #equipment-list > div,
     #mounts-container > div,
@@ -904,7 +944,7 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
         break-inside: avoid;
     }
 
-    /* Скрытие интерактивных элементов загрузки портрета */
+    /* Hide the portrait upload controls */
     .notes-search-card,
     .game-clock-btns,
     #contact-filters,
@@ -917,7 +957,7 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
         display: none !important;
     }
 
-    /* Рамка и отображение изображения в печати */
+    /* The portrait's frame on paper */
     #portrait-frame {
         border: 1px solid #444 !important;
         background: #fff !important;
@@ -1054,7 +1094,7 @@ textarea.stat-input { font-family: var(--font-ui); font-size: 1rem !important; l
 /* Item window */
 .item-form .arc-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .item-form .arc-input { width: 100%; text-align: left; }
-.item-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.item-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .item-flags { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 /* Paperdoll */
 .slot-content { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; line-height: 1.12; font-size: 0.74rem; }
@@ -1288,3 +1328,326 @@ input.lv-locked:focus { background: transparent; box-shadow: none; }
 #creation-modal .cat-card { height: min(720px, calc(100vh - 48px)); }
 #creation-modal .cat-body { flex: 1 1 auto; }
 .cc-ctl .icon-btn, .cc-shop .icon-btn { min-width: 28px; min-height: 28px; }
+
+/* Item window: kind first, then only the fields that kind uses */
+.item-form-body { display: flex; flex-direction: column; gap: 12px; }
+.item-form-body > .arc-field, .item-form-body > * { flex: none; }
+.item-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.item-kind { font: inherit; font-size: 0.8rem; padding: 5px 10px; min-height: 30px; border: 1px solid var(--border-color); background: transparent; color: var(--text-main); border-radius: 2px; cursor: pointer; }
+.item-kind:hover { border-color: var(--accent-gold); }
+.item-kind.on { background: var(--accent-gold); border-color: var(--accent-gold); color: var(--on-accent, #fff); }
+.item-kind:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; }
+.item-kind-hint { margin-top: -6px; }
+.item-span-2 { grid-column: span 2; }
+.item-magic { border-top: 1px solid var(--border-color); padding-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.item-magic-toggle { font-weight: 600; padding-bottom: 0; }
+.item-magic-toggle .sub-caption { font-weight: normal; }
+.item-sub { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.item-sub .item-ability-effects { align-self: stretch; }
+.item-cursed { color: var(--danger); }
+.item-note { margin: 0; }
+.item-summary { border: 1px dashed var(--border-color); border-radius: 2px; padding: 8px 10px; font-size: 0.85rem; line-height: 1.45; background: color-mix(in srgb, var(--text-main) 3%, transparent); }
+.item-summary .eyebrow { margin-right: 6px; }
+.pd-new-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+@media (max-width: 520px) { .item-form-grid { grid-template-columns: 1fr; } .item-span-2 { grid-column: auto; } }
+
+/* Magic forge: powers, each with its own use */
+.forge-power { border: 1px solid var(--border-color); border-radius: 2px; padding: 8px 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; background: color-mix(in srgb, var(--text-main) 2%, transparent); }
+.forge-power-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.forge-power-row .arc-field { flex: 0 1 auto; }
+.forge-power-row .arc-narrow { flex: 0 0 100px; }
+.forge-power-name, .forge-power-text { flex: 1 1 220px !important; }
+.forge-power-del { margin-left: auto; align-self: center; }
+.forge-power-cost { color: var(--text-muted); }
+
+.du-item-tag { font-size: 0.62rem; padding: 0 5px; margin: 2px 0; align-self: flex-start; width: fit-content; }
+.du-foot { margin-top: 6px; }
+
+/* Item window: "Limited uses" number and period side by side */
+.uses-pair { display: flex; gap: 6px; }
+.uses-pair input { width: 80px; flex: none; }
+
+/* Arcana: the Great School and its secret crafts in one card; optional sections */
+.arc-views { display: inline-flex; border: 1px solid var(--border-color); border-radius: 2px; overflow: hidden; }
+.arc-view { font: inherit; font-size: 0.78rem; letter-spacing: 0.04em; padding: 6px 12px; min-height: 30px; background: transparent; color: var(--text-main); border: none; cursor: pointer; }
+.arc-view + .arc-view { border-left: 1px solid var(--border-color); }
+.arc-view.on { background: var(--accent-gold); color: var(--on-accent, #fff); }
+.arc-inset > .panel-head { border-bottom: none; margin-bottom: 4px; padding-bottom: 0; }
+.arc-inset-title { margin: 0; font-size: 0.95rem; }
+.arc-sections { margin: 4px 0 16px; color: var(--text-muted); font-size: 0.85rem; }
+.arc-sections > summary { cursor: pointer; font-family: var(--font-headings); letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.72rem; min-height: 24px; }
+.arc-sections-body { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 6px 0; }
+
+/* Characters folder window */
+.datafolder-card { width: min(600px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.datafolder-now { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 10px; }
+.datafolder-path { display: block; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: 2px; background: color-mix(in srgb, var(--text-main) 4%, transparent); word-break: break-all; font-size: 0.85rem; }
+.datafolder-msg { border-left: 3px solid var(--good); padding-left: 8px; }
+.datafolder-warn { border-left: 3px solid var(--danger); padding-left: 8px; }
+.datafolder-choices { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; }
+
+/* Version at the foot of the File menu */
+.file-menu-version { padding: 6px 12px 4px; font-size: 0.72rem; color: var(--text-muted); border-top: 1px solid var(--border-color); margin-top: 4px; }
+.file-menu-version:empty { display: none; }
+
+/* Bastard sword: the two-handed line under the one-handed one */
+.ledger-subrow { padding-top: 4px; border-top: none; }
+.weapon-ledger .ledger-row:has(+ .ledger-subrow) { border-bottom: none; padding-bottom: 4px; }
+.wpn-grip { display: block; font-size: 0.66rem; white-space: nowrap; margin-top: -2px; }
+.wpn-grip-name { font-size: 0.9em; color: var(--text-muted); }
+.wpn-grip-off .ledger-num { opacity: 0.5; }
+
+/* Research: days worked */
+.arc-fixed { display: block; padding: 6px 2px; font-weight: 600; }
+.arc-progress { height: 6px; background: color-mix(in srgb, var(--text-main) 10%, transparent); margin: 4px 0; }
+.arc-progress > span { display: block; height: 100%; background: var(--accent-gold); }
+.arc-progress-text { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* Research and study: where the money comes from */
+.arc-pay { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.arc-pay select { width: auto; }
+
+/* Money window (js/money.js) */
+.money-card { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.money-tabs, .money-mode { display: flex; border: 1px solid var(--border-color); background: var(--inset); padding: 2px; gap: 2px; }
+.money-mode { align-self: flex-end; }
+.money-tab { flex: 1; background: transparent; border: none; color: var(--text-muted); padding: 6px 10px; font-family: var(--font-headings); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.money-tab.active { background: var(--accent-gold); color: var(--on-accent); }
+.money-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.money-place { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; background: var(--inset); border: 1px solid var(--border-color); padding: 6px 8px; cursor: pointer; color: var(--text-main); font: inherit; }
+.money-place.active { border-color: var(--accent-gold); box-shadow: inset 0 0 0 1px var(--accent-gold); }
+.money-place-name { font-weight: 600; font-size: 0.85rem; }
+.money-place-sum { font-size: 0.8rem; color: var(--accent-gold); }
+.money-place-coins { font-size: 0.7rem; color: var(--text-muted); }
+.money-role { font-family: var(--font-headings); font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--on-accent); background: var(--accent-gold); padding: 0 4px; margin-left: 4px; }
+.money-fromto { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.money-fromto .arc-field { flex: 1 1 180px; }
+.money-swap { font-size: 1.1rem; padding: 6px 8px; margin-bottom: 2px; }
+.money-table { display: flex; flex-direction: column; gap: 4px; }
+.money-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.money-row-3 { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); }
+.money-head { font-family: var(--font-headings); font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.money-has { text-align: right; font-variant-numeric: tabular-nums; }
+.money-row.over .money-input { border-color: var(--danger); color: var(--danger); }
+.money-input, .money-sum { padding: 4px 6px; border: 1px solid var(--border-color); }
+.money-sum { width: 90px; }
+.money-or { color: var(--text-muted); font-size: 0.8rem; margin-left: auto; }
+.money-summary { font-size: 0.85rem; }
+.money-warn { color: var(--warn-strong, var(--danger)); font-size: 0.8rem; }
+.money-error { color: var(--danger); font-size: 0.8rem; }
+.money-go { justify-content: flex-end; }
+.money-change { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.money-change .arc-field { flex: 1 1 120px; }
+.money-all { margin-bottom: 2px; }
+.money-found { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.money-found-row { grid-template-columns: minmax(0, 2fr) minmax(0, 0.7fr) minmax(0, 0.9fr) auto; }
+.money-found input[type="text"] { text-align: left; }
+
+/* Narrow windows: the toolbar wraps; the paperdoll and the purse/vault pair stack */
+.pd-layout { grid-template-columns: 340px minmax(0, 1fr); }
+.wealth-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wealth-grid > .card > div:first-child { flex-wrap: wrap; gap: 6px; }
+.wealth-grid > .card > div:first-child > div:last-child { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 980px) { .wealth-grid { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+    .pd-layout { grid-template-columns: 1fr; }
+    .dashboard > .card:first-child > div { flex-wrap: wrap !important; }
+}
+/* A Train button with no free feat: still explains itself when pressed */
+.wpn-rank-btn.no-feat { opacity: .55; }
+/* Item window: "Limited uses" number and period side by side, inside the column */
+.uses-pair { display: flex; gap: 6px; min-width: 0; }
+.uses-pair input { flex: 0 0 70px; min-width: 0; }
+.uses-pair select { flex: 1 1 auto; min-width: 0; width: auto; }
+/* Jump to: links for long tabs, in the status strip */
+.ss-jump { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; margin-left: auto; padding-left: 12px; border-left: 1px solid var(--border-color); }
+.ss-jump-btn { font-size: 0.8rem; }
+@media print { .ss-jump { display: none !important; } }
+
+/* ---- World map (js/atlas.js) ---- */
+.atlas-card { display: flex; flex-direction: column; gap: 10px; }
+.atlas-head { flex-wrap: wrap; gap: 8px; }
+.atlas-maps { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.atlas-maps select { width: auto; min-width: 180px; max-width: 320px; text-align: left; }
+.atlas-toolbar { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+.atlas-modes { display: flex; border: 1px solid var(--border-color); background: var(--inset); padding: 2px; gap: 2px; }
+.atlas-mode { background: transparent; border: none; color: var(--text-muted); padding: 6px 12px; font-family: var(--font-headings); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.atlas-mode.active { background: var(--accent-gold); color: var(--on-accent); }
+.atlas-zoom { display: flex; gap: 4px; }
+.atlas-show { display: flex; gap: 12px; margin-left: auto; }
+.atlas-hint { font-size: 0.85rem; color: var(--text-muted); min-height: 1.6em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.atlas-layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
+@media (max-width: 900px) { .atlas-layout { grid-template-columns: 1fr; } }
+.atlas-view { position: relative; height: clamp(380px, calc(100vh - 250px), 900px); overflow: hidden; background: var(--inset); border: 1px solid var(--border-color); cursor: grab; touch-action: none; user-select: none; outline: none; }
+.atlas-view:active { cursor: grabbing; }
+.atlas-view.placing, .atlas-view.placing:active { cursor: crosshair; }
+.atlas-view.broken .atlas-stage { display: none; }
+.atlas-missing { position: absolute; inset: 12px 12px auto 12px; z-index: 6; padding: 8px 10px; background: var(--card-bg); border: 1px solid var(--danger); color: var(--danger); font-size: 0.85rem; }
+.atlas-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; --inv: 1; }
+.atlas-stage > img { display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; }
+.atlas-areas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; }
+.atlas-area { pointer-events: visiblePainted; fill-opacity: .2; stroke-width: 2.5; stroke-opacity: .9; vector-effect: non-scaling-stroke; cursor: pointer; }
+.atlas-view.placing .atlas-area { cursor: crosshair; }
+.atlas-draft { fill: none; stroke: var(--accent-gold); stroke-width: 2.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.atlas-draft-dot { fill: var(--accent-gold); r: calc(5px * var(--inv)); }
+.atlas-markers { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+.atlas-markers > * { pointer-events: auto; position: absolute; }
+.atlas-token { display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -17px); cursor: grab; }
+.atlas-token-face { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--card-bg); border: 3px solid var(--tok, #2f5d9e); color: var(--tok, var(--text-main)); font-family: var(--font-headings); font-weight: 700; font-size: 0.85rem; color: var(--text-main); box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.atlas-token.square .atlas-token-face { border-radius: 6px; }
+.atlas-area-label { transform: translate(-50%, -50%); font-family: var(--font-headings); font-size: 0.85rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; cursor: pointer; text-shadow: 0 0 3px var(--card-bg), 0 0 3px var(--card-bg), 0 0 6px var(--card-bg); }
+.atlas-popup { position: absolute; z-index: 8; width: 260px; padding: 10px 12px; background: var(--card-bg); border: 1px solid var(--accent-gold); box-shadow: 0 6px 18px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 6px; cursor: default; user-select: text; }
+.atlas-popup[hidden] { display: none; }
+.atlas-popup-head { display: flex; justify-content: space-between; align-items: center; }
+.atlas-popup-name { font-size: 1.05rem; }
+.atlas-popup-note { font-size: 0.85rem; white-space: pre-wrap; max-height: 160px; overflow-y: auto; color: var(--text-main); }
+.atlas-popup-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.atlas-side { display: flex; flex-direction: column; gap: 14px; max-height: clamp(380px, calc(100vh - 250px), 900px); overflow-y: auto; }
+.atlas-side-block { display: flex; flex-direction: column; gap: 3px; }
+.atlas-list-row { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; text-align: left; background: none; border: none; border-bottom: 1px dotted var(--border-color); padding: 5px 2px; color: var(--text-main); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.atlas-list-row:hover { color: var(--accent-gold); }
+.atlas-list-row > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atlas-swatch { flex: none; width: 14px; height: 14px; border-radius: 2px; opacity: .8; }
+.atlas-token-mini { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--tok, #2f5d9e); color: var(--tok, inherit); font-size: 0.6rem; font-weight: 700; }
+.atlas-token-mini.square { border-radius: 4px; }
+.atlas-offer-group { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+.atlas-offer { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
+.atlas-offer > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.atlas-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 640px; }
+.atlas-foot { margin-top: 4px; }
+@media print { #tab-map .atlas-toolbar, #tab-map .atlas-hint, #tab-map .atlas-side { display: none; } }
+/* Tiled maps: sharp pieces over the base picture */
+.atlas-tiles { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.atlas-tile { position: absolute; display: block; opacity: 0; transition: opacity .15s; -webkit-user-drag: none; }
+.atlas-tile.in { opacity: 1; }
+.atlas-token-face { font-family: var(--font-headings); }
+/* Token figures: small inked drawings standing on their spot (js/atlas.js atlasArt) */
+.atlas-art { display: inline-block; flex: none; line-height: 0; }
+.atlas-art > svg { width: 100%; height: 100%; overflow: visible; }
+
+
+.atlas-list-row .atlas-art { margin: -3px 0; }
+/* Tokens as seals in the sheet's own style: parchment, gilt double rule, engraved icon */
+.atlas-seal { position: relative; display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--card-bg); color: var(--tok, var(--accent-gold));
+    border: 1.5px solid var(--tok, var(--border-color)); outline: 1px solid var(--border-color); outline-offset: -5px; box-shadow: 0 2px 6px var(--shadow), 0 0 0 1px color-mix(in srgb, var(--card-bg) 70%, transparent); }
+.atlas-seal.square { border-radius: 3px; }
+.atlas-seal .ui-icon { color: var(--tok, var(--accent-gold)); }
+.atlas-seal-mark { position: absolute; right: -3px; top: -4px; font-size: 0.7rem; line-height: 1; font-weight: 700; }
+.atlas-seal-mark.good { color: var(--good); } .atlas-seal-mark.bad { color: var(--danger); }
+.atlas-list-row .atlas-seal { outline-offset: -3px; }
+/* Hexes on the map: regions, noted hexes, the selected and hovered hex, measuring */
+.atlas-region polygon { fill-opacity: .32; stroke-opacity: .85; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.atlas-hex-noted { fill: none; stroke: var(--accent-gold); stroke-width: 2; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
+.atlas-hex-selected { fill: color-mix(in srgb, var(--accent-gold) 18%, transparent); stroke: var(--accent-gold); stroke-width: 3.5; vector-effect: non-scaling-stroke; }
+.atlas-hex-hover { fill: rgba(255,255,255,.18); stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.atlas-hex-measure { fill: color-mix(in srgb, var(--danger) 20%, transparent); stroke: var(--danger); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.atlas-measure-line { stroke: var(--danger); stroke-width: 3; stroke-dasharray: 8 5; vector-effect: non-scaling-stroke; }
+.atlas-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.atlas-region-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; border-bottom: 1px dotted var(--border-color); }
+.atlas-region-row .atlas-list-row { flex: 1 1 auto; width: auto; border-bottom: none; min-width: 0; }
+.atlas-region-row.painting { background: color-mix(in srgb, var(--accent-gold) 10%, transparent); }
+.atlas-dom-size { flex-basis: 100%; text-align: left; font-size: 0.8rem; padding: 0 0 5px 22px; }
+.atlas-paint-select { width: auto; min-width: 140px; display: inline-block; padding: 2px 6px; }
+/* Tokens: the sheet's own engraved icons, tinted by kind, with a parchment halo so they read on any map */
+.atlas-glyph { position: relative; display: inline-block; line-height: 0; color: var(--tok, var(--accent-gold));
+    filter: drop-shadow(0 0 1px var(--card-bg)) drop-shadow(0 0 1.5px var(--card-bg)) drop-shadow(0 0 2px var(--card-bg)) drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.atlas-glyph .ui-icon { color: var(--tok, var(--accent-gold)); }
+.atlas-glyph .ui-icon svg { stroke-width: 1.7; }
+.atlas-glyph .atlas-seal-mark { right: -6px; top: -4px; }
+.atlas-token:hover .atlas-glyph { transform: translateY(-2px); transition: transform .12s; }
+.atlas-list-row .atlas-glyph { filter: none; }
+
+/* Map look: the picture is aged toward parchment and framed like the sheet's panels.
+   Markers are engraved icons with a parchment halo; names are lettered on the map like an atlas. */
+.atlas-stage > img, .atlas-tile { filter: sepia(.35) saturate(.62) contrast(.95) brightness(1.03); }
+.atlas-view { background: #E9DDC0; border: 1px solid var(--border-color); }
+.atlas-view::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+    box-shadow: inset 0 0 0 5px var(--card-bg), inset 0 0 0 6px var(--border-color), inset 0 0 46px rgba(70, 45, 15, .38); }
+.atlas-pin, .atlas-token { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+.atlas-pin { transform: translate(-50%, -15px); }
+.atlas-token { cursor: grab; }
+.atlas-markers .atlas-glyph { filter: drop-shadow(0 0 1px #FBF5E6) drop-shadow(0 0 1.5px #FBF5E6) drop-shadow(0 0 2px #FBF5E6) drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+.atlas-pin:hover .atlas-glyph { transform: translateY(-2px); transition: transform .12s; }
+.atlas-pin-name { margin-top: 1px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: var(--font-headings); font-size: 0.78rem; font-weight: 700; font-variant: small-caps; letter-spacing: .05em; color: #3A2812;
+    text-shadow: 0 0 2px #FBF5E6, 0 0 2px #FBF5E6, 0 0 4px #FBF5E6, 0 0 6px #FBF5E6; }
+.atlas-pin:hover .atlas-pin-name, .atlas-token:hover .atlas-pin-name { color: #9A2A1C; }
+/* Side panel: quiet rows like the sheet's ledgers */
+.atlas-side .atlas-list-row { justify-content: flex-start; padding: 4px 2px; gap: 8px; }
+.atlas-side .atlas-list-row .atlas-glyph { width: 18px; display: inline-grid; place-items: center; }
+.atlas-offer { padding: 2px 0; border-bottom: 1px dotted var(--border-color); }
+.atlas-place-link { flex: none; font-size: 0.82rem; color: var(--gilt); }
+.atlas-place-link:hover, .atlas-place-link.active { color: var(--accent-gold); }
+.atlas-place-link.active { font-weight: 700; text-decoration-style: solid; }
+.atlas-offer-group > .eyebrow { margin-top: 4px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .atlas-stage > img, :root:not([data-theme="light"]) .atlas-tile { filter: sepia(.4) saturate(.55) contrast(.95) brightness(.86); } }
+:root[data-theme="dark"] .atlas-stage > img, :root[data-theme="dark"] .atlas-tile { filter: sepia(.4) saturate(.55) contrast(.95) brightness(.86); }
+:root[data-theme="dark"] .atlas-view { background: #2a2116; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .atlas-view { background: #2a2116; } }
+.atlas-area-label { text-shadow: 0 0 2px #FBF5E6, 0 0 3px #FBF5E6, 0 0 6px #FBF5E6; }
+/* Gazetteer (js/atlas.js): book entries on the map, a reading card, the search in the side panel */
+.atlas-gaz { transform: translate(-50%, -50%); cursor: pointer; line-height: 0; }
+.atlas-gaz-ring { display: block; width: var(--gaz-ring, 26px); height: var(--gaz-ring, 26px); border-radius: 50%; border: 1.5px solid rgba(122, 92, 30, .7);
+    box-shadow: 0 0 0 1px rgba(251, 245, 230, .8), inset 0 0 0 1px rgba(251, 245, 230, .6); transition: background .12s, border-color .12s; }
+.atlas-gaz:hover .atlas-gaz-ring { background: rgba(122, 92, 30, .18); border-color: #7A5C1E; }
+.atlas-gaz.noted .atlas-gaz-ring { border-color: #9A2A1C; }
+.atlas-gaz.noted::after { content: ''; position: absolute; right: -1px; top: -1px; width: 8px; height: 8px; border-radius: 50%; background: #9A2A1C; box-shadow: 0 0 0 1.5px #FBF5E6; }
+.atlas-gaz.open .atlas-gaz-ring { border: 2.5px solid #9A2A1C; background: rgba(154, 42, 28, .14); }
+.atlas-gaz.is-area { transform: translate(-50%, calc(-100% - 10px)); color: #7A5C1E;
+    filter: drop-shadow(0 0 1px #FBF5E6) drop-shadow(0 0 1.5px #FBF5E6) drop-shadow(0 0 2px #FBF5E6); }
+.atlas-gaz.is-area:hover, .atlas-gaz.is-area.open { color: #9A2A1C; }
+.atlas-gaz.is-area.noted::after { right: -4px; top: -3px; }
+.atlas-markers.gaz-far .atlas-gaz.is-place { display: none; }
+.atlas-gaz-card { position: absolute; z-index: 7; top: 10px; right: 10px; bottom: 10px; width: min(360px, calc(100% - 20px)); overflow-y: auto;
+    padding: 14px 16px 16px; background: var(--card-bg); border: 1px solid var(--border-color); outline: 1px solid var(--border-color); outline-offset: -5px;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .35); display: flex; flex-direction: column; gap: 10px; cursor: default; user-select: text; }
+.atlas-gaz-card[hidden] { display: none; }
+.atlas-gaz-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.atlas-gaz-name { margin: 0; font-family: var(--font-headings); color: var(--accent-gold); font-size: 1.2rem; letter-spacing: .04em; }
+.atlas-gaz-summary { margin: 0; line-height: 1.5; }
+.atlas-gaz-facts { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 0; font-size: 0.88rem; }
+.atlas-gaz-facts dt { font-family: var(--font-headings); font-size: 0.68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gilt); padding-top: 3px; }
+.atlas-gaz-facts dd { margin: 0; }
+.atlas-gaz-sec { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border-color); padding-top: 8px; }
+.atlas-gaz-sites { margin: 0; padding-left: 16px; font-size: 0.88rem; display: flex; flex-direction: column; gap: 3px; }
+.atlas-gaz-person { font-size: 0.9rem; padding-bottom: 6px; border-bottom: 1px dotted var(--border-color); }
+.atlas-gaz-person:last-child { border-bottom: none; padding-bottom: 0; }
+.atlas-gaz-person p { margin: 2px 0 0; line-height: 1.45; }
+.atlas-gaz-role { font-size: 0.8rem; font-style: italic; color: var(--gilt); }
+.atlas-gaz-secret { display: flex; gap: 6px; align-items: baseline; margin-top: 4px; padding: 5px 8px; font-size: 0.85rem; font-style: italic;
+    color: var(--accent-gold); background: color-mix(in srgb, var(--accent-gold) 8%, transparent); border-left: 2px solid var(--accent-gold); }
+.atlas-gaz-secret .ui-icon { flex: none; position: relative; top: 2px; }
+.atlas-gaz-src { display: flex; gap: 6px; align-items: center; font-size: 0.8rem; color: var(--text-muted); font-style: italic; }
+.atlas-gaz-notes { width: 100%; min-height: 84px; resize: vertical; text-align: left; font: inherit; font-size: 0.92rem; }
+.atlas-gaz-dm { font-size: 0.82rem; color: var(--text-muted); }
+.atlas-gaz-search { width: 100%; text-align: left; margin: 2px 0 4px; }
+.atlas-gaz-row small { color: var(--text-muted); font-size: 0.78rem; margin-left: 4px; }
+.atlas-gaz-row .ui-icon { color: var(--gilt); }
+.atlas-gaz-books { margin: 4px 0 0; font-size: 0.78rem; }
+@media print { .atlas-gaz-card { display: none; } }
+/* Gazetteer: fan material, people linked to contacts, links from the Arcane and Notes tabs */
+.atlas-gaz-person-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.atlas-gaz-contact { flex: none; font-size: 0.78rem; color: var(--gilt); white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+.atlas-gaz-contact.on { color: var(--good, #3f7d3a); text-decoration-style: solid; }
+.atlas-gaz-fan-note { font-size: 0.78rem; font-style: italic; color: var(--text-muted); margin-top: -4px; }
+.atlas-gaz-fan-item { font-size: 0.9rem; }
+.atlas-gaz-fan-item p { margin: 0 0 3px; line-height: 1.45; }
+.atlas-gaz-fan-item + .atlas-gaz-fan-item { border-top: 1px dotted var(--border-color); padding-top: 6px; }
+.atlas-gaz-src a { color: inherit; }
+.atlas-gaz-later { color: var(--gilt); border-left-color: var(--gilt); background: color-mix(in srgb, var(--gilt) 8%, transparent); }
+.gaz-arcana-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 2px 0 8px; font-size: 0.9rem; }
+.gaz-person-link { display: inline-flex; align-items: center; gap: 4px; }
+.gaz-person-link .ui-icon { color: var(--gilt); }
+.arc-field .gaz-arcana-line { margin: 4px 0 0; font-size: 0.85rem; }
+.gaz-contact-ref { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: 0.9rem; }
+.gaz-contact-ref .ui-icon, .nc-gaz .ui-icon { color: var(--gilt); }
+.nc-gaz { display: inline-flex; vertical-align: -1px; }
+/* Your own holdings, contacts and factions standing in a gazetteer place */
+.atlas-gaz.mine .atlas-gaz-ring { border-color: #7A5C1E; border-width: 2.5px; background: rgba(184, 138, 30, .22); box-shadow: 0 0 0 1px rgba(251, 245, 230, .9), 0 0 0 4px rgba(184, 138, 30, .35); }
+.atlas-gaz.mine.is-area { color: #b88a1e; }
+.atlas-gaz-yours { gap: 4px; }
+.atlas-gaz-your { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
+.atlas-gaz-your .ui-icon { color: var(--gilt); flex: none; }
+.atlas-gaz-unlink { margin-left: auto; font-size: 0.75rem; color: var(--text-muted); }
+.atlas-offer .atlas-place-link + .atlas-place-link { margin-left: 8px; }
+.atlas-offer { gap: 4px 8px; }
+.atlas-offer > span { flex: 1 1 auto; min-width: 0; }

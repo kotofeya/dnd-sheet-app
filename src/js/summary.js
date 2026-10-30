@@ -1,15 +1,30 @@
 // js/summary.js — a clean, read-only summary of the character, to show the DM or keep:
 // opened in a window with Print and "Save as page" (an .html file anyone can open).
 
-function summaryEsc(v) { return typeof escapeHtml === 'function' ? escapeHtml(String(v ?? '')) : String(v ?? ''); }
-function summaryNum(n) { return Number(n || 0).toLocaleString('en-US'); }
-function summaryVal(id) { const el = document.getElementById(id); return el ? (el.value ?? el.textContent ?? '') : ''; }
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    escapeHtml, getClassOption, getCreatureStage, nextXpThreshold, registerModalCloser, sheetAlert,
+    toRoman
+} from './state.js';
+import { getAttacksPerRound, updateCombatVitals } from './combat.js';
+import { getCasterProfiles, getSpellsForProfile, getThiefAbilities } from './magic.js';
+import { getEffectiveScore, SLOT_LABELS } from './paperdoll.js';
+import { inventoryLocationName } from './inventory.js';
+import { DU_PERIODS } from './everyday.js';
+import { calDateText, calendarState, calParts } from './calendar.js';
+import { saveChanges, updateClassStats } from './app.js';
 
-function buildCharacterSummary() {
+
+export function summaryEsc(v) { return typeof escapeHtml === 'function' ? escapeHtml(String(v ?? '')) : String(v ?? ''); }
+export function summaryNum(n) { return Number(n || 0).toLocaleString('en-US'); }
+export function summaryVal(id) { const el = document.getElementById(id); return el ? (el.value ?? el.textContent ?? '') : ''; }
+
+export function buildCharacterSummary() {
     const ch = currentCharacter;
     if (!ch) return '';
     // Make sure every derived number on the sheet is current.
-    ['updateClassStats', 'updateCombatVitals'].forEach(fn => { try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { /* not on screen */ } });
+    [updateClassStats, updateCombatVitals].forEach(fn => { try { fn(); } catch (e) { /* not on screen */ } });
     const E = summaryEsc;
     const info = (typeof ClassesDatabase !== 'undefined' && ClassesDatabase[ch.characterClass]) || {};
     const level = Number(ch.level) || 1;
@@ -155,7 +170,7 @@ ${section('Companions', comps ? `<ul class="cols">${comps}</ul>` : '')}
 </body></html>`;
 }
 
-function openCharacterSummary() {
+export function openCharacterSummary() {
     if (!currentCharacter) { if (typeof sheetAlert === 'function') sheetAlert('Choose a character first.'); return; }
     if (typeof saveChanges === 'function') { try { saveChanges(); } catch (e) { /* keep going */ } }
     const html = buildCharacterSummary();
@@ -170,13 +185,13 @@ function openCharacterSummary() {
         m.addEventListener('click', e => { if (e.target === m) closeCharacterSummary(); });
         document.body.appendChild(m);
     }
-    m.innerHTML = `<div class="card summary-card" onclick="event.stopPropagation();">
+    m.innerHTML = `<div class="card summary-card" data-on-click="event.stopPropagation();">
         <div class="panel-head"><h2>Character Summary</h2>
             <div class="panel-head-tools">
-                <button type="button" class="btn btn-sm" onclick="printCharacterSummary()">${getIcon('print', 14)} Print</button>
-                <button type="button" class="btn btn-sm" onclick="saveCharacterSummary()" title="Save as a page anyone can open in a browser">${getIcon('export', 14)} Save as page</button>
-                <button type="button" class="btn btn-sm" onclick="exportCharacterJSON()" title="The full character file, to back up or to import on another computer">${getIcon('export', 14)} Export character file</button>
-                <button type="button" class="icon-btn" onclick="closeCharacterSummary()" aria-label="Close">${getIcon('close', 15)}</button>
+                <button type="button" class="btn btn-sm" data-on-click="printCharacterSummary()">${getIcon('print', 14)} Print</button>
+                <button type="button" class="btn btn-sm" data-on-click="saveCharacterSummary()" title="Save as a page anyone can open in a browser">${getIcon('export', 14)} Save as page</button>
+                <button type="button" class="btn btn-sm" data-on-click="exportCharacterJSON()" title="The full character file, to back up or to import on another computer">${getIcon('export', 14)} Export character file</button>
+                <button type="button" class="icon-btn" data-on-click="closeCharacterSummary()" aria-label="Close">${getIcon('close', 15)}</button>
             </div>
         </div>
         <iframe id="summary-frame" class="summary-frame" title="Character summary"></iframe>
@@ -185,15 +200,15 @@ function openCharacterSummary() {
     m.querySelector('.panel-head-tools button')?.focus();
 }
 // Read-only window: Esc (via registerModalCloser) and a click outside close it.
-function closeCharacterSummary() {
+export function closeCharacterSummary() {
     document.getElementById('summary-modal')?.remove();
 }
 if (typeof registerModalCloser === 'function') registerModalCloser('summary-modal', closeCharacterSummary);
-function printCharacterSummary() {
+export function printCharacterSummary() {
     const f = document.getElementById('summary-frame');
     try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { console.error(e); }
 }
-function saveCharacterSummary() {
+export function saveCharacterSummary() {
     if (!currentCharacter) return;
     const html = buildCharacterSummary();
     const name = (currentCharacter.name || 'Character').replace(/[\\/:*?"<>|]+/g, '_');
@@ -205,8 +220,9 @@ function saveCharacterSummary() {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
-window.openCharacterSummary = openCharacterSummary;
-window.closeCharacterSummary = closeCharacterSummary;
-window.printCharacterSummary = printCharacterSummary;
-window.saveCharacterSummary = saveCharacterSummary;
-window.buildCharacterSummary = buildCharacterSummary;
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    summaryEsc, summaryNum, summaryVal, buildCharacterSummary, openCharacterSummary,
+    closeCharacterSummary, printCharacterSummary, saveCharacterSummary
+});

@@ -6,7 +6,7 @@ dist/
 release/
 *.zip
 
-# Backups made while editing, and build logs
+# Backups made while editing (kept together in _backups/), and build logs
 _backup*/
 _build/build.log
 

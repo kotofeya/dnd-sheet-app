@@ -1,0 +1,940 @@
+{
+ "id": "five-shires",
+ "title": "The Five Shires",
+ "source": "GAZ8 The Five Shires (TSR 9232)",
+ "note": "Short summaries in our own words; page numbers are the book’s own.",
+ "places": [
+  {
+   "id": "five-shires",
+   "name": "The Five Shires",
+   "kind": "kingdom",
+   "x": 0.41433,
+   "y": 0.68564,
+   "summary": "The halfling homeland between Darokin, Karameikos and the sea: rich, rolling farmland, mines in the mountains, and a coast thick with ports, smugglers and hin pirates. The hin govern themselves through their clans and five elected Sheriffs, keep the peace with the Krondar, and keep their reputation for being dangerous to invade with the Fangs, the Strikers and the hin Masters with their Blackflame magic.",
+   "facts": [
+    [
+     "Government",
+     "The Council of five Sheriffs, one per Shire, each with a Shireseat and a force of Krondar (deputies)"
+    ],
+    [
+     "Shires",
+     "Highshire, Eastshire, Seashire, Heartshire, Southshire"
+    ],
+    [
+     "Capital",
+     "Shireton"
+    ],
+    [
+     "Army",
+     "Standing Fangs of 40–60 under Knight-Heroes; clan militia in wartime (up to 60% of a clan); volunteer regiments for war abroad"
+    ],
+    [
+     "Strikers",
+     "Nominally outlaw raiding bands that harry orcs, lizard men and the Black Eagle; secretly encouraged by the Sheriffs"
+    ],
+    [
+     "Navy",
+     "Two war galleys (the Hinwrath and the Pride of the Shires), four old large galleys, two small galleys, a dozen small sailing ships — plus the pirates"
+    ],
+    [
+     "Friends and foes",
+     "Close with Darokin and Alfheim; wary of the dwarves since Loktal Ironshield; at odds with the Black Eagle Barony"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Jaervosz Dustyboots",
+     "role": "Sheriff of Seashire, acting head of the armies",
+     "text": "The longest-serving Sheriff, famed for thrown hand-axes; grey-haired, expressionless, with butter-coloured eyes that gleam gold in anger. Keeps the hin soldiery busy with exercises and missions."
+    },
+    {
+     "name": "Multhim Greybeard",
+     "role": "Sheriff of Highshire",
+     "text": "The eldest Sheriff, bearded (rare for a hin), shrewd and ring-laden; guards the mines and hates orcs."
+    },
+    {
+     "name": "Maeragh Littlelaughs",
+     "role": "Sheriff of Eastshire, chief justiciar",
+     "text": "Stern and stone-faced, with hidden humour; a deadly archer who punishes outsiders who break the peace swiftly and surely."
+    },
+    {
+     "name": "Delune Darkeyes",
+     "role": "Sheriff of Heartshire",
+     "text": "The youngest Sheriff, beautiful and iron-willed; she mends roads and replants forests with her own hands, singing as she rides."
+    },
+    {
+     "name": "Sildil Seaeyes",
+     "role": "Sheriff of Southshire, head of the navy",
+     "text": "Curly-haired and fiery; has already led the navy against the Black Eagle’s raiders; Jaervosz’s choice as next war-leader."
+    },
+    {
+     "name": "Hulborth Bloodyaxe Treeshadow",
+     "role": "Fang leader of Highshire",
+     "text": "The most experienced Fang leader, bearing Blackflame armour and sword."
+    },
+    {
+     "name": "Dundol Xebel",
+     "role": "Fang leader of Southshire",
+     "text": "A veteran Knight-Hero in Blackflame armour."
+    },
+    {
+     "name": "Phassra Bloodyhands Fernshiver",
+     "role": "Striker leader",
+     "text": "Rarely brings her band down from the Black Spires."
+    },
+    {
+     "name": "Black Bungo Gullybuck",
+     "role": "Striker leader",
+     "text": "Veteran raider of the Cruth lowlands and the mountains on the Karameikan border."
+    },
+    {
+     "name": "Lathsyr Albrondur",
+     "role": "Wandering wizard",
+     "text": "A gentle human mage, disillusioned by Glantri, who helps hin with magic for nothing."
+    },
+    {
+     "name": "Biss Araum",
+     "role": "Cleric of the Church of Universal Harmony",
+     "text": "A watchful wanderer preaching peace between races; he reports troublemakers to the Krondar."
+    },
+    {
+     "name": "Joam Astlar",
+     "role": "Knight-Hero of Seashire",
+     "text": "A tall, blond adventure-loving hin who rides off to fight horlagh and joins adventurers with a good quest."
+    },
+    {
+     "name": "Ulam Belchiir",
+     "role": "Travelling trader",
+     "text": "A fat, jolly, thieving hin merchant always a jump ahead of those he cheated."
+    }
+   ],
+   "pages": "p. 11–12, 21–27"
+  },
+  {
+   "id": "highshire",
+   "name": "Highshire",
+   "kind": "shire",
+   "x": 0.44769,
+   "y": 0.59734,
+   "summary": "The wild northern Shire of mountains, rolling hills and deep woods, heavily patrolled by Fangs and plagued by orcs and monsters; the headwaters of the Cruth and the depths of Darkwood are shunned. Its mines supply the Shires with metal of every kind.",
+   "facts": [
+    [
+     "Shireseat",
+     "Ober’s Mimbur"
+    ],
+    [
+     "Sheriff",
+     "Multhim Greybeard"
+    ]
+   ],
+   "pages": "p. 37"
+  },
+  {
+   "id": "eastshire",
+   "name": "Eastshire",
+   "kind": "shire",
+   "x": 0.47972,
+   "y": 0.60741,
+   "summary": "The Shire outsiders see most, coming in from Karameikos to Wereskalot: rich farmland, patrolled everywhere so that no stranger slips deeper unseen. Nicknamed “the Blackwatch” for its close watch on the Black Eagle Barony.",
+   "facts": [
+    [
+     "Shireseat",
+     "Wereskalot"
+    ],
+    [
+     "Sheriff",
+     "Maeragh Littlelaughs"
+    ]
+   ],
+   "pages": "p. 39"
+  },
+  {
+   "id": "seashire",
+   "name": "Seashire",
+   "kind": "shire",
+   "x": 0.46104,
+   "y": 0.64215,
+   "summary": "The richest and most crowded Shire, home to well over half of all hin, with three ports and the mouths of the Wardle and Ithypool; “Wetshire” for its sea fogs. Its woods once gave the finest ship timber on the coast.",
+   "facts": [
+    [
+     "Capital",
+     "Shireton"
+    ],
+    [
+     "Sheriff",
+     "Jaervosz Dustyboots"
+    ]
+   ],
+   "pages": "p. 42"
+  },
+  {
+   "id": "heartshire",
+   "name": "Heartshire",
+   "kind": "shire",
+   "x": 0.39231,
+   "y": 0.64915,
+   "summary": "The old mining heart of the Shires, now mostly rural hill country and old woods, split by the upper Ithypool and its three pools (Muimzir, Nethlond, Arluin). The only road to Darokin climbs the Flur valley over the Black Spires to Mar.",
+   "facts": [
+    [
+     "Shireseat",
+     "Sateeka"
+    ],
+    [
+     "Sheriff",
+     "Delune Darkeyes"
+    ]
+   ],
+   "pages": "p. 45"
+  },
+  {
+   "id": "southshire",
+   "name": "Southshire",
+   "kind": "shire",
+   "x": 0.37523,
+   "y": 0.66667,
+   "summary": "The southwestern Shire where the hin first landed: old farmland in decline, sheep hills and mountains, its people quiet and conservative — except in Tothmeer.",
+   "facts": [
+    [
+     "Shireseat",
+     "Tothmeer"
+    ],
+    [
+     "Sheriff",
+     "Sildil Seaeyes"
+    ]
+   ],
+   "pages": "p. 47–48"
+  },
+  {
+   "id": "black-spires",
+   "name": "Black Spires",
+   "kind": "mountains",
+   "x": 0.40633,
+   "y": 0.61369,
+   "summary": "The mountains along the Darokin and Karameikos borders, where Highshire’s rich new mines lie and Fangs and Strikers fight orcs almost weekly.",
+   "pages": "p. 12, 45"
+  },
+  {
+   "id": "obers-mimbur",
+   "name": "Ober’s Mimbur",
+   "kind": "town",
+   "x": 0.44769,
+   "y": 0.60493,
+   "summary": "Shireseat of Highshire, a rough, sooty, cobbled stone town of forges and foundries, probably the dirtiest place in the Shires. It grew from the camp of treasure-seekers who tore farmer Ober’s conical stone tower apart looking for the treasure his papers described — never found.",
+   "facts": [
+    [
+     "Population",
+     "7,000"
+    ],
+    [
+     "Clan holds",
+     "Fellwood, Gladsing, Longbuck, Lowbranch, Roaringbras, Tangleberry"
+    ]
+   ],
+   "pages": "p. 37"
+  },
+  {
+   "id": "ringrise",
+   "name": "Ringrise",
+   "kind": "village",
+   "x": 0.43168,
+   "y": 0.60858,
+   "summary": "Centre of the older mines, named for a ring of ancient standing stones on a hill of ancient elf, dwarf, orc and human bones (digging there is now outlawed). Mossy sunken roads and morning mists; the best smiths and horseshoes in the Shires. Tales of lost mines and dwarf ghosts on the upper Wardle.",
+   "facts": [
+    [
+     "Population",
+     "950"
+    ],
+    [
+     "Clan holds",
+     "Evershade, Sharpstone, Vermsquash, Wanderthorn"
+    ]
+   ],
+   "sites": [
+    [
+     "The Old Stone Ring",
+     "An old, cosy, very hin-sized inn; tall visitors use the Fernbank Inn."
+    ]
+   ],
+   "pages": "p. 37–38"
+  },
+  {
+   "id": "longflask",
+   "name": "Longflask",
+   "kind": "village",
+   "x": 0.45837,
+   "y": 0.58523,
+   "summary": "A rough stone mining village in a high valley where the richest mines in the Shires have opened in the last thirty winters; hin work themselves to exhaustion and must rest one day in four by the Sheriff’s order. Orc country beyond; dwarves are warned the hin here kill them on sight “just to be sure”.",
+   "facts": [
+    [
+     "Population",
+     "700"
+    ],
+    [
+     "Clan holds",
+     "Fernshiver, Nixnoddle, Raggedleap"
+    ]
+   ],
+   "sites": [
+    [
+     "The Walking Mushroom",
+     "The only inn, named for the carnivorous monsters said to still lurk in the western mountains."
+    ]
+   ],
+   "pages": "p. 38–39"
+  },
+  {
+   "id": "aercruth",
+   "name": "Aercruth",
+   "kind": "village",
+   "x": 0.47955,
+   "y": 0.57866,
+   "summary": "A newer, wooden, fire-scarred frontier village of mud streets, base of Fang patrols, hunters and prospectors; brawls are common, but fourteen Krondar keep a fortified lock-up. Beware lame, drugged ponies sold as sound.",
+   "facts": [
+    [
+     "Population",
+     "450"
+    ],
+    [
+     "Clan holds",
+     "Swiftfeet, Zursannatch"
+    ]
+   ],
+   "pages": "p. 37"
+  },
+  {
+   "id": "bridle",
+   "name": "Bridle",
+   "kind": "village",
+   "x": 0.4637,
+   "y": 0.60858,
+   "summary": "A typical road-junction village with a good inn (the Pixie’s Pipe), two taverns, a market hall and the Trencherman clan’s hall and stables.",
+   "facts": [
+    [
+     "Population",
+     "850"
+    ],
+    [
+     "Clan holds",
+     "Trencherman"
+    ]
+   ],
+   "pages": "p. 37"
+  },
+  {
+   "id": "waymeet",
+   "name": "Waymeet",
+   "kind": "landmark",
+   "x": 0.46237,
+   "y": 0.59253,
+   "summary": "Where the roads from Longflask and Aercruth meet: just the fortified Waymeet Inn and the Quaeromore farms. The nameless wood to the east once had lycanthropes and is said to hide worse, and the treasure of a lost dwarf-hold beneath it.",
+   "facts": [
+    [
+     "Population",
+     "none"
+    ],
+    [
+     "Clan holds",
+     "Quaeromore"
+    ]
+   ],
+   "pages": "p. 39"
+  },
+  {
+   "id": "wereskalot",
+   "name": "Wereskalot",
+   "kind": "village",
+   "x": 0.48422,
+   "y": 0.60147,
+   "summary": "Shireseat of Eastshire and the trade-moot where the hin long ago chose to meet the outside world. Its roundhouses with stone watchtops, palisades, little ballistae and tripwire trap-bows have taught most thieves to try elsewhere.",
+   "facts": [
+    [
+     "Population",
+     "950"
+    ],
+    [
+     "Clan holds",
+     "Fastbuck, Watcheye"
+    ]
+   ],
+   "sites": [
+    [
+     "Market Square",
+     "For travelling merchants’ stalls."
+    ],
+    [
+     "Wyrl Watcheye’s shop",
+     "Fine ready-made weapons and made-to-measure armour."
+    ]
+   ],
+   "pages": "p. 39"
+  },
+  {
+   "id": "rollstone-keep",
+   "name": "Rollstone Keep",
+   "kind": "fort",
+   "x": 0.48989,
+   "y": 0.62482,
+   "summary": "A double-walled stone fortress watching the coast and the Blight Swamp against the Black Eagle; over half its people are the Blackwatch Regiment of Fangs. Most of the army’s armour is made here, with 8,000 mail shirts and a month’s food for all the Shires in store.",
+   "facts": [
+    [
+     "Population",
+     "2,900 (8,000 in wartime)"
+    ],
+    [
+     "Clan holds",
+     "Journeyfoot"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Jolthiir Battlebur",
+     "role": "Commander of the Keep",
+     "text": "Knight-Hero and Fang General, the real governor of the Keep, with a flaming sword and a private store of healing potions."
+    }
+   ],
+   "pages": "p. 39–40"
+  },
+  {
+   "id": "mallowfern",
+   "name": "Mallowfern",
+   "kind": "village",
+   "x": 0.47905,
+   "y": 0.61168,
+   "summary": "A misty, beautiful crossroads village of craft shops among great trees — clothes, furniture, stained glass, dice and famous marbles — named for the mallowfern, found nowhere else, whose roots give a perfumed oil.",
+   "facts": [
+    [
+     "Population",
+     "800"
+    ],
+    [
+     "Clan holds",
+     "Boldnose, Hoefurrow, Rallytongue"
+    ]
+   ],
+   "sites": [
+    [
+     "The Wizard’s Wand",
+     "Inn of the human enchanter Berek Shindel."
+    ],
+    [
+     "Bluehollow",
+     "An inn dug under the roots of a giant tree."
+    ]
+   ],
+   "pages": "p. 40–41"
+  },
+  {
+   "id": "wardlystone",
+   "name": "Wardlystone",
+   "kind": "village",
+   "x": 0.46904,
+   "y": 0.61807,
+   "summary": "An old cobbled milling village on the Wardle, full of lazy cats and willows, where ornate wooden cages are made. Chjoam Treeshadow at the Fair View knows every treasure tale in the Shires.",
+   "facts": [
+    [
+     "Population",
+     "300"
+    ],
+    [
+     "Clan holds",
+     "Alehill, Quiverjump, Shindlewood, Stoneplow, Tumblebrook"
+    ]
+   ],
+   "secret": "The Wardlystone Witch, a Glantrian slain by unknown magic, left a crystal ball wrapped in an elven cloak in a chest under willows by her old hut — said to be cursed to draw a monster to whoever digs it up.",
+   "pages": "p. 41"
+  },
+  {
+   "id": "nobs-boots",
+   "name": "Nob’s Boots",
+   "kind": "village",
+   "x": 0.47972,
+   "y": 0.63164,
+   "summary": "A poor, storm-lashed, fish-smelling village whose new stone wharf now takes the small smuggling trade with Karameikos since Rollstone was fortified. The whole tavern turns out to haul boats ashore at night.",
+   "facts": [
+    [
+     "Population",
+     "150"
+    ],
+    [
+     "Clan holds",
+     "Trundlestump"
+    ]
+   ],
+   "sites": [
+    [
+     "The Murdered Princess",
+     "A luxurious hillside inn on the road to Rollstone, run by the adventurer Spiira Quickmagic Coppertoes; Glantrian wizards not welcome."
+    ]
+   ],
+   "pages": "p. 41–42"
+  },
+  {
+   "id": "shireton",
+   "name": "Shireton",
+   "kind": "capital",
+   "x": 0.42701,
+   "y": 0.65747,
+   "summary": "The grand capital on the Ithypool, a rebuilt orc hold: tall, odd-shaped buildings (spires, horses’ heads, sea urchins), green with trees, moss and parks, and more of it underground than above. A whirlwind of parties, masked balls, pranks and one-upmanship; the ambassadors live here.",
+   "facts": [
+    [
+     "Population",
+     "24,000"
+    ],
+    [
+     "Clan holds",
+     "Flintfoot, Janthobell, Longquaff, Nogknock, Plodmoor, Roughleap, Slowleaf"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Lord Caine Malaric",
+     "role": "Lord High Ambassador of Thyatis",
+     "text": "A smooth, cold, elegant courtier in purple and green silks.",
+     "secret": "Sponsors pirates for profit, hires visitors for spying and muggings, and drugs hin with “twilight wine” that wipes six hours of memory; the Sheriffs watch him coldly."
+    },
+    {
+     "name": "Lord Brin Donthiir",
+     "role": "Ambassador of Darokin",
+     "text": "A jovial, burly romantic who loves the hin and spends his spy money on wine for their parties; he has exposed betrayal plots to the Sheriffs."
+    },
+    {
+     "name": "Sir Guldahan Cordelius",
+     "role": "Ambassador of Karameikos",
+     "text": "A stiff Thyatian soldier who stalls hin demands to deal with the Black Eagle and cannot dance with ladies under three feet tall."
+    },
+    {
+     "name": "Milaster",
+     "role": "Ambassador of Alfheim",
+     "text": "A dashing, bored young elf, a favourite of hin maidens, idly studying Blackflame."
+    },
+    {
+     "name": "Lady Leethila Barburgh",
+     "role": "Ambassador of Ierendi",
+     "text": "A crippled former sea captain who has fallen in love with the Shires — and perhaps with Lord Donthiir."
+    },
+    {
+     "name": "Thrildor Blackhammer",
+     "role": "Ambassador of Rockhome",
+     "text": "A tall, bald old dwarf beloved of hin children, who has done more than anyone to make dwarves trusted here and reports Caine’s overtures to the Sheriffs."
+    },
+    {
+     "name": "Elevos Sturn",
+     "role": "Wyvern tamer",
+     "text": "A haughty, short-tempered man who flies about on wyvern-back from Wyvernlock Tower."
+    },
+    {
+     "name": "Jasser Fullbellow",
+     "role": "Keeper of the Lost Princess tavern",
+     "text": "Has spent seventy years hunting the city for a lost elven princess, with young hin happily helping."
+    }
+   ],
+   "sites": [
+    [
+     "Grand Hall of Sheriffs and the Locktower",
+     "The seat of government and the largest jail."
+    ],
+    [
+     "Clanmeet Hall",
+     "Seats almost 5,000; anyone may rent it."
+    ],
+    [
+     "River Citadel and Portgate",
+     "Guarding where the river enters and leaves the city; the Manyways harbour of canals in between."
+    ],
+    [
+     "The Greens",
+     "Parks such as Unicorn Green; Easthin Green is where bodies turn up."
+    ],
+    [
+     "The undercity",
+     "Many-layered tunnels, cellars and flooded passages used by smugglers and worse."
+    ],
+    [
+     "Inns and taverns",
+     "Bluefrost and Turtletowers inns, the Jade Hin, the Singing Swan, the brawling Blackbottom Tap, Catchhalfling House (gambling and fencing)."
+    ]
+   ],
+   "pages": "p. 51–53"
+  },
+  {
+   "id": "shireton-port",
+   "name": "Shireton Port",
+   "kind": "town",
+   "x": 0.42834,
+   "y": 0.66404,
+   "summary": "The sprawling, half-lawless port where the Ithypool meets the Hingulf: busy, clean docks, but behind them derelict warehouses, smugglers, assassins for hire and monsters in hiding. Most of the Shires’ clerics live here. Krondar raid by day; nobody pries at night.",
+   "facts": [
+    [
+     "Population",
+     "about 2,500"
+    ],
+    [
+     "Clan holds",
+     "Minstrelwish, Moldgar, Owlhoot, Uvagulp"
+    ]
+   ],
+   "secret": "Several mujina have lurked here for years in many disguises, gathering magic items and a network of informants.",
+   "pages": "p. 53–54"
+  },
+  {
+   "id": "thantabbar",
+   "name": "Thantabbar",
+   "kind": "city",
+   "x": 0.45837,
+   "y": 0.6512,
+   "summary": "A calm, clean, walled port and one of the safest anywhere, busy with ships from every nearby coast; many non-hin live here. Four great festivals a year bring rare goods — and covert business — from across the Known World.",
+   "facts": [
+    [
+     "Population",
+     "10,000"
+    ],
+    [
+     "Clan holds",
+     "Leafshine, Quicksilver, Standfast, Stormhin"
+    ]
+   ],
+   "sites": [
+    [
+     "Fanghold",
+     "Thantabbar Castle, home of the local hin military."
+    ],
+    [
+     "Shumbril Tower",
+     "Home of the reclusive mage Alace Shumbril and her magic shop."
+    ],
+    [
+     "Wolfwar Weaponry & Armor",
+     "A very strong human smith."
+    ],
+    [
+     "Parks and pools",
+     "Fouling the pools draws a stiff fine."
+    ]
+   ],
+   "pages": "p. 42–43"
+  },
+  {
+   "id": "deepmoss",
+   "name": "Deepmoss",
+   "kind": "village",
+   "x": 0.44836,
+   "y": 0.63777,
+   "summary": "A pretty, mossy village in a wooded hollow where the Coastfollow and Deeps roads meet, with cool springs.",
+   "facts": [
+    [
+     "Population",
+     "650"
+    ],
+    [
+     "Clan holds",
+     "Bristlebur, Streamford, Treeshadow"
+    ]
+   ],
+   "sites": [
+    [
+     "Deepdell Inn",
+     "A rambling tree-like inn with no lamps allowed — only wandering glowing fungi; old adventurers gather there."
+    ]
+   ],
+   "pages": "p. 43"
+  },
+  {
+   "id": "leafkindle",
+   "name": "Leafkindle",
+   "kind": "village",
+   "x": 0.43235,
+   "y": 0.62828,
+   "summary": "A tranquil forest village where elves and hin mingle, on the road linking Heartshire, Highshire and Seashire; a livestock market and meeting place for traders. Hin Masters, among them Levalas Quickhand, are said to live in the old woods east of it.",
+   "facts": [
+    [
+     "Population",
+     "200"
+    ],
+    [
+     "Clan holds",
+     "Belnose, Mouldwalk, Proudstride"
+    ]
+   ],
+   "sites": [
+    [
+     "The White Wizard",
+     "A very old inn built for tall folk."
+    ],
+    [
+     "The Crystal Helm",
+     "A walled garden guesthouse for private meetings, run by a Knight-Hero and his wizard wife."
+    ]
+   ],
+   "pages": "p. 43"
+  },
+  {
+   "id": "moon-hill",
+   "name": "Moon Hill",
+   "kind": "village",
+   "x": 0.43235,
+   "y": 0.64799,
+   "summary": "A fey little village where hin and elves live together and many retired adventurers and mages have hidden homes; tutors in almost any magic can be found. It would be the costliest place in the Shires to take. Thieves sent here come back transformed.",
+   "facts": [
+    [
+     "Population",
+     "100"
+    ],
+    [
+     "Clan holds",
+     "Fernscatter, Heatherfoot, Rummelmore, Stoutbottle, Xebel"
+    ]
+   ],
+   "sites": [
+    [
+     "The Useless Unicorn",
+     "Tavern of a 30th-level fighter called Corwin Longsword; no magic allowed, and frail old patrons may turn out to be archmages."
+    ],
+    [
+     "The Chime of Charms",
+     "An inn under a hillside on the road, run by three old companions."
+    ]
+   ],
+   "pages": "p. 43–44"
+  },
+  {
+   "id": "burny",
+   "name": "Burny",
+   "kind": "village",
+   "x": 0.417,
+   "y": 0.66448,
+   "summary": "A small fishing village halfway up a cliff over a tiny harbour, revived by shipping that avoids Shireton Port; cut off by ice in winter storms. Its folk like to think the hin first landed here (they did not).",
+   "facts": [
+    [
+     "Population",
+     "250"
+    ],
+    [
+     "Clan holds",
+     "Quizzinglas, Vindlewalk, Woodwort"
+    ]
+   ],
+   "pages": "p. 45"
+  },
+  {
+   "id": "stillpool",
+   "name": "Stillpool",
+   "kind": "village",
+   "x": 0.41166,
+   "y": 0.65455,
+   "summary": "A peaceful farming village by a spring-fed pool among old pines, with small workshops where the Sateeka and Rundegos roads meet.",
+   "facts": [
+    [
+     "Population",
+     "380"
+    ],
+    [
+     "Clan holds",
+     "Battlebur, Brambleshun, Littleglade, Woodgrott"
+    ]
+   ],
+   "pages": "p. 45"
+  },
+  {
+   "id": "toth-isle",
+   "name": "Toth Isle",
+   "kind": "island",
+   "x": 0.35762,
+   "y": 0.67863,
+   "summary": "A forested island off Tothmeer’s harbour with hidden luxurious homes of retired hin and seasonal pirates, docks for smugglers and buried treasure; nice to visit, hostile to snoop.",
+   "pages": "p. 50"
+  },
+  {
+   "id": "orlin-isle",
+   "name": "Orlin Isle",
+   "kind": "island",
+   "x": 0.4537,
+   "y": 0.67863,
+   "summary": "A lawless island refuge of hin pirates, riddled with buried treasure and the adventurers looking for it; its waters are a maze of rocks and wrecks.",
+   "pages": "p. 51"
+  },
+  {
+   "id": "sateeka",
+   "name": "Sateeka",
+   "kind": "village",
+   "x": 0.39632,
+   "y": 0.64478,
+   "summary": "Sleepy Shireseat of Heartshire, its round cedar-shingled houses clustered like mushrooms; woodcarvers, wagonmakers, cheeses and soaps. A Fang guards the pass road to Darokin, and 900 hin can be mustered in a day.",
+   "facts": [
+    [
+     "Population",
+     "990"
+    ],
+    [
+     "Clan holds",
+     "Elintel, Forestfar, Hairytoes, Kittledance, Lamintar, Whisperrun"
+    ]
+   ],
+   "pages": "p. 45–46"
+  },
+  {
+   "id": "fishtickle-bridge",
+   "name": "Fishtickle Bridge",
+   "kind": "village",
+   "x": 0.41166,
+   "y": 0.64142,
+   "summary": "Busy, ambitious milling and market village where the roads cross the Ithypool — a “proper Fishtickle” is a pushy hin. Tall steep-roofed houses, gossip all night and the occasional mass brawl.",
+   "facts": [
+    [
+     "Population",
+     "960"
+    ],
+    [
+     "Clan holds",
+     "Cindertoes, Deepdell, Gullybuck, Ilingall, Pytchplume, Summer"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Nordobo Flashfoot",
+     "role": "Junk dealer",
+     "text": "A well-known fence at the east end of the village."
+    }
+   ],
+   "pages": "p. 46"
+  },
+  {
+   "id": "shadowgate",
+   "name": "Shadowgate",
+   "kind": "village",
+   "x": 0.42207,
+   "y": 0.62828,
+   "summary": "A logging village where hin and elves live together, known for its carved inlaid travel-chests, Rolof Heartwood’s musical instruments and a young winery whose nutty wine the Thyatian ambassador likes a little too much. Two human mages live in remote towers nearby.",
+   "facts": [
+    [
+     "Population",
+     "660"
+    ],
+    [
+     "Clan holds",
+     "Dappleglade, Heartwood, Mistwalker"
+    ]
+   ],
+   "pages": "p. 46–47"
+  },
+  {
+   "id": "brookbank",
+   "name": "Brookbank",
+   "kind": "village",
+   "x": 0.40032,
+   "y": 0.63441,
+   "summary": "The smallest, sleepiest village of the Shires, on the Dancing Water; the woods it rises in are said to hold “dark beasts”.",
+   "facts": [
+    [
+     "Population",
+     "90"
+    ],
+    [
+     "Clan holds",
+     "Barrowhin, Tallthicket"
+    ]
+   ],
+   "pages": "p. 47"
+  },
+  {
+   "id": "tothmeer",
+   "name": "Tothmeer",
+   "kind": "city",
+   "x": 0.35428,
+   "y": 0.67104,
+   "summary": "The oldest port: a steep stone city filling a valley behind Toth Isle — chief naval base, shipyard and pirate stronghold, main port for Darokin and Ierendi ships. Navy and pirates help each other, which is denied to every complaining ambassador. No house turns away a cold visitor in winter.",
+   "facts": [
+    [
+     "Population",
+     "11,600"
+    ],
+    [
+     "Clan holds",
+     "Hardflask, Idelwise, Knackknell, Nimblefoot, Nudgestone, Vailswash, Yollershield"
+    ],
+    [
+     "Garrison",
+     "A Fang garrison of almost 1,000 and twenty Krondar"
+    ]
+   ],
+   "pages": "p. 48"
+  },
+  {
+   "id": "rundegos",
+   "name": "Rundegos",
+   "kind": "village",
+   "x": 0.40099,
+   "y": 0.67426,
+   "summary": "A quiet fishing port used lightly by smugglers and shippers alike, with interesting residents: the retired Knight-Hero Blasko Thirl in Swordblade Tower, the reclusive Webmaster, the hermit cleric Meltor and Karst Plashdeep, scarred maker of razor-edged throwing shields.",
+   "facts": [
+    [
+     "Population",
+     "800"
+    ],
+    [
+     "Clan holds",
+     "Plashdeep, Upplemiir, Winegullet"
+    ]
+   ],
+   "pages": "p. 48"
+  },
+  {
+   "id": "flagonford",
+   "name": "Flagonford",
+   "kind": "village",
+   "x": 0.38564,
+   "y": 0.65776,
+   "summary": "A tree-cloaked road and barge town on the Flur, full of wagons; cooperage, sawmill and coachworks. Home of the mysterious Fireswords, human and elven adventurers who hunt orcs in the Black Spires with the Sheriffs’ blessing.",
+   "facts": [
+    [
+     "Population",
+     "900"
+    ],
+    [
+     "Clan holds",
+     "Foxfollow, Horsetail, Omblestaff, Pipesmoke, Zindlestone"
+    ]
+   ],
+   "pages": "p. 48–49"
+  },
+  {
+   "id": "bramblerose",
+   "name": "Bramblerose",
+   "kind": "village",
+   "x": 0.3699,
+   "y": 0.67426,
+   "summary": "A sunny, rose-hedged port at the mouth of the Flur that takes trade avoiding the big ports, and ships tons of eggs to Karameikos and Ierendi.",
+   "facts": [
+    [
+     "Population",
+     "700"
+    ],
+    [
+     "Clan holds",
+     "Darkforest, Stormweather, Voluteye"
+    ]
+   ],
+   "secret": "Bramblerose Wood to the west is infested with something the Krondar will only patrol eight-strong — devil swine, or undead.",
+   "pages": "p. 49"
+  },
+  {
+   "id": "rattlecart",
+   "name": "Rattlecart",
+   "kind": "village",
+   "x": 0.3699,
+   "y": 0.65412,
+   "summary": "A windswept old mining village, now a cart stop on the Tothmeer road with two fine inns, a curfew for guests and the secret flexible Oldhill clay pipes. The hills behind it shelter hin outlaws.",
+   "facts": [
+    [
+     "Population",
+     "400"
+    ],
+    [
+     "Clan holds",
+     "Ogglemurk, Wanderfence"
+    ]
+   ],
+   "pages": "p. 49–50"
+  }
+ ]
+}

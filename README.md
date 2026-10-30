@@ -37,14 +37,41 @@ Characters are saved in `%APPDATA%\Mystara Character Sheet` (one `.json` file pe
 
 `_build/make_release.sh` builds a portable Windows folder in `release/` from the Electron already in `node_modules`: it copies Electron, sets the app icon and name in the executable (`_build/patch_exe.py`, Python 3) and adds the app files. Run `npm start` once first so `dist/` is up to date, close the app, then run the script with Bash (for example Git Bash).
 
+## Testing
+
+- `npm test` builds the project and runs the rules tests (`tests/*.test.js`, Node's own test runner, no extra packages). They check the class tables and the rules the sheet works out (ability modifiers, the calendar, striking and wrestling, BATTLESYSTEM ratings and army morale, enchanting prices, spells in battle) against the numbers in the books. `tests/helpers/sheet.js` loads the sheet's modules into Node so their functions can be called directly.
+- `npm run typecheck` has TypeScript check the page scripts (`src/js/*.js`) without changing them: misspelt functions and fields, wrong arguments, numbers where text is expected. The globals the scripts share are described in `src/page-types/sheet-globals.d.ts`; where TypeScript cannot work a type out, a JSDoc comment (`/** @type {...} */`) gives it. `npm test` runs it too.
+- `npm run test:ui` opens the sheet in a hidden Electron window with your own characters, read only (nothing is saved), opens each character and every tab, and fails on any script error, console error or empty panel. Options: `-- --only Lily` (one character), `-- --data "D:\Folder"` (another data folder), `-- --show` (watch it run).
+- `npm run test:all` runs both. Run it before building a release.
+
+## Writing markup safely
+
+The page has a security policy (in `src/index.html`) that lets only the sheet's own script files run: no inline scripts, no `onclick="…"`, no `eval`. Text from a character or party file therefore can never run as code, even if it slips into the page unescaped.
+
+- **Controls** say what they do in a data attribute: `<button data-on-click="openCompanionEditor('c12')">`, also `data-on-change`, `data-on-input` and `data-on-keydown`. `src/js/actions.js` reads these without `eval`: they may call the functions the sheet's modules register (`registerActions({ … })` at the end of each module) with plain values, use `this` (the control) and `event`, and choose with `if`, `? :`, `===`, `&&` and so on. For anything longer, write a small function and call that. `npm test` checks every action in the source.
+- **Text in markup**: tag new templates with `safeHtml` (`src/js/state.js`), and every `${…}` is escaped for where it stands, including inside an action's quoted argument; wrap markup the sheet made itself (an icon) in `trustedHtml(…)`. In older templates, use `escapeHtml(…)` for text and `jsStr(…)` inside an action's quotes (`data-on-click="fn('${jsStr(id)}')"`); a test fails if an action's quoted argument skips `jsStr`.
+
+## How the code fits together
+
+The page loads one script module, `src/js/main.js`, which loads the others in order and then starts the app (`initApp` in `app.js`). Each module imports what it uses from the others and exports what it defines, so its first lines list what it depends on; `npm run typecheck` fails if a module uses a name it neither imports nor defines. The only true globals are the character being edited (`currentCharacter`, `currentFileName`), the rule databases and `window.api`, set in `state.js`.
+
+- A new module needs a line in `main.js` (a test checks this), and its functions for controls go in its `registerActions({ … })`.
+- The base modules (`actions.js`, `icons.js`, `state.js`, `items-data.js`, `arcana-data.js`) are used by the others while they load, so they import nothing but each other (also checked by a test).
+- **Redrawing**: draw a section with `patchHtml(element, markup)` (`src/js/morph.js`) rather than `element.innerHTML = markup`. It changes only what differs, so the field being typed in keeps its text and cursor, the button just pressed keeps the focus, and opened sections and scrolled lists stay as they were. Code that empties a list and appends rows can draw into `drawingFor(list)` instead. Keep `innerHTML` where the code adds event listeners to what it has just drawn (patching would keep those elements and add the listeners twice), and for the Atlas map.
+- Where a part of the sheet has rules worth testing on their own, they live in a `*-rules.js` module with no drawing in it: `character-rules.js` (reading and upgrading character files, ability requirements, Immortals), `inventory-rules.js` (weights, encumbrance, kinds of item), `arcana-rules.js` (research, enchanting, the library, the secret crafts).
+
 ## Project layout
 
 ```
 src/main.ts, preload.ts     Electron main process and the bridge to the page
 src/index.html, style.css   the sheet
-src/js/                     one script per part of the sheet (combat, magic, inventory, notes...)
+src/js/                     one module per part of the sheet (combat, magic, inventory, notes...);
+                            main.js loads them, actions.js carries out the controls' data-on-* actions,
+                            morph.js redraws only what changed,
+                            *-rules.js hold rules with no drawing
+src/page-types/             the page scripts' shared globals, for npm run typecheck
 src/data/                   classes, spells, Immortals and weapons
-tests/                      rules tests (npm test)
+tests/                      rules tests (npm test) and the UI smoke test (npm run test:ui)
 _build/                     the Windows build script and icon
 ```
 

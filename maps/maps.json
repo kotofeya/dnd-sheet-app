@@ -1,0 +1,26 @@
+{
+  "maps": [
+    {
+      "id": "map_known_world",
+      "name": "Known World",
+      "file": "known-world/base.jpg",
+      "dir": "known-world",
+      "default": true,
+      "tiles": {
+        "w": 14988,
+        "h": 13704,
+        "size": 512,
+        "levels": 2,
+        "ext": "jpg"
+      },
+      "hex": {
+        "r": 52.083,
+        "x0": 0.58,
+        "y0": 24.1,
+        "miles": 8,
+        "orient": "flat",
+        "note": "Measured from the picture: flat-topped hexes, even columns half a hex lower"
+      }
+    }
+  ]
+}

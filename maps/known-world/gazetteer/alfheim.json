@@ -1,0 +1,536 @@
+{
+ "id": "alfheim",
+ "title": "Kingdom of Alfheim",
+ "source": "GAZ5 The Elves of Alfheim (TSR 9194)",
+ "note": "Short summaries in our own words; page numbers are the book’s own.",
+ "places": [
+  {
+   "id": "alfheim-kingdom",
+   "name": "Kingdom of Alfheim",
+   "kind": "kingdom",
+   "x": 0.48996,
+   "y": 0.45034,
+   "summary": "The elven kingdom of the Canolbarth, a giant oak forest raised by elven magic on what were once dry steppes. Its seven great clans make up nine in ten of the elves; a Council of Clans (the king and the seven Clanmasters, each with one voice) sets policy, and the king carries it out and leads in war. Elves live by gathering and hunting from a forest that their magic keeps bountiful, and keep strangers to Alfheim Town.",
+   "facts": [
+    [
+     "Ruler",
+     "King Doriath (of the Erendyl clan), with the Council of Clans"
+    ],
+    [
+     "Size",
+     "About 23,500 sq. miles; roughly 75,000 elves"
+    ],
+    [
+     "Great clans",
+     "Chossum, Erendyl, Feadiel, Grunalf, Long Runner, Mealidil, Red Arrow; about ten minor clans besides"
+    ],
+    [
+     "Army",
+     "Warbands of about 700 (melee fighters and archers, magicians, scouts); Red Arrow provides the Guard, Long Runner the magicians, Grunalf the scouts"
+    ],
+    [
+     "Council",
+     "Meets when needed, rarely in Alfheim Town: usually in a glade in Long Runner lands or at the king’s stronghold"
+    ]
+   ],
+   "people": [
+    {
+     "name": "King Doriath Erendyl",
+     "role": "King of Alfheim",
+     "text": "King for about two centuries, after a century advising King Celedryl and two centuries of adventuring. Grave and slow to judge on the throne, relaxed and friendly with adventurers off it; speaks Thyatian with an Ierendian twang from his years there. Easy to reach for those who have served Alfheim, and fond of sending them on missions the Council would never approve in time."
+    },
+    {
+     "name": "Gilfronden Erendyl",
+     "role": "General of the army",
+     "text": "An old adventuring friend of the king, said to come from the elven realm beyond Wendar and adopted into the Erendyl clan; a gruff old soldier who commands the Weir Guard and Forest Guard in peacetime and prefers soldiers to adventurers.",
+     "secret": "He is a shadow elf agent from the Broken Lands, placed beside Doriath long ago; his true aim is the conquest of Alfheim."
+    },
+    {
+     "name": "Shurengyla",
+     "role": "The king’s special agent",
+     "text": "A distant cousin of Doriath with a gift for intrigue and a face and mood for every company; she is the one who brings adventurers the king’s secret missions."
+    }
+   ],
+   "later": "In the later canon timeline (Wrath of the Immortals) the shadow elves take Alfheim, the Canolbarth withers and the land becomes their kingdom of Aengmor; the clans go into exile.",
+   "pages": "p. 31, 35–38, 44, 55, 60"
+  },
+  {
+   "id": "canolbarth",
+   "name": "Canolbarth Forest",
+   "kind": "forest",
+   "x": 0.47151,
+   "y": 0.41776,
+   "summary": "The magic forest of giant oaks: rain clouds gather every afternoon and soak it overnight, the undergrowth is so dense that only elves travel it easily, and spots of strong magic (the “magic points”) are scattered through it, some benign, some breeding monsters.",
+   "facts": [
+    [
+     "Good magic points",
+     "Glow Tree, Shadowdown, Misthaven, Dewdrop, Turnclaw, Dreamland, Ironbark, Goblin Park, Algorn’s Last Stand"
+    ],
+    [
+     "Twisted magic",
+     "Thornbush, Dragontree, Stalkbrow"
+    ]
+   ],
+   "pages": "p. 16–22"
+  },
+  {
+   "id": "black-lake",
+   "name": "Black Lake",
+   "kind": "lake",
+   "x": 0.47485,
+   "y": 0.4074,
+   "summary": "A lake in the dense North Woods near Ainsun, on the Blackwater River, in Grunalf country.",
+   "pages": "p. 18"
+  },
+  {
+   "id": "lakes-of-selinar",
+   "name": "Lakes of Selinar",
+   "kind": "lake",
+   "x": 0.56378,
+   "y": 0.46278,
+   "summary": "The mysterious lakes at the narrow eastern end of the forest, beside Feador, home of the Feadiel clan.",
+   "pages": "p. 18"
+  },
+  {
+   "id": "sump-weir",
+   "name": "The Sump and the Weir",
+   "kind": "landmark",
+   "x": 0.45483,
+   "y": 0.4506,
+   "summary": "The forest’s drain: a mile-wide gorge perhaps a thousand feet deep, into which the Great Flood and Monster Rivers pour and vanish underground, surfacing again in the Malpheggi Swamp. The Weir, a two-mile dam with towers, keeps boats and Thornbush monsters out of it; guarding it is a duty for new recruits.",
+   "pages": "p. 22"
+  },
+  {
+   "id": "alfheim-town",
+   "name": "Alfheim Town",
+   "kind": "city",
+   "x": 0.46394,
+   "y": 0.47001,
+   "summary": "The one town where outsiders may live and trade: a walled trading post in Wizard’s Glen, a clearing blasted by the wizard Illodious, at the end of the only paved road into Alfheim. Human and dwarven traders, embassies, temples and taverns fill its ring streets; above them the elves move along “Sky City”, rope bridges between giant Sentinel Trees that double as watchtowers. It is not the capital, and the Council rarely meets here.",
+   "facts": [
+    [
+     "Population",
+     "About 15,000 (GAZ5)"
+    ],
+    [
+     "Ruled by",
+     "The Guardian, Taragin Oakbranch, for the Council"
+    ],
+    [
+     "Gates",
+     "The Trade Gate in the west for wagons; the narrow Elf Gates in the east"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Taragin Oakbranch",
+     "role": "Guardian of Alfheim Town, Counselor of Clan Grunalf",
+     "text": "Made Guardian for his valour in the battle that ended the last Darokin invasion and created the town, because he so openly hated city life. Conscientious, detail-minded and scathing about town-dwellers, yet friendly with several foreign trade legates."
+    },
+    {
+     "name": "Arloen Treelife",
+     "role": "Senior representative of the clans in town (Grunalf)",
+     "text": "Grand and lofty; non-elves need his approval before dealing with anyone higher in Alfheim."
+    },
+    {
+     "name": "Benji Frankfoot",
+     "role": "Ambassador of the Five Shires and newsmonger",
+     "text": "A stout, wordy halfling who has not seen the Shires in fifty years; the man to ask for facts and gossip."
+    },
+    {
+     "name": "Grindolf the White",
+     "role": "Darokin’s ambassador to the Council",
+     "text": "A busy, worried cleric; the person to see for safe passage to Darokin."
+    },
+    {
+     "name": "Don Maximilian de Belcadiz",
+     "role": "First Secretary of the Glantrian embassy",
+     "text": "Carnelia’s second cousin, a fussy, punctual official who runs the embassy’s daily business and is puzzled that the ambassador, Ethrilord Bilgrammus of Erewan, keeps vanishing into the forest."
+    },
+    {
+     "name": "Master Edrecort",
+     "role": "15th-level Alphatian magic-user",
+     "text": "Came with the Alphatian Prince-Legate and runs a magic school in town.",
+     "secret": "Chief of the Alphatian spy network in Alfheim Town, collecting gossip from every foreign mission."
+    },
+    {
+     "name": "Dominicus Greybeard",
+     "role": "Patriarch of the Church of Thyatis",
+     "text": "A wandering holy man friendly with the Treekeepers, stronger than the town knows; he tests strangers with a good deed before he helps them."
+    },
+    {
+     "name": "Dorran Finehammer",
+     "role": "Representative of Rockhome’s Wyrwarf clan",
+     "text": "A wisecracking dwarf ex-adventurer; the one to ask about entering Rockhome."
+    },
+    {
+     "name": "Abdullah Hazarkan",
+     "role": "Merchant of Ylaruam (“Uncle Silk”)",
+     "text": "A caravan master ruined twice by a cabal in Ylaruam, saving to return home in triumph."
+    }
+   ],
+   "sites": [
+    [
+     "Celedryl’s Market",
+     "The central plaza of the great trade fairs, ringed by traders’ offices, temples and embassies."
+    ],
+    [
+     "Embassy Row",
+     "The only great avenue, from the central plaza to a gate."
+    ],
+    [
+     "Darokin Embassy",
+     "Darokin has kept an embassy here as long as the Republic has existed."
+    ],
+    [
+     "Edrecort’s Academy",
+     "A school of magic run by an Alphatian master."
+    ],
+    [
+     "Offices of the Seven Clans",
+     "Where non-elves must get the clans’ approval for anything beyond the town."
+    ],
+    [
+     "The Silver Chalice",
+     "A tavern kept by Boris Beerthumb, a Traladaran ex-adventurer who keeps secrets well."
+    ],
+    [
+     "Abdullah Hazarkan’s caravanserai",
+     "Run by “Uncle Silk”, a Ylari merchant."
+    ],
+    [
+     "The Druid’s Grove and the Guardian’s Garden",
+     "Green spaces inside the walls."
+    ],
+    [
+     "Night Run Laundry",
+     "A real laundry that also feeds town-shocked elves."
+    ]
+   ],
+   "pages": "p. 24–30, 39–44, 52–61"
+  },
+  {
+   "id": "elleromyr",
+   "name": "Elleromyr",
+   "kind": "clanhold",
+   "x": 0.43785,
+   "y": 0.4475,
+   "summary": "Home of the Erendyl clan at the western edge of the forest, the crafts centre of Alfheim: famous carvers and artists, apprentices from everywhere and nobles dabbling in art. Rich, and lately walled and guarded by a lavishly armed militia against raiders. The Erendyl are the “royal clan” (the king’s family) and have the most ties abroad, especially to their cousins of Erewan in Glantri.",
+   "facts": [
+    [
+     "Population",
+     "About 3,000"
+    ],
+    [
+     "Clan",
+     "Erendyl"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Brendian Erendyl",
+     "role": "Clanmaster of Clan Erendyl",
+     "text": "Nearly 800 years old; a leatherworker turned administrator who wants things done in weeks, not months, to the frustration of her clan. Usually sides with the Chossum on outside contact."
+    }
+   ],
+   "pages": "p. 19, 31, 36, 41"
+  },
+  {
+   "id": "shieldtree",
+   "name": "Shieldtree",
+   "kind": "clanhold",
+   "x": 0.43271,
+   "y": 0.49686,
+   "summary": "Home of the Red Arrow clan, the best-fortified clan seat, on the old invasion route from Darokin, behind a double palisade and intricate gates. The Red Arrows train the elven soldiery; adventurer-elves come back here to sharpen their fighting.",
+   "facts": [
+    [
+     "Population",
+     "About 2,000–3,000"
+    ],
+    [
+     "Clan",
+     "Red Arrow"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Redsword Truetalker",
+     "role": "Clanmaster (“Commander”) of Clan Red Arrow",
+     "text": "Hero of the last Darokin invasion and probably the finest swordsman in Alfheim; speaks for the military on the Council and proposes at every meeting to tear Alfheim Town down."
+    },
+    {
+     "name": "Brightsword",
+     "role": "Captain of the Westguard",
+     "text": "A sharp, dutiful 450-year-old division commander, deputy to the general, who looks down on adventurers."
+    }
+   ],
+   "pages": "p. 19, 31, 37, 41, 55"
+  },
+  {
+   "id": "desnae",
+   "name": "Desnae",
+   "kind": "clanhold",
+   "x": 0.49523,
+   "y": 0.46392,
+   "summary": "Home of the Chossum, Alfheim’s merchant clan, on the river route to Alfheim Town: warehouses on the ground, shops and counting houses, neat and tidy. A few outside traders are invited upriver to see the real heart of elven commerce.",
+   "facts": [
+    [
+     "Population",
+     "About 2,500"
+    ],
+    [
+     "Clan",
+     "Chossum"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Lynnwyl Chossum",
+     "role": "Clanmaster of Chossum",
+     "text": "A gruff, black-bearded, portly elf who knows every trail from leading caravans and loves planning trade more than selling. Wants elven goods in every market and new roads from Corunglain, Selenica and Rockhome."
+    },
+    {
+     "name": "Sharlikran",
+     "role": "Counselor of Chossum",
+     "text": "A cheerful ex-adventurer who hires all the caravan staff and is happy to hire adventurers."
+    },
+    {
+     "name": "Carlisan",
+     "role": "Counselor of Chossum",
+     "text": "Seems open and friendly to all, rarely leaves Desnae, and picks the traders for each caravan."
+    }
+   ],
+   "secret": "Talk of shadow elf infiltration of the Chossum clan is dismissed as gossip.",
+   "pages": "p. 18, 31, 36, 42, 57, 59"
+  },
+  {
+   "id": "mealidor",
+   "name": "Mealidor",
+   "kind": "clanhold",
+   "x": 0.52125,
+   "y": 0.44089,
+   "summary": "Home of the Mealidil, the cultural heart of Alfheim: music, literature and style, and the Library Tree holding elven records going back millennia (records that could embarrass the rulers of many nations). Humans are admitted perhaps once or twice a century. Its tree-houses show 1,500 years of architectural fashions side by side.",
+   "facts": [
+    [
+     "Population",
+     "About 1,500"
+    ],
+    [
+     "Clan",
+     "Mealidil, the founder Mealiden’s own"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Mealidan Mealidil",
+     "role": "Clanmaster and Chief Librarian",
+     "text": "Rarely leaves the Great Library; demands whispers, trusts only what was written down a century ago, and wears a long white beard in imitation of human wizards. The most conservative voice on the Council."
+    }
+   ],
+   "pages": "p. 18, 31, 37, 58"
+  },
+  {
+   "id": "pinitel",
+   "name": "Pinitel",
+   "kind": "clanhold",
+   "x": 0.5473,
+   "y": 0.45728,
+   "summary": "Home of the Long Runners, the magic specialists of Alfheim, with several schools of elven magic; the best place for an elf to seek advanced magical training. Its overbuilt Home Trees stay up only by magic, and its people are known for immaculate forester dress.",
+   "facts": [
+    [
+     "Population",
+     "About 1,500"
+    ],
+    [
+     "Clan",
+     "Long Runner (the most inward-looking clan)"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Beasthunter",
+     "role": "Clanmaster of Clan Long Runner",
+     "text": "A brawny, restless elf who has never left Alfheim; named for slaying a half-dinosaur, half-lion horror from Thornbush. Tolerates outsiders but always tries to prove elves better."
+    },
+    {
+     "name": "Coolhands",
+     "role": "Beasthunter’s mate",
+     "text": "Really Dona Ilona de Belcadiz, a Glantrian elf who came to study the Trees of Life and stayed for love, breaking with her family; a civilising voice for tolerance among the Long Runners."
+    },
+    {
+     "name": "Starwatcher",
+     "role": "Treekeeper of Clan Long Runner",
+     "text": "The premier wizard of Alfheim and Beasthunter’s best friend; an absent-minded scholar who wants all humans out of Long Runner lands.",
+     "secret": "He may be preparing to seek Immortality as a Paragon."
+    }
+   ],
+   "pages": "p. 18, 31, 37, 40, 42, 60"
+  },
+  {
+   "id": "feador",
+   "name": "Feador",
+   "kind": "clanhold",
+   "x": 0.57333,
+   "y": 0.46067,
+   "summary": "Home of the Feadiel, the last clan to arrive (refugees through the rainbow gate from the Sylvan Realm conquered by the sorcerer Moorkroft). A centre for the study of Trees of Life, with a great library and the Palace of Tree Magic; its tree is a daughter of the Sylvan Realm’s own. The Feadiel distrust outsiders and insist on their clan name being used.",
+   "facts": [
+    [
+     "Population",
+     "About 1,000"
+    ],
+    [
+     "Clan",
+     "Feadiel"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Dyradyl Feadiel",
+     "role": "Clanmaster of Clan Feadiel",
+     "text": "The oldest survivor of the flight from the Sylvan Realm, bent and frail from a curse, carried in a sedan chair; questions every newcomer about the Sylvan Realm and argues for keeping humans out."
+    },
+    {
+     "name": "Jorodrin Feadiel",
+     "role": "Treekeeper of Clan Feadiel",
+     "text": "Carried the branch that became Feador’s tree; haunted by the escape and wary of telling anything that Moorkroft might learn."
+    }
+   ],
+   "pages": "p. 18, 31, 36, 53, 56"
+  },
+  {
+   "id": "ainsun",
+   "name": "Ainsun",
+   "kind": "clanhold",
+   "x": 0.47952,
+   "y": 0.42772,
+   "summary": "Home of the Grunalf in the dense North Woods near Black Lake: foresters, monster-hunters, gardeners and the best boatmen of Alfheim, who log only dying oaks and make rakes and pitchforks for export. Its small buildings melt into the trees. The Grunalf bore the brunt of an old shadow elf invasion and still watch for the Broken Landers.",
+   "facts": [
+    [
+     "Population",
+     "About 500"
+    ],
+    [
+     "Clan",
+     "Grunalf"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Durifern Widefarer",
+     "role": "Clanmaster of Clan Grunalf",
+     "text": "A silent woodsman who took the post only because he is the oldest; in Council he seems to listen and then votes in ways no one expects."
+    }
+   ],
+   "pages": "p. 18, 31, 36–37, 53"
+  },
+  {
+   "id": "glowtree",
+   "name": "Glow Tree",
+   "kind": "magic",
+   "x": 0.53016,
+   "y": 0.48515,
+   "summary": "A good magic point where the trees glow in every colour, bright as torches at night. Strengthens light spells and the making of healing potions and other cures.",
+   "pages": "p. 20–22"
+  },
+  {
+   "id": "shadowdown",
+   "name": "Shadowdown",
+   "kind": "magic",
+   "x": 0.55101,
+   "y": 0.43903,
+   "summary": "A good magic point of deepened shadow, where even noon is dim and the stars fade. Strengthens darkness spells and helps the making of potions and poisons.",
+   "pages": "p. 20–22"
+  },
+  {
+   "id": "misthaven",
+   "name": "Misthaven",
+   "kind": "magic",
+   "x": 0.4989,
+   "y": 0.40612,
+   "summary": "A good magic point under a permanent silvery mist that glows at night. Aids confusion, concealment and teleport magic; with the right spell (or bad luck) you can walk in and come out hundreds of miles away.",
+   "pages": "p. 20–22"
+  },
+  {
+   "id": "dewdrop",
+   "name": "Dewdrop",
+   "kind": "magic",
+   "x": 0.46761,
+   "y": 0.43246,
+   "summary": "A good magic point of perfectly clear air. Detection and scrying reach without limit, and wizards who stay here learn and keep spells as if of higher level.",
+   "pages": "p. 20–22"
+  },
+  {
+   "id": "turnclaw",
+   "name": "Turnclaw",
+   "kind": "magic",
+   "x": 0.4989,
+   "y": 0.48515,
+   "summary": "Site of the great battle against the wizard Illodious, where elven wizards opened a gate to the beast men’s home world and saved Alfheim. Its powers shift: higher-level spells, summoning and control of animals, or shape-changing.",
+   "pages": "p. 20–22"
+  },
+  {
+   "id": "dreamland",
+   "name": "Dreamland",
+   "kind": "magic",
+   "x": 0.4207,
+   "y": 0.49504,
+   "summary": "A half-mile square at the western tip of the forest where elves come on pilgrimage to shed centuries of stress. Non-elves who rest here may come out with their personality changed. Mind spells are easy here; generals keep battles away from it.",
+   "pages": "p. 20–22"
+  },
+  {
+   "id": "ironbark",
+   "name": "Ironbark",
+   "kind": "magic",
+   "x": 0.43635,
+   "y": 0.46538,
+   "summary": "Where Darokin bandits and Glantrian mercenary mages once attacked: the forest turned their spells into strength and grew back harder. Hostile magic is reversed here, making it a favourite battlefield for elven generals.",
+   "pages": "p. 20–22"
+  },
+  {
+   "id": "goblin-park",
+   "name": "Goblin Park",
+   "kind": "magic",
+   "x": 0.51972,
+   "y": 0.45881,
+   "summary": "Where 10,000 goblin-like creatures fleeing an unknown foe burst in from another world three centuries ago. Teleports from here never miss.",
+   "secret": "Their foe has found the way and grows stronger each time someone teleports from here; travellers feel something cold in the moment between.",
+   "pages": "p. 20–22"
+  },
+  {
+   "id": "algorns-last-stand",
+   "name": "Algorn’s Last Stand",
+   "kind": "magic",
+   "x": 0.5875,
+   "y": 0.47523,
+   "summary": "Where the Treekeeper Algorn sought Immortality and vanished; a Tree of Life shaped like an elf now grows here. Good for contacting higher planes and divination.",
+   "pages": "p. 20–22"
+  },
+  {
+   "id": "thornbush",
+   "name": "Thornbush",
+   "kind": "magic",
+   "x": 0.49013,
+   "y": 0.43768,
+   "summary": "The oldest twisted-magic site near the centre of the forest, a tangle no axe or fire can clear. Its monsters swim downriver through the Sump to plague Darokin, the Shires and the sea, and are a source of resentment against the elves; it is guarded, as is the Weir.",
+   "pages": "p. 21–22"
+  },
+  {
+   "id": "dragontree",
+   "name": "Dragontree",
+   "kind": "magic",
+   "x": 0.46427,
+   "y": 0.51182,
+   "summary": "A twisted-magic site near the Darokin border that spawns land monsters and most of the dragons; by night its hills are haunted by phantoms and a revenant. Elven warbands watch it, and Darokinian regiments on the far side are paid by the elves.",
+   "pages": "p. 22"
+  },
+  {
+   "id": "stalkbrow",
+   "name": "Stalkbrow",
+   "kind": "magic",
+   "x": 0.54233,
+   "y": 0.47742,
+   "summary": "The most dangerous twisted-magic site, in Long Runner lands south of the Vorsh Plains: two brow-like hills whose evil drifts for miles, breeding not only monsters but discord and spell failure. Watched by elven and human wizards and druids; outsiders are rarely admitted.",
+   "pages": "p. 22"
+  }
+ ]
+}

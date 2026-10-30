@@ -1,10 +1,21 @@
-// js/skills.js — Полный модуль General Skills
+// js/skills.js — the General Skills tab: learning skills, their checks, slots and sources
+
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    clampInt, debouncedSave, escapeHtml, okToDiscard, registerModalCloser, resetFormEdits, safeSetVal,
+    sheetAlert, sheetConfirm, sheetToast, watchFormEdits
+} from './state.js';
+import { getEffectiveScore } from './paperdoll.js';
+import { notesFormModal } from './notes.js';
+import { drawingFor, patchHtml } from './morph.js';
+
 
 // Descriptions follow the Rules Cyclopedia, Chapter 5 (General Skills), where it has the skill; the others come from
 // GAZ5 The Elves of Alfheim, GAZ6 The Dwarves of Rockhome, GAZ10 The Orcs of Thar, GAZ11 The Republic of Darokin,
 // Dawn of the Emperors (Players' Guide to Thyatis) and GAZ13 The Shadow Elves.
 // SKILL_REFS (below) credits every skill to the earliest of these books.
-const GENERAL_SKILLS_DATABASE = {
+export const GENERAL_SKILLS_DATABASE = {
     // Strength
     'intimidation': { name: 'Intimidation', ability: 'strength', desc: 'Bully NPCs into doing what you want by threatening violence or dire consequences. Does not work on player characters or on NPCs of 5th level or higher, nor (at the DM\'s option) on someone in a much stronger position. Intimidated NPCs are unlikely ever to become your friends.' },
     'muscle': { name: 'Muscle', ability: 'strength', desc: 'Heavy lifting and hard labour: direct work gangs efficiently and use simple machinery (wedges, pulleys, levers). A successful check gives +2 to Strength rolls for tasks such as opening doors.' },
@@ -48,6 +59,7 @@ const GENERAL_SKILLS_DATABASE = {
     'caving': { name: 'Caving', ability: 'wisdom', desc: 'Always know where you are in caves, caverns, underground rivers and mazes, and the route you took if conscious. Roll when disoriented or fleeing a long way; without the skill you get lost automatically.' },
     'ceremony': { name: 'Ceremony', ability: 'wisdom', hasSpec: true, specLabel: 'Immortal Name', desc: 'Honour one Immortal through ritual and ceremony, knowing its code of behaviour and pleasing rites. Lets a cleric perform his order\'s rituals and, if the DM allows, may gain the Immortal\'s attention.' },
     'danger_sense': { name: 'Danger Sense', ability: 'wisdom', desc: 'Detect an imminent danger, though not its nature or source. The DM rolls secretly and only tells you if the roll succeeds and danger is present.' },
+    'blending': { name: 'Blending', ability: 'wisdom', desc: 'Meld into a crowd of at least 6 people, if you are not dressed or acting conspicuously. Hiding in an absurd crowd (an orc among halflings) may not be possible.' },
     'detect_deception': { name: 'Detect Deception', ability: 'wisdom', desc: 'Recognise deceptive behaviour in an NPC; it only warns you to distrust them, not what is false or why. The DM rolls and tells you the result. Does not work on player characters.' },
     'gambling': { name: 'Gambling', ability: 'wisdom', desc: 'Win money at honest games of skill and betting; a successful roll improves your chances of winning.' },
     'law_justice': { name: 'Law and Justice', ability: 'wisdom', hasSpec: true, specLabel: 'Culture or Nation', desc: 'The laws and courts of one culture or country; needed to be a judge or advocate. Take the skill again for each other nation\'s laws.' },
@@ -121,7 +133,7 @@ const GENERAL_SKILLS_DATABASE = {
     'rope_use': { name: 'Rope Use', ability: 'dexterity', desc: 'Tie knots and make nets. A check is needed to throw a net, lasso or grapple so that it takes a solid hold.' },
     'skinwing_flying': { name: 'Skinwing Flying', ability: 'dexterity', desc: 'Control and ride a skinwing. Check in dangerous situations or when the beast is hit; on a failure it spins out of control until you make a check (one each round).' },
     'treewalking': { name: 'Treewalking', ability: 'dexterity', desc: 'Stay aloft in trees, cross between close-set trees and work or fight from a branch. Normal movement succeeds automatically; roll in storms, while fighting or for complex tasks. Home or sentinel oak +1, unfamiliar species -1, dead tree -2; level 1-3 -1, level 7-10 +1, over 800,000 XP +2, raised in Alfheim +1. Every Alfheim elf starts with it.' },
-    'weapon_mastery_skill': { name: 'Weapon Mastery', ability: 'dexterity', hasSpec: true, specLabel: 'Weapon', desc: 'GAZ13 option: trade a skill choice to gain weapon mastery with one weapon (Master Players Book rules), and one more choice for each further mastery level. Record the rank itself on the Combat tab.' },
+    'weapon_mastery_skill': { name: 'Weapon Mastery', ability: 'dexterity', hasSpec: true, specLabel: 'Weapon', desc: 'Gazetteer option (GAZ13, GAZ10): trade a skill choice to gain weapon mastery with one weapon (Master Players Book rules), and one more choice for each further mastery level. Each rank of this skill adds one weapon feat on the Combat tab: spend it there on the weapon named here.' },
 
     // Constitution
     'drinking': { name: 'Drinking', ability: 'constitution', desc: 'Hold your drink. The first failed check means you are drunk; the second, you pass out.' },
@@ -190,7 +202,7 @@ const GENERAL_SKILLS_DATABASE = {
 // earliest; the others are listed as "also in". The descriptions follow the Rules Cyclopedia where it has
 // the skill, otherwise the book that introduced it.
 // Release dates (year, month) from the Mystara Collector's Guide, so books of the same year sort right.
-const SKILL_BOOKS = {
+export const SKILL_BOOKS = {
     GAZ5:  { short: 'GAZ5',  title: 'GAZ5 The Elves of Alfheim', year: 1988.02 },
     GAZ6:  { short: 'GAZ6',  title: 'GAZ6 The Dwarves of Rockhome', year: 1988.04 },
     GAZ10: { short: 'GAZ10', title: 'GAZ10 The Orcs of Thar', year: 1988.12 },
@@ -198,9 +210,10 @@ const SKILL_BOOKS = {
     DotE:  { short: 'DotE',  title: 'Dawn of the Emperors: Players\' Guide to Thyatis', year: 1989.07 },
     GAZ13: { short: 'GAZ13', title: 'GAZ13 The Shadow Elves', year: 1990.05 },
     RC:    { short: 'RC',    title: 'Rules Cyclopedia', year: 1991.10 },
+    MAG:   { short: 'Maganshire', title: 'Maganshire Resource Book', year: 2014 },
 };
 // key: [[book, page, name used there (if different), or '~note'], ...]
-const SKILL_REFS = {
+export const SKILL_REFS = {
     // Strength
     intimidation: [['DotE', 21, 'Intimidate'], ['RC', 83], ['GAZ10', 35, 'Intimidate']],
     muscle: [['DotE', 21], ['GAZ13', 17], ['RC', 83], ['GAZ10', 35]],
@@ -258,6 +271,7 @@ const SKILL_REFS = {
     cooking: [['GAZ13', 18], ['GAZ10', 37]],
     danger_sense: [['DotE', 22], ['GAZ13', 18], ['RC', 82], ['GAZ10', 37, 'Instinct']],
     detect_deception: [['DotE', 22], ['GAZ13', 19], ['RC', 82]],
+    blending: [['MAG', 122]],
     first_aid: [['GAZ13', 19]],
     gambling: [['DotE', 22], ['RC', 82], ['GAZ6', 15], ['GAZ10', 38, '~on Charisma'], ['GAZ11', 10, '~on Intelligence']],
     guidance_counsel: [['DotE', 23], ['GAZ6', 15]],
@@ -364,19 +378,19 @@ const SKILL_REFS = {
 };
 
 // The earliest book a skill appears in, and every book that has it.
-function skillReferences(key) {
+export function skillReferences(key) {
     const refs = (SKILL_REFS[key] || []).slice().sort((a, b) => (SKILL_BOOKS[a[0]]?.year || 9999) - (SKILL_BOOKS[b[0]]?.year || 9999));
     return refs.map(([book, page, as]) => ({ book, page, as, short: SKILL_BOOKS[book]?.short || book, title: SKILL_BOOKS[book]?.title || book }));
 }
-function skillRefNote(r) {
+export function skillRefNote(r) {
     if (!r.as) return '';
     return r.as.startsWith('~') ? ` (${r.as.slice(1)})` : ` (as ${r.as})`;
 }
-function skillSourceLabel(key) {
+export function skillSourceLabel(key) {
     const first = skillReferences(key)[0];
     return first ? `${first.short} p.${first.page}` : '';
 }
-function skillSourceTitle(key) {
+export function skillSourceTitle(key) {
     const refs = skillReferences(key);
     if (!refs.length) return '';
     const fmt = r => `${r.title}, p. ${r.page}${skillRefNote(r)}`;
@@ -385,7 +399,7 @@ function skillSourceTitle(key) {
 
 // Shadow elf "thief" skills use a thief's percentage instead of an ability roll:
 // a thief of the character's level, one level higher per extra slot (GAZ13 p. 19).
-function thiefSkillChance(character, thiefName, slots) {
+export function thiefSkillChance(character, thiefName, slots) {
     const thief = (typeof ClassesDatabase !== 'undefined' ? ClassesDatabase : window.ClassesDatabase || {})['Thief'];
     if (!thief || !thief.thiefSkillsMatrix || !thief.thiefSkillsList) return null;
     const lvl = Math.min(36, Math.max(1, (Number(character?.level) || 1) + (Number(slots) || 1) - 1));
@@ -394,21 +408,21 @@ function thiefSkillChance(character, thiefName, slots) {
 }
 
 
-let skillModalMode = 'standard'; // 'standard' | 'custom'
+export let skillModalMode = 'standard'; // 'standard' | 'custom'
 
-function showSkillError(msg) {
+export function showSkillError(msg) {
     const el = document.getElementById('skill-modal-error');
     if (!el) return;
     el.innerText = msg;
     el.style.display = 'block';
 }
 
-function clearSkillError() {
+export function clearSkillError() {
     const el = document.getElementById('skill-modal-error');
     if (el) el.style.display = 'none';
 }
 
-function setSkillModalMode(mode) {
+export function setSkillModalMode(mode) {
     skillModalMode = mode;
     const stdBtn = document.getElementById('skill-tab-standard');
     const cstBtn = document.getElementById('skill-tab-custom');
@@ -429,7 +443,7 @@ function setSkillModalMode(mode) {
     }
 }
 
-function getIntelligenceSkillBonus(score) {
+export function getIntelligenceSkillBonus(score) {
     const s = Number(score) || 10;
     if (s >= 18) return 3;
     if (s >= 16) return 2;
@@ -437,7 +451,7 @@ function getIntelligenceSkillBonus(score) {
     return 0;
 }
 
-function getTotalSkillSlots(character) {
+export function getTotalSkillSlots(character) {
     if (!character) return 4;
     const lvl = Number(character.level) || 1;
     const intScore = character.abilities?.intelligence?.score ?? 10;
@@ -447,19 +461,19 @@ function getTotalSkillSlots(character) {
 }
 
 // Ranks granted for free (race, class, background, DM award) use no skill slots.
-function skillFreeRanks(s) {
+export function skillFreeRanks(s) {
     return Math.max(0, Math.min(Number(s.freeSlots) || 0, Number(s.slots) || 1));
 }
-function getSpentSkillSlots(character) {
+export function getSpentSkillSlots(character) {
     if (!character || !Array.isArray(character.skills)) return 0;
     return character.skills.reduce((sum, s) => sum + (Number(s.slots) || 1) - skillFreeRanks(s), 0);
 }
-function getGrantedSkillRanks(character) {
+export function getGrantedSkillRanks(character) {
     if (!character || !Array.isArray(character.skills)) return 0;
     return character.skills.reduce((sum, s) => sum + skillFreeRanks(s), 0);
 }
 
-function syncSkillsUI() {
+export function syncSkillsUI() {
     if (!currentCharacter) return;
     if (!Array.isArray(currentCharacter.skills)) currentCharacter.skills = [];
 
@@ -471,12 +485,12 @@ function syncSkillsUI() {
     const spentBadge = document.getElementById('skills-spent-badge');
     const availBadge = document.getElementById('skills-avail-badge');
 
-    if (totalBadge) totalBadge.innerText = total;
+    if (totalBadge) totalBadge.innerText = String(total);
     const grantedBadge = document.getElementById('skills-granted-badge');
     if (grantedBadge) grantedBadge.innerText = getGrantedSkillRanks(currentCharacter);
     if (spentBadge) spentBadge.innerText = spent;
     if (availBadge) {
-        availBadge.innerText = avail;
+        availBadge.innerText = String(avail);
         availBadge.style.color = avail < 0 ? 'var(--danger)' : (avail === 0 ? 'var(--text-muted)' : 'var(--good)');
     }
 
@@ -484,8 +498,8 @@ function syncSkillsUI() {
 }
 
 // Skill descriptions are one clamped line; a click opens the whole text (kept open across redraws).
-const skillOpenDescs = new WeakSet();
-function toggleSkillDesc(index) {
+export const skillOpenDescs = new WeakSet();
+export function toggleSkillDesc(index) {
     const item = currentCharacter?.skills?.[index];
     const el = document.getElementById(`skill-desc-${index}`);
     if (!item || !el) return;
@@ -496,7 +510,7 @@ function toggleSkillDesc(index) {
 }
 
 // How the learned skills are listed (the stored order is kept; only the view is sorted).
-const SKILL_SORTS = [
+export const SKILL_SORTS = [
     { value: 'learned', label: 'Order learned' },
     { value: 'name', label: 'Name (A–Z)' },
     { value: 'nameDesc', label: 'Name (Z–A)' },
@@ -505,12 +519,12 @@ const SKILL_SORTS = [
     { value: 'slots', label: 'Most slots first' },
     { value: 'source', label: 'Book' },
 ];
-const SKILL_ABILITY_ORDER = ['strength', 'intelligence', 'wisdom', 'dexterity', 'constitution', 'charisma'];
+export const SKILL_ABILITY_ORDER = ['strength', 'intelligence', 'wisdom', 'dexterity', 'constitution', 'charisma'];
 
-function skillDisplayName(s) { return s.subType ? `${s.name} (${s.subType})` : (s.name || ''); }
+export function skillDisplayName(s) { return s.subType ? `${s.name} (${s.subType})` : (s.name || ''); }
 
 // Chance in percent, so ability rolls (d20) and thief percentages compare fairly.
-function skillChancePct(item) {
+export function skillChancePct(item) {
     const key = item.ability || 'intelligence';
     const score = typeof getEffectiveScore === 'function' ? getEffectiveScore(currentCharacter, key) : (Number(currentCharacter.abilities?.[key]?.score) || 10);
     const slots = Number(item.slots) || 1;
@@ -519,7 +533,7 @@ function skillChancePct(item) {
     return thief ? thief.value : Math.max(5, Math.min(19, score + slots - 1)) * 5;
 }
 
-function skillSortOrder(skills, mode) {
+export function skillSortOrder(skills, mode) {
     const idx = skills.map((_, i) => i);
     const byName = (a, b) => skillDisplayName(skills[a]).localeCompare(skillDisplayName(skills[b]));
     const bookRank = i => {
@@ -537,26 +551,24 @@ function skillSortOrder(skills, mode) {
     return idx;
 }
 
-function setSkillSort(mode) {
+export function setSkillSort(mode) {
     if (!currentCharacter) return;
     if (mode === 'learned') delete currentCharacter.skillSort; else currentCharacter.skillSort = mode;
     if (typeof debouncedSave === 'function') debouncedSave();
     renderSkillsGrid();
 }
-window.setSkillSort = setSkillSort;
 
 // Search box over the learned skills (not saved).
-let skillSearchText = '';
-function setSkillSearch(text) { skillSearchText = String(text || ''); renderSkillsGrid(); }
-window.setSkillSearch = setSkillSearch;
+export let skillSearchText = '';
+export function setSkillSearch(text) { skillSearchText = String(text || ''); renderSkillsGrid(); }
 
-function renderSkillsGrid() {
-    const grid = document.getElementById('skills-grid');
+export function renderSkillsGrid() {
+    const grid = drawingFor(document.getElementById('skills-grid'));
     if (!grid || !currentCharacter) return;
     const sortMode = SKILL_SORTS.some(o => o.value === currentCharacter.skillSort) ? currentCharacter.skillSort : 'learned';
     const sortSel = document.getElementById('skill-sort');
     if (sortSel) {
-        if (!sortSel.options.length) sortSel.innerHTML = SKILL_SORTS.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+        if (!sortSel.options.length) patchHtml(sortSel, SKILL_SORTS.map(o => `<option value="${o.value}">${o.label}</option>`).join(''));
         sortSel.value = sortMode;
     }
 
@@ -591,7 +603,7 @@ function renderSkillsGrid() {
         const displayName = item.subType ? `${item.name} (${item.subType})` : item.name;
         const abilityAbbr = abilityKey.substring(0, 3).toUpperCase();
         
-        // Подтягиваем описание из навыка или из справочника
+        // The description: the skill's own, or the one in the skill list
         const skillDef = GENERAL_SKILLS_DATABASE[item.skillId];
         // Standard skills always show the current rules text; homebrew skills keep their own.
         const descText = (!item.isCustom && skillDef ? skillDef.desc : item.desc) || 'No description provided.';
@@ -607,22 +619,21 @@ function renderSkillsGrid() {
             ${thiefChance ? `<span class="ledger-num rubric" title="Percentile roll: as a level ${thiefChance.level} thief (GAZ13)">${thiefChance.value}%</span>`
                 : `<span class="ledger-num rubric" title="${rawTarget > 19 ? `Score ${rawTarget}, but a natural 20 always fails` : 'A natural 1 always succeeds, a 20 always fails'}">≤ ${targetScore}</span>`}
             <div class="rank-cell">
-                ${slotsSpent > 1 ? `<button type="button" class="icon-btn" onclick="downgradeSkillSlot(${index})" title="Take back a slot (−1 target)" aria-label="Take a slot back from ${escapeHtml(displayName)}">${getIcon('down', 15)}</button>` : ''}
+                ${slotsSpent > 1 ? `<button type="button" class="icon-btn" data-on-click="downgradeSkillSlot(${index})" title="Take back a slot (−1 target)" aria-label="Take a slot back from ${escapeHtml(displayName)}">${getIcon('down', 15)}</button>` : ''}
                 <span class="ledger-num skill-ranks-num" title="${slotsSpent} rank${slotsSpent > 1 ? 's' : ''}${freeRanks ? `, ${freeRanks} granted free` : ''}. Use the pencil to change granted ranks.">${slotsSpent}${freeRanks ? `<sup>${freeRanks === slotsSpent ? 'F' : freeRanks + 'F'}</sup>` : ''}</span>
                 ${slotsLeft > 0
-                    ? `<button type="button" class="icon-btn" onclick="upgradeSkillSlot(${index})" title="Spend a slot (+1 target)" aria-label="Spend a slot on ${escapeHtml(displayName)}">${getIcon('up', 15)}</button>`
-                    : `<button type="button" class="icon-btn is-disabled" aria-disabled="true" onclick="upgradeSkillSlot(${index})" title="No skill slots left. Gain a level or take a slot back from another skill." aria-label="Spend a slot on ${escapeHtml(displayName)} (no slots left)">${getIcon('up', 15)}</button>`}
+                    ? `<button type="button" class="icon-btn" data-on-click="upgradeSkillSlot(${index})" title="Spend a slot (+1 target)" aria-label="Spend a slot on ${escapeHtml(displayName)}">${getIcon('up', 15)}</button>`
+                    : `<button type="button" class="icon-btn is-disabled" aria-disabled="true" data-on-click="upgradeSkillSlot(${index})" title="No skill slots left. Gain a level or take a slot back from another skill." aria-label="Spend a slot on ${escapeHtml(displayName)} (no slots left)">${getIcon('up', 15)}</button>`}
             </div>
-            <div class="ledger-note skill-desc${skillOpenDescs.has(item) ? ' open' : ''}" id="skill-desc-${index}" role="button" tabindex="0" aria-expanded="${skillOpenDescs.has(item)}" title="Click to show or hide the whole description" onclick="toggleSkillDesc(${index})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleSkillDesc(${index}); }">${escapeHtml(descText)}</div>
-            <div class="ledger-actions"><button type="button" class="icon-btn" onclick="editSkillRanks(${index})" title="Edit skill" aria-label="Edit ${escapeHtml(displayName)}">${getIcon('edit', 15)}</button><button type="button" class="icon-btn danger" onclick="removeSkill(${index})" title="Forget skill" aria-label="Forget ${escapeHtml(displayName)}">${getIcon('close', 15)}</button></div>
+            <div class="ledger-note skill-desc${skillOpenDescs.has(item) ? ' open' : ''}" id="skill-desc-${index}" role="button" tabindex="0" aria-expanded="${skillOpenDescs.has(item)}" title="Click to show or hide the whole description" data-on-click="toggleSkillDesc(${index})" data-on-keydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleSkillDesc(${index}); }">${escapeHtml(descText)}</div>
+            <div class="ledger-actions"><button type="button" class="icon-btn" data-on-click="editSkillRanks(${index})" title="Edit skill" aria-label="Edit ${escapeHtml(displayName)}">${getIcon('edit', 15)}</button><button type="button" class="icon-btn danger" data-on-click="removeSkill(${index})" title="Forget skill" aria-label="Forget ${escapeHtml(displayName)}">${getIcon('close', 15)}</button></div>
         `;
         grid.appendChild(row);
     });
 }
 
-window.toggleSkillDesc = toggleSkillDesc;
 
-function onSkillSelectionChange() {
+export function onSkillSelectionChange() {
     const select = document.getElementById('skill-select');
     const preview = document.getElementById('skill-info-preview');
     const specGroup = document.getElementById('skill-spec-group');
@@ -649,7 +660,7 @@ function onSkillSelectionChange() {
     }
 }
 
-function openAddSkillModal() {
+export function openAddSkillModal() {
     const modal = document.getElementById('skill-modal');
     const select = document.getElementById('skill-select');
     if (!modal || !select) return;
@@ -680,7 +691,7 @@ function openAddSkillModal() {
     if (typeof watchFormEdits === 'function') { watchFormEdits(card); resetFormEdits(card); }
 }
 
-function closeAddSkillModal() {
+export function closeAddSkillModal() {
     const modal = document.getElementById('skill-modal');
     if (modal) modal.style.display = 'none';
     if (modal && typeof resetFormEdits === 'function') resetFormEdits(modal.querySelector('.card'));
@@ -694,17 +705,17 @@ function closeAddSkillModal() {
 }
 
 // Esc or a click on the backdrop: ask before throwing away a typed specialization or homebrew skill.
-async function skillModalCloseAsk() {
+export async function skillModalCloseAsk() {
     const card = document.querySelector('#skill-modal .card');
     if (typeof okToDiscard === 'function' && !(await okToDiscard(card))) return;
     closeAddSkillModal();
 }
-function handleSkillModalBackdrop(event) {
+export function handleSkillModalBackdrop(event) {
     if (event.target && event.target.id === 'skill-modal') skillModalCloseAsk();
 }
 if (typeof registerModalCloser === 'function') registerModalCloser('skill-modal', skillModalCloseAsk);
 
-function saveCharacterSkill() {
+export function saveCharacterSkill() {
     if (!currentCharacter) {
         showSkillError('No character loaded.');
         return;
@@ -723,6 +734,7 @@ function saveCharacterSkill() {
 
     if (!Array.isArray(currentCharacter.skills)) currentCharacter.skills = [];
 
+    /** @type {any} */
     let newSkill = null;
 
     if (skillModalMode === 'standard') {
@@ -796,7 +808,7 @@ function saveCharacterSkill() {
     syncSkillsUI();
 }
 
-function upgradeSkillSlot(index) {
+export function upgradeSkillSlot(index) {
     if (!currentCharacter || !Array.isArray(currentCharacter.skills)) return;
     const item = currentCharacter.skills[index];
     if (!item) return;
@@ -813,7 +825,7 @@ function upgradeSkillSlot(index) {
     syncSkillsUI();
 }
 
-function downgradeSkillSlot(index) {
+export function downgradeSkillSlot(index) {
     if (!currentCharacter || !Array.isArray(currentCharacter.skills)) return;
     const item = currentCharacter.skills[index];
     if (!item || (item.slots || 1) <= 1) return;
@@ -824,7 +836,7 @@ function downgradeSkillSlot(index) {
     syncSkillsUI();
 }
 
-async function removeSkill(index) {
+export async function removeSkill(index) {
     if (!currentCharacter || !Array.isArray(currentCharacter.skills)) return;
     const it = currentCharacter.skills[index];
     const isConfirmed = await sheetConfirm(`Forget ${it ? `“${skillDisplayName(it)}”` : 'this general skill'}?`, 'Forget');
@@ -836,7 +848,7 @@ async function removeSkill(index) {
 }
 
 // Set how many of a skill's ranks are granted free (race, class, background, DM award).
-async function editSkillRanks(index) {
+export async function editSkillRanks(index) {
     const item = currentCharacter?.skills?.[index];
     if (!item || typeof notesFormModal !== 'function') return;
     const name = item.subType ? `${item.name} (${item.subType})` : item.name;
@@ -884,16 +896,19 @@ async function editSkillRanks(index) {
     if (typeof debouncedSave === 'function') debouncedSave();
     syncSkillsUI();
 }
-window.editSkillRanks = editSkillRanks;
 
-// Привязка к глобальному объекту window
-window.openAddSkillModal = openAddSkillModal;
-window.closeAddSkillModal = closeAddSkillModal;
-window.handleSkillModalBackdrop = handleSkillModalBackdrop;
-window.onSkillSelectionChange = onSkillSelectionChange;
-window.setSkillModalMode = setSkillModalMode;
-window.saveCharacterSkill = saveCharacterSkill;
-window.upgradeSkillSlot = upgradeSkillSlot;
-window.downgradeSkillSlot = downgradeSkillSlot;
-window.removeSkill = removeSkill;
-window.syncSkillsUI = syncSkillsUI;
+// The "granted by" box shows only while "Granted free" is ticked (skill form).
+export function showGrantedSource(on) {
+    const gs = document.getElementById('skill-granted-source'); if (gs) gs.style.display = on ? '' : 'none';
+}
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    skillReferences, skillRefNote, skillSourceLabel, skillSourceTitle, thiefSkillChance, showSkillError,
+    clearSkillError, setSkillModalMode, getIntelligenceSkillBonus, getTotalSkillSlots, skillFreeRanks,
+    getSpentSkillSlots, getGrantedSkillRanks, syncSkillsUI, toggleSkillDesc, skillDisplayName,
+    skillChancePct, skillSortOrder, setSkillSort, setSkillSearch, renderSkillsGrid,
+    onSkillSelectionChange, openAddSkillModal, closeAddSkillModal, skillModalCloseAsk,
+    handleSkillModalBackdrop, saveCharacterSkill, upgradeSkillSlot, downgradeSkillSlot, removeSkill,
+    editSkillRanks, showGrantedSource
+});

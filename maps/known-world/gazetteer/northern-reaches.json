@@ -1,0 +1,336 @@
+{
+ "id": "northern-reaches",
+ "title": "The Northern Reaches",
+ "source": "GAZ7 The Northern Reaches (TSR 9230)",
+ "note": "Short summaries in our own words; page numbers are the book’s own.",
+ "places": [
+  {
+   "id": "northern-reaches",
+   "name": "The Northern Reaches",
+   "kind": "region",
+   "x": 0.80509,
+   "y": 0.13621,
+   "summary": "The viking lands of the northeast: the old island kingdom of Ostland, the modern mainland kingdom of Vestland and the quarrelsome Soderfjord Jarldoms. Their borders are polite fictions — over half the hills they claim belong in fact to trolls, giants, gnolls, kobolds and other non-human clans. Northmen honour Odin, Thor and Frey/Freyja, fear and despise sorcery, and live by clan, honour and vengeance.",
+   "facts": [
+    [
+     "Nations",
+     "Ostland, Vestland, the Soderfjord Jarldoms"
+    ],
+    [
+     "Settled",
+     "About 2000 BC; the Nithians ravaged the mainland, leaving Ostland’s islands the heart of Northman culture"
+    ]
+   ],
+   "pages": "p. 9"
+  },
+  {
+   "id": "kingdom-of-ostland",
+   "name": "Kingdom of Ostland",
+   "kind": "kingdom",
+   "x": 0.8558,
+   "y": 0.18608,
+   "summary": "The most traditional and brutal of the Northern nations, a string of islands ruled by the Cnute dynasty since late in the fifth century AC. The Cnutes choose heirs by fosterage from the best young nobles of the Royal Household rather than by birth alone. Ostland raids its neighbours freely, allies with Thyatis against Alphatia, and is founding colonies on the Isle of Dawn.",
+   "facts": [
+    [
+     "Rulers",
+     "King Hord Dark-Eye and Queen Yrsa the Young"
+    ],
+    [
+     "Army",
+     "The Raven, Wolf and Dragon brigades and the 900-strong Personal Guard — about 3,600, plus clan levies"
+    ],
+    [
+     "Faith",
+     "Odin and Thor are state law; the priests still practise torture and human sacrifice in secret"
+    ],
+    [
+     "Society",
+     "The jarl’s word is law; thralls are common and any freeman may be made one"
+    ],
+    [
+     "Domains",
+     "24 clan dominions"
+    ]
+   ],
+   "people": [
+    {
+     "name": "King Hord Dark-Eye",
+     "role": "King of Ostland",
+     "text": "Once a fearsome warrior and general who led warbands for Thyatis in Norwold; since his first queen Rhora died in childbirth his grip has slackened, leaving power to the priests of Odin."
+    },
+    {
+     "name": "Queen Yrsa the Young",
+     "role": "Queen of Ostland",
+     "text": "Hord’s popular young wife, whose court is the brightest in the North and whose growing power promises change; she tempers the worst brutalities."
+    },
+    {
+     "name": "Asgrim the Bowed",
+     "role": "High Priest of Odin",
+     "text": "The king’s chief counsellor.",
+     "secret": "He urges Hord to abolish the Frey/Freyja monasteries on Kalslo so the king can plunder the tombs of the ancient kings."
+    }
+   ],
+   "secret": "The Ostman clans, twice crushed in rebellion, are again plotting with Ragnar the Stout of Soderfjord to rise against the Cnutes.",
+   "pages": "p. 9–13, 32–36"
+  },
+  {
+   "id": "zeaburg",
+   "name": "Zeaburg",
+   "kind": "capital",
+   "x": 0.93808,
+   "y": 0.19094,
+   "summary": "Ostland’s wealthy, backward capital (8,000), home of the Court of Cnute: the Royal Compound ringed by twenty clan halls where noble hostages live year-round, the Personal Guard’s barracks, treasury and granaries. Foreigners are confined to a supervised compound unless guests of the royal family.",
+   "sites": [
+    [
+     "The Brothers of the King",
+     "The king’s arrogant twenty-man honour guard, practically above the law."
+    ],
+    [
+     "The Ravenguard",
+     "Thor’s berserkers, in feud with the Brothers."
+    ]
+   ],
+   "pages": "p. 10, 12, 32–36"
+  },
+  {
+   "id": "zeafort",
+   "name": "Zeafort",
+   "kind": "fort",
+   "x": 0.95854,
+   "y": 0.18413,
+   "summary": "A fortified town (7,000) between marsh and a longship beach, home of the Raven, Wolf and Dragon brigades — veterans of Thyatis’ wars with Alphatia.",
+   "pages": "p. 12"
+  },
+  {
+   "id": "ostmanhaven",
+   "name": "Ostmanhaven",
+   "kind": "town",
+   "x": 0.88026,
+   "y": 0.20724,
+   "summary": "A rough trading and fishing port (3,000) that welcomes foreigners; giant rats keep the ordinary rats down. The rich Ostman clans, unusually tolerant of wizards, live in dwarf-built halls above the bay.",
+   "secret": "The lower town’s criminals are organised for the convenience of the Ostman lords, who also profit from piracy.",
+   "pages": "p. 12"
+  },
+  {
+   "id": "kalslo-island",
+   "name": "Kalslo Island",
+   "kind": "island",
+   "x": 0.84245,
+   "y": 0.22256,
+   "summary": "Fertile coasts and a stony sheep-grazing interior, home of proud, closely watched clans who favour Frey/Freyja; ancient monasteries guard the tombs of the early Ostland kings along the western seacliffs.",
+   "pages": "p. 12"
+  },
+  {
+   "id": "noslo-island",
+   "name": "Noslo Island",
+   "kind": "island",
+   "x": 0.94965,
+   "y": 0.14643,
+   "summary": "Ostland’s fertile, densely farmed northern island, rich in fish and harbours but backward in culture and technology.",
+   "pages": "p. 11"
+  },
+  {
+   "id": "kunslo-island",
+   "name": "Kunslo Island",
+   "kind": "island",
+   "x": 0.8429,
+   "y": 0.14886,
+   "summary": "A rocky island with almost no farmland, whose people hunt whales and sea serpents from tiny open boats.",
+   "pages": "p. 12"
+  },
+  {
+   "id": "osterslo-island",
+   "name": "Osterslo Island",
+   "kind": "island",
+   "x": 0.92474,
+   "y": 0.24445,
+   "summary": "A rocky island living from the sea, like Kunslo.",
+   "pages": "p. 12"
+  },
+  {
+   "id": "kingdom-of-vestland",
+   "name": "Kingdom of Vestland",
+   "kind": "kingdom",
+   "x": 0.76684,
+   "y": 0.23351,
+   "summary": "A modern feudal monarchy founded when Ottar the Just led the colonists in revolt against Ostland and captured King Finnbogi at Bridleford. Strong in defence, weak in attack, it prospers on crafts, trade and guilds, welcomes foreigners (many Rockhome dwarves), outlaws slavery and supports wizardry.",
+   "facts": [
+    [
+     "Ruler",
+     "King Harald Gudmundson, advised by a Royal Council of nobles, guilds, merchants, freeholders and clergy"
+    ],
+    [
+     "Defence",
+     "The Home Guard: coast watch, frontier patrols and militia training"
+    ],
+    [
+     "Domains",
+     "24 dominions plus wilderness"
+    ],
+    [
+     "Policy",
+     "Avoiding open war with Ostland; cordial with Soderfjord, Ylaruam, Ethengar and Rockhome"
+    ]
+   ],
+   "pages": "p. 14–16"
+  },
+  {
+   "id": "norrvik",
+   "name": "Norrvik",
+   "kind": "capital",
+   "x": 0.79219,
+   "y": 0.25005,
+   "summary": "Vestland’s capital (9,000) on the Vestfjord, the most cosmopolitan town of the Reaches: busy trade and crafts, a great secular and magical college — the only College of Spellcasting in the North — and a large dwarven quarter.",
+   "pages": "p. 12, 15"
+  },
+  {
+   "id": "rhoona",
+   "name": "Rhoona",
+   "kind": "town",
+   "x": 0.76135,
+   "y": 0.29553,
+   "summary": "A busy, dirty frontier town (5,000) on the Overland Trade Route, start of many expeditions into the Makkres. Its “duke” is building a trap-filled dwarven palace on the hill as money allows; Old Town is a rowdy dwarven quarter of twenty taverns, and the Ethengarian district trades horses and goats.",
+   "secret": "The Ethengarian district hides a temple of Cretia, built by the Kiyat Khan — really the evil spirit Jaku the Render.",
+   "pages": "p. 16"
+  },
+  {
+   "id": "trollheim",
+   "name": "Trollheim",
+   "kind": "hills",
+   "x": 0.7546,
+   "y": 0.20797,
+   "summary": "Granite moors and wooded valleys held by trolls for centuries. The Trollheim Homesteading Acts failed disastrously: the ducal grantees never garrisoned their forts, and some trolls have learned modern warfare. The titles are revoked and the Home Guard now holds the forts.",
+   "pages": "p. 15–16"
+  },
+  {
+   "id": "sudorn",
+   "name": "Sudorn",
+   "kind": "town",
+   "x": 0.79797,
+   "y": 0.22256,
+   "summary": "Market town of the north shore of Vestfjord Bay, still hot with blood feuds from eighth-century clan wars; haunted ruins of halls and monasteries lie in the hills, and trolls are scouting again.",
+   "pages": "p. 16"
+  },
+  {
+   "id": "bridleford",
+   "name": "Bridleford",
+   "kind": "battlefield",
+   "x": 0.80842,
+   "y": 0.2464,
+   "summary": "Where in 614 AC Vestland raiders captured King Finnbogi of Ostland and many of his jarls, winning Vestland its independence.",
+   "pages": "p. 14"
+  },
+  {
+   "id": "soderfjord-jarldoms",
+   "name": "Soderfjord Jarldoms",
+   "kind": "region",
+   "x": 0.93779,
+   "y": 0.38979,
+   "summary": "A patchwork of clan dominions with no real government but the Nordhartar Defense League, formed in 950 AC: a war leader chosen by the Council of Great Jarls commands defence, and the thing — any freeman may speak — makes laws no one can enforce. Blood feuds and raids are endless; slavery is illegal and dishonourable.",
+   "facts": [
+    [
+     "War leader",
+     "Ragnar the Stout"
+    ],
+    [
+     "Domains",
+     "29 dominions plus wilderness"
+    ],
+    [
+     "Allies",
+     "Vestland; Ylaruam is friendly for trade; Ostland raids at will"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Ragnar the Stout",
+     "role": "War leader of the Jarldoms",
+     "text": "Ambitious and patriotic, sure the Jarldoms must unite or be swallowed by Ostland or Thyatis, and willing to use persuasion or ruthlessness.",
+     "secret": "He has agreed in principle to back an Ostman rebellion against the Cnutes."
+    }
+   ],
+   "pages": "p. 13, 18–20"
+  },
+  {
+   "id": "soderfjord",
+   "name": "Soderfjord",
+   "kind": "town",
+   "x": 0.91184,
+   "y": 0.35188,
+   "summary": "A sprawling, squalid river port (7,000) of unsavoury reputation, guarded by Ragnar’s Fort on an island in the river, where the Council meets twice a year and Ragnar’s 900-man brigade is garrisoned.",
+   "pages": "p. 19"
+  },
+  {
+   "id": "castellan",
+   "name": "Castellan",
+   "kind": "town",
+   "x": 0.834,
+   "y": 0.42729,
+   "summary": "A clean, modern trading town (6,000) with a dwarven-built fort, Dwarftown and Ylari trading offices — more like a Karameikan mountain town than a Northland one; the gateway for caravans through the Jotunvalk Pass and for treasure-hunters bound for the gnomish ruins of the Makkres and Hardanger.",
+   "pages": "p. 20"
+  },
+  {
+   "id": "snowvale",
+   "name": "Snowvale",
+   "kind": "town",
+   "x": 0.834,
+   "y": 0.39688,
+   "summary": "A green upland valley of good grazing on a well-patrolled stretch of the trade road, with kobold country in the mountains on either side.",
+   "pages": "p. 20"
+  },
+  {
+   "id": "jotunvalk-pass",
+   "name": "Jotunvalk Pass",
+   "kind": "landmark",
+   "x": 0.81685,
+   "y": 0.43535,
+   "summary": "The most dangerous fifty miles of the Overland Trade Route: violent weather, hill giants, kobolds and bandits. Caravans hire extra guards in Castellan or Cinsa-Men-Noo.",
+   "pages": "p. 20"
+  },
+  {
+   "id": "great-marsh",
+   "name": "Great Marsh",
+   "kind": "swamp",
+   "x": 0.86921,
+   "y": 0.3985,
+   "summary": "Vast wetlands south of Backwater crossed by the one-lane log Marsh Road, with four fortified shelters; locals tell of witches, demons and things under the dark water. Camping off the road is folly.",
+   "pages": "p. 20"
+  },
+  {
+   "id": "backwater",
+   "name": "Backwater",
+   "kind": "town",
+   "x": 0.88089,
+   "y": 0.37215,
+   "summary": "A town of 3,500 where the Defense League’s fort is still unbuilt for lack of money.",
+   "pages": "p. 19–20"
+  },
+  {
+   "id": "morden",
+   "name": "Morden",
+   "kind": "town",
+   "x": 0.89108,
+   "y": 0.29857,
+   "summary": "A coastal town of 3,000, another muster point of the Defense League whose fort is unfinished.",
+   "pages": "p. 19–20"
+  },
+  {
+   "id": "sodervirk",
+   "name": "Sodervirk",
+   "kind": "landmark",
+   "x": 0.91184,
+   "y": 0.41107,
+   "summary": "A defensive wall being built in the southeastern hills against the hill gnolls — underfunded and a political nightmare; only Jarl Vandrad of Ozurfold is making headway.",
+   "pages": "p. 19"
+  },
+  {
+   "id": "high-coastal-plains",
+   "name": "High Coastal Plains",
+   "kind": "plain",
+   "x": 0.92018,
+   "y": 0.3154,
+   "summary": "A grassy plateau along the northern coast of the Jarldoms.",
+   "pages": "p. 20"
+  }
+ ]
+}

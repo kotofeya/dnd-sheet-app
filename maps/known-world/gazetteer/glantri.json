@@ -1,0 +1,2069 @@
+{
+ "id": "glantri",
+ "title": "Principalities of Glantri",
+ "source": "GAZ3 The Principalities of Glantri (TSR 9208)",
+ "note": "Short summaries in our own words; see the book for the full text. Page numbers are the book’s own (DM’s booklet).",
+ "places": [
+  {
+   "id": "aalban",
+   "name": "Principality of Aalban",
+   "kind": "principality",
+   "x": 0.31865,
+   "y": 0.19804,
+   "summary": "A martial land of engineers and soldiers. Its people build machines of every kind, from siege engines to monster traps, and many serve abroad as mercenaries. Pig herding feeds a whole trade in leather, grease and pork, and local alchemists even heat their homes with a gas made from pig dung. Cabbage, potatoes, grain and good beer round it out.",
+   "facts": [
+    [
+     "Ruler",
+     "Prince Jaggar von Drachenfels (House of Ritterburg)"
+    ],
+    [
+     "Seat",
+     "Ritterburg"
+    ],
+    [
+     "Size",
+     "1,232 sq. miles; 35,480 people"
+    ],
+    [
+     "Towns",
+     "Leenz (4,500), Graez (1,300)"
+    ],
+    [
+     "Stance",
+     "Pushes for a war against Ethengar"
+    ],
+    [
+     "Allies",
+     "Adlerturm, Blofeld, Berrym"
+    ],
+    [
+     "Rivals",
+     "Houses of Sirecchia, Silverston and Singhabad"
+    ]
+   ],
+   "pages": "p. 10, 16, 24"
+  },
+  {
+   "id": "belcadiz",
+   "name": "Principality of Belcadiz",
+   "kind": "principality",
+   "x": 0.38211,
+   "y": 0.29335,
+   "summary": "Home of the dark-haired southern elves, who dress and duel like proud Spanish grandees. They are Glantri’s finest metalworkers, forging alloys that hold enchantments, elegant swords and light armour, and they are known for black lace, fighting bulls, wine, fruit and a few gold mines. Honour is a touchy subject here and duels are frequent.",
+   "facts": [
+    [
+     "Ruler",
+     "Princess Carnelia de Fedorias y Belcadiz (Clan of Alhambra)"
+    ],
+    [
+     "Seat",
+     "Alhambra"
+    ],
+    [
+     "Size",
+     "1,232 sq. miles; 12,548 people"
+    ],
+    [
+     "Towns",
+     "New Alvar (5,100)"
+    ],
+    [
+     "Also holds",
+     "Viceroyalty of Fort Monteleone"
+    ],
+    [
+     "Allies",
+     "Egorn, Satolas"
+    ],
+    [
+     "Rivals",
+     "Clan of Ellerovyn (Erewan), House of Sylaire"
+    ]
+   ],
+   "pages": "p. 10, 20–21, 23"
+  },
+  {
+   "id": "bergdhoven",
+   "name": "Principality of Bergdhoven",
+   "kind": "principality",
+   "x": 0.34261,
+   "y": 0.21162,
+   "summary": "The last Flaemish principality, ruled by the oldest Flaemish family, who see themselves as the land’s true founders. Its bright flowers go into perfumes and alchemical oils; it also fishes, makes huge round cheeses and grinds grain in its windmills for the capital and the south. Kopstar is a town of gemcutters.",
+   "facts": [
+    [
+     "Ruler",
+     "Prince Vanserie Vlaardoen XI (House of Linden)"
+    ],
+    [
+     "Seat",
+     "Linden"
+    ],
+    [
+     "Size",
+     "1,120 sq. miles; 36,420 people"
+    ],
+    [
+     "Towns",
+     "Kopstar (4,500), Altendorf (2,800)"
+    ],
+    [
+     "Allies",
+     "Oxhill, Bergen, High Sonden"
+    ],
+    [
+     "Rivals",
+     "House of Singhabad, House of Silverston, the elven clans"
+    ]
+   ],
+   "secret": "The family leads the secret Followers of the Fire, old Alphatians opposed to the Aendyrs’ faction.",
+   "pages": "p. 10, 15–16, 30"
+  },
+  {
+   "id": "blackhill",
+   "name": "Principality of Blackhill",
+   "kind": "principality",
+   "x": 0.31605,
+   "y": 0.33786,
+   "summary": "Ruled by pure-blooded Alphatians. Magic makes its fruit and vegetables grow to remarkable size; it also grows grain and a meditation tea and breeds horses and cattle for the Grand Army. The black stones in its soil burn slowly, black oil seeps from the ground and tar pits are common. The free land between Blackhill and Caurenze sees many unlawful clashes.",
+   "facts": [
+    [
+     "Ruler",
+     "Prince Volospin Aendyr (House of Silverston)"
+    ],
+    [
+     "Seat",
+     "Silverston"
+    ],
+    [
+     "Size",
+     "1,232 sq. miles; 27,390 people"
+    ],
+    [
+     "Towns",
+     "Eriadna (5,500), Volnay (2,500)"
+    ],
+    [
+     "Allies",
+     "Redstone, Wylon, Fenswick"
+    ],
+    [
+     "Rivals",
+     "Houses of Linden, Ritterburg, Igorov and Sirecchia"
+    ]
+   ],
+   "pages": "p. 10, 17–18, 22"
+  },
+  {
+   "id": "boldavia",
+   "name": "Principality of Boldavia",
+   "kind": "principality",
+   "x": 0.4148,
+   "y": 0.17513,
+   "summary": "A poor, hilly land of Traladaran and Flaemish stock. Convicts and slaves work its salt mines; wild horses are traded with Ethengarian tribes at Bramyra; it fishes and sells giant salmon eggs, ships mountain ice to the capital and brews a strong drink from potatoes. Garlic grows everywhere and hangs in every house. Its barons rarely leave their towers and do business through spokesmen or at night.",
+   "facts": [
+    [
+     "Ruler",
+     "Prince Morphail Gorevitch-Woszlany (House of Igorov)"
+    ],
+    [
+     "Seat",
+     "Igorov"
+    ],
+    [
+     "Size",
+     "1,456 sq. miles; 14,984 people"
+    ],
+    [
+     "Towns",
+     "Rymskigrad (6,500)"
+    ],
+    [
+     "Allies",
+     "Pavlova, Kutchevski, Palatinsk, Vladimirov, Mariksen"
+    ],
+    [
+     "Rivals",
+     "Houses of Crownguard, Silverston and Sylaire"
+    ]
+   ],
+   "secret": "Morphail is a nosferatu bound to the Immortal Alphaks; his whole family and every baron of his House are undead under his control.",
+   "pages": "p. 11, 15, 25",
+   "fan": [
+    {
+     "title": "Mariksen, Barony of",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/mariksen.html",
+     "text": "The Barony of Mariksen, not marked on this map, lies in the eastern Wendarian Range and Czaikow Hills on the Ethengar border: a poor land of a few hundred people living on wax and goats, its chief village Gavrilovka on the caravan trail.",
+     "later": "Baron Laszlo is killed by an Ethengarian cleric after the Great War; his successor Sergei leaves the House of Igorov."
+    }
+   ]
+  },
+  {
+   "id": "caurenze",
+   "name": "Principality of Caurenze",
+   "kind": "principality",
+   "x": 0.28409,
+   "y": 0.31341,
+   "summary": "Land of Thyatian descent and Glantri’s best architects. It quarries marble, mines gold and gems, presses olives for oil and soap, and forges heavy arms and armour; its warhorses and chariots are the best in the nation. Monsters are caught in the mountains, bred in captivity and set to fight in its arenas. The ruling family is known for poison and paranoia.",
+   "facts": [
+    [
+     "Ruler",
+     "Prince Innocenti di Malapietra (House of Sirecchia)"
+    ],
+    [
+     "Seat",
+     "Sirecchia"
+    ],
+    [
+     "Size",
+     "1,232 sq. miles; 31,820 people"
+    ],
+    [
+     "Towns",
+     "Lizzieni (4,500), Oreggiano (2,400)"
+    ],
+    [
+     "Also holds",
+     "Viceroyalty of Ylourgne"
+    ],
+    [
+     "Allies",
+     "Verazzano, Castelbianco, Westheath"
+    ],
+    [
+     "Rivals",
+     "Houses of Silverston, Ritterburg and Sylaire"
+    ]
+   ],
+   "pages": "p. 11, 18–19, 26"
+  },
+  {
+   "id": "erewan",
+   "name": "Principality of Erewan",
+   "kind": "principality",
+   "x": 0.36076,
+   "y": 0.33319,
+   "summary": "Fair elves from Alfheim who broke away from Belcadiz. They make superb bows and arrows, carved rare woods, herbs, honey and beeswax, and train the fastest light horses. Their art is the finest in Glantri and their literacy the highest; Erendyl is full of scribes and paper mills. The princess’s tree-planting in the Red River valley angers other princes.",
+   "facts": [
+    [
+     "Ruler",
+     "Princess Carlotina Erewan (Clan of Ellerovyn)"
+    ],
+    [
+     "Seat",
+     "Ellerovyn"
+    ],
+    [
+     "Size",
+     "1,288 sq. miles; 26,920 people"
+    ],
+    [
+     "Towns",
+     "Erendyl (4,800)"
+    ],
+    [
+     "Allies",
+     "Nathrat, Soth-Kabree"
+    ],
+    [
+     "Rivals",
+     "Clan of Alhambra (Belcadiz), House of Linden"
+    ]
+   ],
+   "pages": "p. 11, 21, 25"
+  },
+  {
+   "id": "klantyre",
+   "name": "Principality of Klantyre",
+   "kind": "principality",
+   "x": 0.37637,
+   "y": 0.20753,
+   "summary": "A highland clan from the same other world as the d’Ambrevilles, much like old Scotland. Long-haired sheep give wool and meat; Glenmoorloch is a centre of lumber and woodwork, and its bankers and money-changers are the shrewdest in the land, moving gold with no questions asked. The prince never leaves his tower, which is said to be haunted.",
+   "facts": [
+    [
+     "Ruler",
+     "Prince Brannart McGregor (House of Crownguard)"
+    ],
+    [
+     "Seat",
+     "Crownguard"
+    ],
+    [
+     "Size",
+     "1,456 sq. miles; 28,060 people"
+    ],
+    [
+     "Towns",
+     "Glenmoorloch (3,200), Tavish (1,900)"
+    ],
+    [
+     "Also holds",
+     "Viceroyalty of Fort Sablestone"
+    ],
+    [
+     "Allies",
+     "Uigmuir, Glenargyll, Dunvegan"
+    ],
+    [
+     "Rivals",
+     "Houses of Sylaire and Igorov"
+    ]
+   ],
+   "secret": "Brannart is a lich, changed by overusing the Radiance.",
+   "pages": "p. 11, 14–15, 27–28"
+  },
+  {
+   "id": "krondahar",
+   "name": "Principality of Krondahar",
+   "kind": "principality",
+   "x": 0.36743,
+   "y": 0.22402,
+   "summary": "Ruled by wizards of Ethengarian descent, bound by an old oath never to shelter clerics. Tolerated because they are mages, they are often blamed for the nation’s ills. The land is known for silk from mulberry groves, cattle and yoghurt, leather coats, gloves and boots, the best saddles in Glantri and a breed of small horses.",
+   "facts": [
+    [
+     "Ruler",
+     "Prince Jherek Virayana IV (House of Singhabad)"
+    ],
+    [
+     "Seat",
+     "Singhabad"
+    ],
+    [
+     "Size",
+     "1,176 sq. miles; 26,540 people"
+    ],
+    [
+     "Towns",
+     "Braastar (7,500)"
+    ],
+    [
+     "Stance",
+     "Opposes any war with Ethengar"
+    ],
+    [
+     "Allies",
+     "Skullhorn Pass, Hightower"
+    ],
+    [
+     "Rivals",
+     "Houses of Linden and Ritterburg"
+    ]
+   ],
+   "pages": "p. 11, 18, 30"
+  },
+  {
+   "id": "new-averoigne",
+   "name": "Principality of New Averoigne",
+   "kind": "principality",
+   "x": 0.26668,
+   "y": 0.24299,
+   "summary": "Founded by the d’Ambrevilles and other mages who came through a gate from a land much like medieval France; many still speak French. Famous for wine and sparkling drinks, cooks who can make a meal of anything, entertainers and actors, fine clothes and furs, especially wolf. The newcomers also brought lycanthropy, which haunts its hills.",
+   "facts": [
+    [
+     "Ruler",
+     "Prince Etienne d’Ambreville (House of Sylaire)"
+    ],
+    [
+     "Seat",
+     "Château Sylaire"
+    ],
+    [
+     "Size",
+     "1,428 sq. miles; 29,340 people"
+    ],
+    [
+     "Towns",
+     "Vyonnes (5,200), Ximes (2,500), Perigon (1,200)"
+    ],
+    [
+     "Allies",
+     "Morlay, Fausseflammes, Malinbois, Touraine"
+    ],
+    [
+     "Rivals",
+     "Houses of Crownguard, Igorov and Sirecchia, Clan of Alhambra"
+    ]
+   ],
+   "pages": "p. 11, 17, 19–20, 22",
+   "fan": [
+    {
+     "title": "Nouvelle Averoigne",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/navroign.html",
+     "text": "Averoignians make up about 70% of the people, with Flaems and Okarians. Literacy is the highest in Glantri after Bergdhoven; the food (Potée Averoignate, Averoigne Blue cheese) and festivals (Fête des Fleurs, the Vyonnese Carnival, Fête des Vignes) are famous. Amber is mined in the Forêt d’Ambre.",
+     "later": "The Great Plague of 1008 kills about 15% of the people; after a succession struggle Isidore d’Ambreville becomes ruler in 1011."
+    }
+   ]
+  },
+  {
+   "id": "glantri-city",
+   "name": "Glantri City",
+   "kind": "capital",
+   "x": 0.36022,
+   "y": 0.28568,
+   "summary": "The capital, built where the great rivers meet: a city of canals and gondolas, home of the Council of Princes, the Parliament and the Great School of Magic. The princes keep manors and estates here, and the garrison and constabulary answer to the Supreme Judge.",
+   "facts": [
+    [
+     "Garrison",
+     "1st & 3rd Banners of Carlotina, Jherek and Volospin, under the Constable (Prince Jherek)"
+    ],
+    [
+     "Market",
+     "Class B trading city (GAZ11 PB p. 27)"
+    ],
+    [
+     "Cheap here",
+     "pottery (-6), monsters (-4), rare books (-3)"
+    ],
+    [
+     "Sought here",
+     "gems (+4), tobacco (+4), glassware (+3)"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Sire Henri d’Ambreville",
+     "role": "Brother of Prince Etienne",
+     "text": "A loud, colourful spendthrift living at the family manor in the capital with Dona Carmina, whom he took from Don Hippolito.",
+     "secret": "He is Etienne’s most treacherous enemy and is egging his aunt Marie-Hélène into a coup to test Etienne’s geas."
+    },
+    {
+     "name": "Dona Carmina de Belcadiz",
+     "role": "Elven noblewoman",
+     "text": "Romantic and pleasure-seeking, famous for red dresses and decadent parties; she likes setting suitors to duel each other."
+    },
+    {
+     "name": "Sir Boris Gorevitch-Woszlany",
+     "role": "Brother of Prince Morphail",
+     "text": "An elegant socialite whose night-time parties win his House support in Parliament.",
+     "secret": "A nosferatu who preys on bored young nobles."
+    },
+    {
+     "name": "Lady Esmeralda",
+     "role": "Student at the Great School",
+     "text": "Wife of Sire Thendain of Erewan; she poses as a beginner in magic.",
+     "secret": "Far more skilled than she shows, hunting the Radiance for herself; secret leader of E.L.F."
+    },
+    {
+     "name": "Meister Rannigar Budulug",
+     "role": "Guildmaster of Spokesmen",
+     "text": "Head of the guild that votes for absent nobles.",
+     "secret": "Won the post by abducting and mind-wiping his predecessor."
+    },
+    {
+     "name": "Sire Galladin",
+     "role": "Ambassador of Alfheim",
+     "text": "An honest elven envoy, brother of the elven ambassador to Karameikos, studying Dracology at the School."
+    }
+   ],
+   "sites": [
+    [
+     "Citadel",
+     "Five-sided fortress with collapsing walkways, home of the garrison."
+    ],
+    [
+     "Parliament",
+     "White marble seat of the House of Lords, the courts and the Chancellery."
+    ],
+    [
+     "Alexander Platz",
+     "Black marble plaza; its belfry is the tomb of Lord Alexander Glantri."
+    ],
+    [
+     "Great School of Magic",
+     "Grey and bronze school; the Grand Master lives in its highest tower."
+    ],
+    [
+     "House of Ministers",
+     "The bureaucracy and the national treasury vault."
+    ],
+    [
+     "Tower of Sighs",
+     "The dreaded prison and constabulary headquarters, alone in the water."
+    ],
+    [
+     "Open Market",
+     "The great paved market by the docks; cutpurses’ hunting ground."
+    ],
+    [
+     "Towerbridge",
+     "The fortified south gate, with bronze plates that close the bridge."
+    ],
+    [
+     "Metropolitan Theater",
+     "Plays mixing theatre and magic, often with a live monster."
+    ],
+    [
+     "City Library",
+     "Largest library in Glantri, open day and night; no book leaves."
+    ],
+    [
+     "Silver Tower Inn",
+     "A palace of an inn reserved for nobles."
+    ]
+   ],
+   "pages": "p. 38–48, 22–30"
+  },
+  {
+   "id": "ritterburg",
+   "name": "Castle Ritterburg",
+   "kind": "castle",
+   "x": 0.30761,
+   "y": 0.19987,
+   "summary": "Seat of the von Drachenfels, a family formed by Thyatian and Alphatian outcasts who still quarrel constantly. Famous for dragon hunting; Jaggar keeps a gallery of monster heads here, and his son’s inventions regularly run amok.",
+   "area": "Aalban",
+   "people": [
+    {
+     "name": "Prince Jaggar von Drachenfels",
+     "role": "Ruler of Aalban, Warden of the Marches",
+     "text": "Glantri’s best battlefield commander, in a white uniform covered with medals (some fall off when he sneezes). He hires adventurers to hunt the monsters of the nearby mountains.",
+     "secret": "Sometimes joins such hunts in disguise as “Herr Urkvarth of Graez”, taking only the heads as pay."
+    },
+    {
+     "name": "Frau Hildegarde",
+     "role": "Jaggar’s mother",
+     "text": "Of Thyatian descent; feuds with her daughter-in-law."
+    },
+    {
+     "name": "Frau Gertrud",
+     "role": "Jaggar’s wife",
+     "text": "Of Alphatian descent; threatens to leave unless his mother goes to a convent.",
+     "secret": "Secretly offered asylum by Lady Serena Aendyr."
+    },
+    {
+     "name": "Herr Sigmund",
+     "role": "Jaggar’s elder son",
+     "text": "The family inventor; his machines often go haywire."
+    },
+    {
+     "name": "Herr Rolf von Graustein",
+     "role": "Viscount of Blofeld",
+     "text": "“Herr Doktor”: Jaggar’s close friend, who studies golems and animated creatures in the castle libraries."
+    }
+   ],
+   "pages": "p. 16, 24–26"
+  },
+  {
+   "id": "leenz",
+   "name": "Leenz",
+   "kind": "town",
+   "x": 0.31805,
+   "y": 0.18079,
+   "summary": "Largest town of Aalban (about 4,500 people) and a river port at the head of navigation. Many von Drachenfels relatives live here.",
+   "area": "Aalban",
+   "facts": [
+    [
+     "Garrison",
+     "Jaggar’s 3rd Banner"
+    ]
+   ],
+   "pages": "p. 6, 10, 13, 25–26"
+  },
+  {
+   "id": "graez",
+   "name": "Graez",
+   "kind": "town",
+   "x": 0.30251,
+   "y": 0.19056,
+   "summary": "Aalbanese town of about 1,300, home to more of the quarrelsome von Drachenfels relatives.",
+   "area": "Aalban",
+   "pages": "p. 10, 25"
+  },
+  {
+   "id": "adlerturm",
+   "name": "Adlerturm",
+   "kind": "barony",
+   "x": 0.30761,
+   "y": 0.16032,
+   "summary": "Barony of the House of Ritterburg.",
+   "area": "Aalban",
+   "people": [
+    {
+     "name": "Herr Franz Löwenroth",
+     "role": "Baron of Adlerturm",
+     "text": "The “Lion Master”, a tall, muscular mage who researches animal magic and walks the streets of Leenz with two lions at his side.",
+     "secret": "Has magically gained the powers of a weretiger."
+    }
+   ],
+   "pages": "p. 16, 26"
+  },
+  {
+   "id": "uigmuir",
+   "name": "Uigmuir",
+   "kind": "barony",
+   "x": 0.31282,
+   "y": 0.13733,
+   "summary": "A northern barony once overrun by an orc tribe from the Wendarian mountains, until the garrison of Fort Nordling drove them out.",
+   "area": "Klantyre (House of Crownguard)",
+   "people": [
+    {
+     "name": "Lady Myra McDuff",
+     "role": "Baroness of Uigmuir",
+     "text": "She still rules the barony and seeks adventurers to avenge her and find the rightful heir.",
+     "secret": "She is a ghost: the orc king forced her to marry him and then murdered her."
+    }
+   ],
+   "pages": "p. 14, 27"
+  },
+  {
+   "id": "fort-nordling",
+   "name": "Fort Nordling",
+   "kind": "fort",
+   "x": 0.3389,
+   "y": 0.18009,
+   "summary": "One of the five border fortresses, watching the northern mountains.",
+   "facts": [
+    [
+     "Garrison",
+     "Jaggar’s 1st & 2nd Banners"
+    ],
+    [
+     "Viceroy",
+     "Prince Jaggar"
+    ]
+   ],
+   "pages": "p. 13, 27"
+  },
+  {
+   "id": "linden",
+   "name": "Linden",
+   "kind": "castle",
+   "x": 0.34411,
+   "y": 0.20315,
+   "summary": "Tower and seat of the Vlaardoens, princes of Bergdhoven.",
+   "area": "Bergdhoven",
+   "people": [
+    {
+     "name": "Prince Vanserie Vlaardoen XI",
+     "role": "Ruler of Bergdhoven, Treasurer of the Council",
+     "text": "Flaming red hair and beard; one of the strongest mages in Glantri, a High Master of Fire who sometimes vanishes for weeks.",
+     "secret": "Searches other planes for surviving Followers of the Fire to help him retake Glantri."
+    },
+    {
+     "name": "Lady Wilhelmine",
+     "role": "Vanserie’s wife",
+     "text": "A powerful fire mage.",
+     "secret": "Rumoured unable to bear children; a member of the Free Anachronic Society of Aalban."
+    },
+    {
+     "name": "Lady Juliana",
+     "role": "Daughter of the prince",
+     "text": "Eighteen, silver-haired and flirtatious; a law of Linden condemns any man who touches or speaks to her."
+    },
+    {
+     "name": "Sir Anton",
+     "role": "Vanserie’s brother",
+     "text": "Lives at the tower.",
+     "secret": "The real Anton died; an ancient gold dragon, Raknaar, wears his body and guards Juliana."
+    }
+   ],
+   "pages": "p. 15–16, 30"
+  },
+  {
+   "id": "kopstar",
+   "name": "Kopstar",
+   "kind": "town",
+   "x": 0.35975,
+   "y": 0.21362,
+   "summary": "Largest town of Bergdhoven (about 4,500), known for its gemcutters.",
+   "area": "Bergdhoven",
+   "facts": [
+    [
+     "Garrison",
+     "Vanserie’s 3rd Banner"
+    ],
+    [
+     "Market",
+     "Class D trading city (GAZ11 PB p. 27)"
+    ],
+    [
+     "Cheap here",
+     "oil (-5), dyes (-3), precious metals (-3)"
+    ],
+    [
+     "Sought here",
+     "precious woods (+4), semiprecious stones (+2), spices (+2)"
+    ]
+   ],
+   "pages": "p. 10, 13"
+  },
+  {
+   "id": "altendorf",
+   "name": "Altendorf",
+   "kind": "town",
+   "x": 0.32856,
+   "y": 0.20706,
+   "summary": "Town of Bergdhoven, about 2,800 people.",
+   "area": "Bergdhoven",
+   "pages": "p. 10"
+  },
+  {
+   "id": "bergen",
+   "name": "Bergen",
+   "kind": "viscounty",
+   "x": 0.35452,
+   "y": 0.16364,
+   "summary": "Viscounty of the House of Linden.",
+   "area": "Bergdhoven",
+   "people": [
+    {
+     "name": "Lady Rowena Krollnar",
+     "role": "Viscountess of Bergen",
+     "text": "A celebrated beauty with a scar under a blue veil, left by a creature from the Abyss she summoned by accident. She has offered her hand to whoever kills it."
+    }
+   ],
+   "pages": "p. 16, 26"
+  },
+  {
+   "id": "high-sonden",
+   "name": "High Sonden",
+   "kind": "county",
+   "x": 0.32846,
+   "y": 0.21957,
+   "summary": "County of the House of Linden.",
+   "area": "Bergdhoven",
+   "people": [
+    {
+     "name": "Lady Sinaria Verlien",
+     "role": "Countess of High Sonden",
+     "text": "A fire mage who has hunted the secret of the Radiance for years.",
+     "secret": "She abducted Jherek’s son Rejladan and keeps him trapped on a tiny plane, hunted by an athach, until he talks."
+    }
+   ],
+   "pages": "p. 16, 29"
+  },
+  {
+   "id": "crownguard",
+   "name": "Crownguard",
+   "kind": "castle",
+   "x": 0.35972,
+   "y": 0.19987,
+   "summary": "The McGregors’ tower, seat of Klantyre. Its people are a little mad from the ghosts and undead that keep rising from its dungeons.",
+   "area": "Klantyre",
+   "people": [
+    {
+     "name": "Prince Brannart McGregor",
+     "role": "Ruler of Klantyre",
+     "text": "Never leaves his tower; visitors meet a spokesman or an illusion.",
+     "secret": "A lich who hates all living things and seeks the Sphere of Entropy."
+    },
+    {
+     "name": "Sir Bruce",
+     "role": "Castellan of Crownguard",
+     "text": "Big red moustache, kilt, a claymore he never draws, and an old bagpipe.",
+     "secret": "Secretly a cleric and a Follower of the Claymore plotting against the magocracy."
+    },
+    {
+     "name": "Sir Angus McGregor",
+     "role": "Brannart’s grandson",
+     "text": "A ten-year-old who acts like a grown nobleman, and is dangerous to anyone who treats him otherwise.",
+     "secret": "The youngest member of the Brotherhood of the Radiance."
+    }
+   ],
+   "pages": "p. 14, 27–28"
+  },
+  {
+   "id": "glenmoorloch",
+   "name": "Glenmoorloch",
+   "kind": "town",
+   "x": 0.37016,
+   "y": 0.18735,
+   "summary": "River port of Klantyre (about 3,200): woodworkers, builders of houses and bridges, and banks that ask no questions.",
+   "area": "Klantyre",
+   "facts": [
+    [
+     "Garrison",
+     "Brannart’s 3rd Banner"
+    ]
+   ],
+   "pages": "p. 6, 11, 13"
+  },
+  {
+   "id": "tavish",
+   "name": "Tavish",
+   "kind": "town",
+   "x": 0.37026,
+   "y": 0.21362,
+   "summary": "Town of Klantyre, about 1,900 people.",
+   "area": "Klantyre",
+   "pages": "p. 11"
+  },
+  {
+   "id": "glenargyll",
+   "name": "Glenargyll",
+   "kind": "county",
+   "x": 0.41183,
+   "y": 0.27226,
+   "summary": "County of the House of Crownguard.",
+   "area": "Klantyre (House of Crownguard)",
+   "people": [
+    {
+     "name": "Lord Alasdair McAllister",
+     "role": "Count of Glenargyll",
+     "text": "Brannart’s son-in-law, obsessed with immortality; parts of his face and body are scarred by the Radiance’s sickness. His wife Lady Barbara tends him."
+    }
+   ],
+   "pages": "p. 14, 27"
+  },
+  {
+   "id": "dunvegan",
+   "name": "Dunvegan",
+   "kind": "marquisate",
+   "x": 0.3806,
+   "y": 0.25248,
+   "summary": "Marquisate guarding one end of Skullhorn Pass.",
+   "area": "Klantyre (House of Crownguard)",
+   "people": [
+    {
+     "name": "Lord Eachainn McDougall",
+     "role": "Marquis of Dunvegan",
+     "text": "A tall, bearded, easy-going commander who trains troops with mock “war games”, and is famous for his taste for the local drink."
+    }
+   ],
+   "pages": "p. 14, 27"
+  },
+  {
+   "id": "skullhorn-camp",
+   "name": "Skullhorn Pass Camp",
+   "kind": "camp",
+   "x": 0.39622,
+   "y": 0.24967,
+   "summary": "Army camp halfway through the pass to Ethengar. The book has a map of the camp.",
+   "facts": [
+    [
+     "Garrison",
+     "Brannart’s and Jherek’s 4th Banners"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Sir Duncan McGregor",
+     "role": "Captain of the camp, Brannart’s elder son",
+     "text": "A brave highlander who hates magic and resents that only wizards can be noble.",
+     "secret": "Master of the Followers of the Claymore, hoping to lead a revolt."
+    }
+   ],
+   "pages": "p. 13, 28",
+   "fan": [
+    {
+     "title": "The Colossus Mounts, Free Province of",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/skllhorn.html",
+     "text": "The village of Bolton lives off the camp, with daily supply caravans and plenty of taverns and gaming houses."
+    }
+   ]
+  },
+  {
+   "id": "skullhorn-pass",
+   "name": "Skullhorn Pass",
+   "kind": "county",
+   "x": 0.41186,
+   "y": 0.25248,
+   "summary": "The county responsible for holding the pass against Ethengar.",
+   "area": "Krondahar (House of Singhabad)",
+   "people": [
+    {
+     "name": "Lord Urmahid Krinagar",
+     "role": "Count of Skullhorn Pass",
+     "text": "Of Ethengarian descent, Jherek’s brother-in-law; his title is disputed in Parliament but he is loyal.",
+     "secret": "A skilled spy for the Council inside Ethengar."
+    }
+   ],
+   "pages": "p. 18, 26"
+  },
+  {
+   "id": "fort-sablestone",
+   "name": "Fort Sablestone",
+   "kind": "fort",
+   "x": 0.18772,
+   "y": 0.24314,
+   "summary": "Western border fortress on a dry plain, where the Kurish Massif steals the rain. The free lands around it are coveted by nobles hoping for an Act of Enfiefment.",
+   "facts": [
+    [
+     "Garrison",
+     "Brannart’s 1st & 2nd Banners"
+    ],
+    [
+     "Viceroy",
+     "Prince Brannart"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Sir Quentin McGregor",
+     "role": "Castellan",
+     "text": "Brannart’s younger son, troubled by nightmares.",
+     "secret": "He is mad; his wife Lady Mary really commands the fort and hides it from the Council."
+    }
+   ],
+   "pages": "p. 6, 13, 17, 28",
+   "fan": [
+    {
+     "title": "The West End (Sablestone) Free Province",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/fp_wstnd.html",
+     "text": "The fort was the seat of both the Viceroys (the McGregors) and the Propraetor of the Sablestone Free Province; a banner from it mans Camp Randall, a forward post on the Sind border."
+    }
+   ]
+  },
+  {
+   "id": "singhabad",
+   "name": "Singhabad",
+   "kind": "castle",
+   "x": 0.37537,
+   "y": 0.22946,
+   "summary": "Seat of the Virayanas, princes of Krondahar.",
+   "area": "Krondahar",
+   "people": [
+    {
+     "name": "Prince Jherek Virayana IV",
+     "role": "Ruler of Krondahar, Supreme Judge of the Council",
+     "text": "A refined host whose banquets of exotic dishes are famous; he loves monster hunts in the Colossus Mounts, and a High Master of illusion."
+    },
+    {
+     "name": "Lady Lan-Syn, Lady Aleah, Lady Waira",
+     "role": "Jherek’s three wives",
+     "text": "Rivals for his favour and for the succession."
+    },
+    {
+     "name": "Sir Ralindi",
+     "role": "Jherek’s elder son",
+     "text": "Searching for his missing half-brother Rejladan, lost on a hunt."
+    }
+   ],
+   "pages": "p. 18, 30",
+   "fan": [
+    {
+     "title": "Krondahar",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/krndahar.html",
+     "text": "Singhabad is a palace complex and fortress, the seat of the Virayanas, in the hills east of Braastar; the village of Sajnšand to its north is mostly palace staff."
+    }
+   ]
+  },
+  {
+   "id": "braastar",
+   "name": "Braastar",
+   "kind": "town",
+   "x": 0.35972,
+   "y": 0.2334,
+   "summary": "Largest town in Krondahar and the region (about 7,500).",
+   "area": "Krondahar",
+   "facts": [
+    [
+     "Garrison",
+     "Jherek’s 2nd Banner"
+    ]
+   ],
+   "pages": "p. 11, 13",
+   "fan": [
+    {
+     "title": "Krondahar",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/krndahar.html",
+     "text": "Called the oldest settlement in Glantri and its second-largest town. Its sights: the Grand Keep, the Grand Theatre, the Virayana Temple of Rad and the Great Market; nearby stand the Taj Mahka, a tomb Jherek III built for his wife, and the Barak-i-Ortu monument. Metalwork is a local craft; Bajanchongor, on the Willembrug Bridge, is the silk town."
+    }
+   ]
+  },
+  {
+   "id": "igorov",
+   "name": "Igorov",
+   "kind": "castle",
+   "x": 0.39622,
+   "y": 0.15703,
+   "summary": "The tower of the Gorevitch-Woszlanys, seat of Boldavia.",
+   "area": "Boldavia",
+   "people": [
+    {
+     "name": "Prince Morphail Gorevitch-Woszlany",
+     "role": "Ruler of Boldavia",
+     "text": "Handsome and impeccably dressed, with a charming Boldavian accent; High Master of the necromancers.",
+     "secret": "A nosferatu; if he is destroyed, all the undead he controls go free."
+    },
+    {
+     "name": "Lady Tatyana",
+     "role": "Morphail’s sister",
+     "text": "Rarely seen.",
+     "secret": "A vampire, in love with Sire Claude d’Ambreville, who lives here as a bat on her shoulder."
+    },
+    {
+     "name": "Sir Mikhail",
+     "role": "Morphail’s brother",
+     "text": "Jealous of Boris and eager for the capital’s underworld.",
+     "secret": "A cruel vampire who breaks the Vampires’ Law."
+    }
+   ],
+   "pages": "p. 15, 25"
+  },
+  {
+   "id": "rymskigrad",
+   "name": "Rymskigrad",
+   "kind": "town",
+   "x": 0.41183,
+   "y": 0.16101,
+   "summary": "Largest town of Boldavia (about 6,500); boats can sail down the Dol-Anur from here.",
+   "area": "Boldavia",
+   "facts": [
+    [
+     "Garrison",
+     "Morphail’s 3rd Banner"
+    ]
+   ],
+   "pages": "p. 6, 11, 13"
+  },
+  {
+   "id": "fort-tchernovodsk",
+   "name": "Fort Tchernovodsk",
+   "kind": "fort",
+   "x": 0.43792,
+   "y": 0.18392,
+   "summary": "Eastern border fortress facing Ethengar.",
+   "facts": [
+    [
+     "Garrison",
+     "Morphail’s 1st & 2nd Banners"
+    ],
+    [
+     "Viceroy",
+     "Prince Morphail"
+    ]
+   ],
+   "pages": "p. 13, 25"
+  },
+  {
+   "id": "pavlova",
+   "name": "Pavlova",
+   "kind": "barony",
+   "x": 0.40142,
+   "y": 0.12741,
+   "summary": "Barony of the House of Igorov.",
+   "area": "Boldavia",
+   "people": [
+    {
+     "name": "Lady Natacha Datchenka",
+     "role": "Baroness of Pavlova",
+     "text": "An ugly red-haired former champion boxer who won her barony that way and still challenges her toughest guests to a bout.",
+     "secret": "A nosferatu who tends to bite in the clinch."
+    }
+   ],
+   "pages": "p. 15, 24"
+  },
+  {
+   "id": "kutchevski",
+   "name": "Kutchevski",
+   "kind": "barony",
+   "x": 0.43271,
+   "y": 0.13401,
+   "summary": "Barony of the House of Igorov.",
+   "area": "Boldavia",
+   "people": [
+    {
+     "name": "Lord Piotr-Grygory Timenko",
+     "role": "Baron of Kutchevski",
+     "text": "Poses as a sage on the undead, especially vampires.",
+     "secret": "A vampire himself, with a pack of wolves waiting outside his tower."
+    }
+   ],
+   "pages": "p. 15, 29"
+  },
+  {
+   "id": "palatinsk",
+   "name": "Palatinsk",
+   "kind": "barony",
+   "x": 0.44312,
+   "y": 0.15375,
+   "summary": "Barony of the House of Igorov.",
+   "area": "Boldavia",
+   "people": [
+    {
+     "name": "Lord Youri Ivanov",
+     "role": "Baron of Palatinsk",
+     "text": "Famous as a vampire hunter and happy to join hunts.",
+     "secret": "Now a vampire, handing hunters fake stakes and stale garlic."
+    }
+   ],
+   "pages": "p. 15, 26",
+   "fan": [
+    {
+     "title": "Palatinsk, Barony of",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/palatnsk.html",
+     "text": "About 1,100 people (AC 1000), mostly Boldavian; the main village, Zhitomir, lies near the baron’s tower, which admits no visitors. Home of the Tersk horse, prized for endurance and speed; horse theft is in practice a hanging matter. A lead mine in the north, caravan stops on the road to the Czaikow Hills, and a pub in Zhitomir, “Two Legs and an Ass”, known for its drink. Youri Ivanov has ruled since 997."
+    }
+   ]
+  },
+  {
+   "id": "bramyra",
+   "name": "Bramyra",
+   "kind": "camp",
+   "x": 0.43271,
+   "y": 0.25296,
+   "summary": "Village and army camp on the Ethengar border where wild horses are traded with the steppe tribes under the army’s eye.",
+   "facts": [
+    [
+     "Garrison",
+     "Morphail’s and Carnelia’s 4th Banners"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Don Diego de Belcadiz",
+     "role": "“El Señor Capitano” of Bramyra",
+     "text": "Carnelia’s younger brother and champion, a gentleman popular with the locals, and an expert on outer-planar creatures and oozes.",
+     "secret": "Fights injustice in a black mask as “Manuel of the Plains”."
+    }
+   ],
+   "pages": "p. 11, 13, 24",
+   "fan": [
+    {
+     "title": "The Colossus Mounts, Free Province of",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/skllhorn.html",
+     "text": "In AC 1000 Bramyra (about 1,500 people) is the seat of the Colossus Mounts Free Province, some 11,500 people, mostly Ethengarian, under the Propraetor Hosbayar Borjigin (appointed 980). Other villages: Aguilar, an ancient walled hill village of ceramics, wine and olive oil; Bolton, which serves the Skullhorn Pass camp; Hornos, nearest to the Broken Lands. The Alexander Glantri Memorial Highway runs from here to Fort Monteleone.",
+     "later": "In 1003 an Act of Enfiefment makes Bramyra a principality under Urmahid Krinagar, famous for its horse market, its Mori horses and its rodeo."
+    },
+    {
+     "title": "Bramyra",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/bramyra.html",
+     "text": "A dusty, rough frontier town built for defence (brick walls, arrow slits), founded about a century ago as a trading post and early-warning station where three trails meet. Wealth here is kept in horses."
+    }
+   ]
+  },
+  {
+   "id": "blofeld",
+   "name": "Blofeld",
+   "kind": "viscounty",
+   "x": 0.42751,
+   "y": 0.23606,
+   "summary": "Viscounty of the House of Ritterburg.",
+   "area": "House of Ritterburg",
+   "people": [
+    {
+     "name": "Herr Rolf von Graustein",
+     "role": "Viscount of Blofeld",
+     "text": "Jaggar’s friend, usually found in the libraries of Castle Ritterburg studying golems."
+    }
+   ],
+   "pages": "p. 16, 25–26"
+  },
+  {
+   "id": "chateau-sylaire",
+   "name": "Château Sylaire",
+   "kind": "castle",
+   "x": 0.27632,
+   "y": 0.22617,
+   "summary": "Seat of New Averoigne, a castle brought stone by stone through the magical gate from Old Averoigne. Many eccentric d’Ambrevilles live here.",
+   "area": "New Averoigne",
+   "people": [
+    {
+     "name": "Prince Etienne d’Ambreville",
+     "role": "Ruler of New Averoigne, Grand Master of the Great School",
+     "text": "The most powerful wizard in Glantri, a gruff, reclusive old man rarely seen in person; he lives mostly in his tower at the Great School.",
+     "secret": "In truth an Empyreal of the Sphere of Energy, “Rad”, and secret head of the Brotherhood of the Radiance."
+    },
+    {
+     "name": "Dame Camille",
+     "role": "Etienne’s mother",
+     "text": "Ageless and senile; her spells usually go strangely wrong."
+    },
+    {
+     "name": "Sire Richard and Dame Isidore",
+     "role": "Etienne’s brother and his wife",
+     "text": "Charged with hunting down lycanthropy in New Averoigne.",
+     "secret": "Suspected of spreading it instead."
+    },
+    {
+     "name": "Dame Magdalene",
+     "role": "Etienne’s sister",
+     "text": "Recognisable by a white streak in her hair.",
+     "secret": "Secretly a werewolf."
+    },
+    {
+     "name": "Dame Marie-Hélène",
+     "role": "Etienne’s aunt",
+     "text": "Mother of Gaston and Guillaume.",
+     "secret": "Plots to overthrow Etienne and seeks adventurers to kill him."
+    }
+   ],
+   "pages": "p. 19–20, 22–23, 29"
+  },
+  {
+   "id": "vyonnes",
+   "name": "Vyonnes",
+   "kind": "town",
+   "x": 0.28156,
+   "y": 0.23676,
+   "summary": "Largest town of New Averoigne (about 5,200) and a river port.",
+   "area": "New Averoigne",
+   "facts": [
+    [
+     "Garrison",
+     "Vanserie’s 4th Banner"
+    ],
+    [
+     "Market",
+     "Class E trading city (GAZ11 PB p. 27)"
+    ],
+    [
+     "Cheap here",
+     "rare furs (-6), textiles (-5), wine (-4)"
+    ],
+    [
+     "Sought here",
+     "beer (+4), meat (+4), silk (+3)"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Sire Gaston d’Ambreville",
+     "role": "Constable of Vyonnes",
+     "text": "Etienne’s cousin, who now and then forgets who he is."
+    }
+   ],
+   "pages": "p. 6, 11, 13, 23",
+   "fan": [
+    {
+     "title": "Nouvelle Averoigne",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/navroign.html",
+     "text": "Once the Okarian town of Uddesie, renamed in 779. It has more theatres than the capital: the free Théâtre de Guénégaud, the very selective Beaux Arts de Vyonnes academy, and the Place Beauvau with its great amber statue of Count Edoard d’Ambreville."
+    }
+   ]
+  },
+  {
+   "id": "ximes",
+   "name": "Ximes",
+   "kind": "town",
+   "x": 0.29207,
+   "y": 0.24982,
+   "summary": "Town of New Averoigne, about 2,500 people.",
+   "area": "New Averoigne",
+   "pages": "p. 11",
+   "fan": [
+    {
+     "title": "Nouvelle Averoigne",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/navroign.html",
+     "text": "A town on the Tarn known for sour cherries and maraschino; its stone bridge carries busts of the heads of the d’Ambreville family."
+    }
+   ]
+  },
+  {
+   "id": "perigon",
+   "name": "Perigon",
+   "kind": "town",
+   "x": 0.27642,
+   "y": 0.2531,
+   "summary": "Town of New Averoigne, about 1,200 people.",
+   "area": "New Averoigne",
+   "people": [
+    {
+     "name": "Sire Jean-Louis d’Ambreville",
+     "role": "Constable of Perigon",
+     "text": "Etienne’s elder son, fifty, who loves organising boxing tournaments."
+    }
+   ],
+   "pages": "p. 11, 23",
+   "fan": [
+    {
+     "title": "Nouvelle Averoigne",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/navroign.html",
+     "text": "The head of navigation on the Tarn, known for sparkling wine and Morello cherries."
+    }
+   ]
+  },
+  {
+   "id": "morlay",
+   "name": "Morlay",
+   "kind": "barony",
+   "x": 0.28156,
+   "y": 0.18338,
+   "summary": "Barony of the House of Sylaire; the Canine Protection Society meets at the Château de Morlay.",
+   "area": "New Averoigne",
+   "people": [
+    {
+     "name": "Sire Malachie du Marais",
+     "role": "Baron de Morlay",
+     "text": "An albino mage from Old Averoigne, sworn enemy of Dame Geneviève de Sephora.",
+     "secret": "A white werewolf who stalks Morlay."
+    }
+   ],
+   "pages": "p. 19, 27"
+  },
+  {
+   "id": "malinbois",
+   "name": "Malinbois",
+   "kind": "viscounty",
+   "x": 0.27632,
+   "y": 0.213,
+   "summary": "Viscounty of the House of Sylaire.",
+   "area": "New Averoigne",
+   "people": [
+    {
+     "name": "Dame Diane de Moriamis",
+     "role": "Vicomtesse de Malinbois",
+     "text": "A stout old lady from Old Averoigne who collects ancient jewellery, wears a wig and would pay well for a hair-growing spell.",
+     "secret": "Has jewels she cannot buy stolen, especially magical ones."
+    }
+   ],
+   "pages": "p. 19, 28"
+  },
+  {
+   "id": "fausseflammes",
+   "name": "Fausseflammes",
+   "kind": "viscounty",
+   "x": 0.25027,
+   "y": 0.2492,
+   "summary": "Viscounty of the House of Sylaire.",
+   "area": "New Averoigne",
+   "people": [
+    {
+     "name": "Sire Gilles Grenier",
+     "role": "Vicomte de Fausseflammes",
+     "text": "A sorcerer from Old Averoigne who brews potions, love potions above all.",
+     "secret": "His potions are cursed since he murdered his wife; half of them go wrong."
+    }
+   ],
+   "pages": "p. 19, 26"
+  },
+  {
+   "id": "touraine",
+   "name": "Touraine",
+   "kind": "county",
+   "x": 0.30241,
+   "y": 0.26237,
+   "summary": "County of the House of Sylaire.",
+   "area": "New Averoigne",
+   "people": [
+    {
+     "name": "Dame Geneviève de Sephora",
+     "role": "Comtesse de Touraine, High Mistress of Alchemy",
+     "text": "Once châtelaine of Sylaire in Old Averoigne, she traded her castle for safe passage to Glantri. Very beautiful, with chestnut hair bound in silver; she can charm men."
+    }
+   ],
+   "pages": "p. 19, 29"
+  },
+  {
+   "id": "ylourgne",
+   "name": "Forteresse d’Ylourgne",
+   "kind": "fort",
+   "x": 0.26071,
+   "y": 0.21683,
+   "summary": "Western border fortress.",
+   "facts": [
+    [
+     "Garrison",
+     "Vanserie’s 1st & 2nd Banners"
+    ],
+    [
+     "Viceroy",
+     "Prince Innocenti di Malapietra"
+    ],
+    [
+     "Castellan",
+     "Agostino di Malapietra"
+    ]
+   ],
+   "pages": "p. 13, 19, 26"
+  },
+  {
+   "id": "sirecchia",
+   "name": "Sirecchia",
+   "kind": "castle",
+   "x": 0.26591,
+   "y": 0.30517,
+   "summary": "Seat of the di Malapietras, princes of Caurenze.",
+   "area": "Caurenze",
+   "people": [
+    {
+     "name": "Prince Innocenti “Nero” di Malapietra",
+     "role": "Ruler of Caurenze, Viceroy of Ylourgne",
+     "text": "A fat, oily man in his late thirties who shows off his love of poetry and music; High Master of the Earth Elementalists. He holds monthly gladiatorial games.",
+     "secret": "Ruthless and paranoid; the older family members all died of poison soon after he took power."
+    },
+    {
+     "name": "Signora Letizia",
+     "role": "Innocenti’s wife",
+     "text": "Frightened by the family’s feuds.",
+     "secret": "Plans to flee to Linden."
+    },
+    {
+     "name": "Agostino and Giovanni di Malapietra",
+     "role": "Innocenti’s brothers",
+     "text": "Agostino is Castellan of Ylourgne; Giovanni is the cruel Condottiere of Lizzieni.",
+     "secret": "Both plot against the prince."
+    }
+   ],
+   "pages": "p. 18–19, 26"
+  },
+  {
+   "id": "lizzieni",
+   "name": "Lizzieni",
+   "kind": "town",
+   "x": 0.29717,
+   "y": 0.31243,
+   "summary": "Largest town of Caurenze (about 4,500) and a river port, famous for the monster fights of Circus Lizzieni. Captured monsters and humanoid slaves fill the town.",
+   "area": "Caurenze",
+   "facts": [
+    [
+     "Garrison",
+     "Jaggar’s 4th Banner, under the Prince of Caurenze"
+    ]
+   ],
+   "pages": "p. 6, 11, 13, 26"
+  },
+  {
+   "id": "oreggiano",
+   "name": "Oreggiano",
+   "kind": "town",
+   "x": 0.27642,
+   "y": 0.32553,
+   "summary": "Town of Caurenze, about 2,400 people.",
+   "area": "Caurenze",
+   "pages": "p. 11"
+  },
+  {
+   "id": "verazzano",
+   "name": "Verazzano",
+   "kind": "viscounty",
+   "x": 0.24506,
+   "y": 0.28539,
+   "summary": "Viscounty of the House of Sirecchia.",
+   "area": "Caurenze",
+   "people": [
+    {
+     "name": "Signor Griseo Fulvina",
+     "role": "Viscount of Verazzano",
+     "text": "A master of shape-changing magic; he and his wife Rosabianca wear identical dark robes at their tower.",
+     "secret": "Innocenti’s master spy, able to impersonate other nobles."
+    }
+   ],
+   "pages": "p. 19, 29"
+  },
+  {
+   "id": "castelbianco",
+   "name": "Castelbianco",
+   "kind": "viscounty",
+   "x": 0.27635,
+   "y": 0.28539,
+   "summary": "Viscounty of the House of Sirecchia.",
+   "area": "Caurenze",
+   "people": [
+    {
+     "name": "Signor Antonio di Tarento",
+     "role": "Viscount of Castelbianco",
+     "text": "An alchemist skilled with poisons.",
+     "secret": "Earned his title murdering Innocenti’s elders and now runs the Guild of Thugs from his tower."
+    }
+   ],
+   "pages": "p. 19, 29"
+  },
+  {
+   "id": "westheath",
+   "name": "Westheath",
+   "kind": "archduchy",
+   "x": 0.33887,
+   "y": 0.28539,
+   "summary": "Archduchy allied to the House of Sirecchia, close to the capital.",
+   "area": "House of Sirecchia",
+   "people": [
+    {
+     "name": "Lord Harald of Haaskinz",
+     "role": "Archduke of Westheath",
+     "text": "A gentle, kind man who avoids society because a wasting disease withers his left arm; High Master of Water Elementals. Innocenti has promised him a principality near Sablestone.",
+     "secret": "A master of the Radiance; guards have seen him glow with a pale blue light."
+    }
+   ],
+   "pages": "p. 19, 26"
+  },
+  {
+   "id": "silverston",
+   "name": "Silverston",
+   "kind": "castle",
+   "x": 0.31805,
+   "y": 0.35121,
+   "summary": "Castle of the Aendyrs, seat of Blackhill, where etiquette is strictly enforced.",
+   "area": "Blackhill",
+   "people": [
+    {
+     "name": "Prince Volospin Aendyr",
+     "role": "Ruler of Blackhill, Chancellor of the Princes",
+     "text": "Tall, pale with a blue tint, black hair tied back, a dandy who punishes breaches of etiquette harshly; High Master of the Air Elementalists.",
+     "secret": "In his seventies, kept young by Alphatian magic that needs a wolf’s heart every full moon."
+    },
+    {
+     "name": "Lady Serena",
+     "role": "Volospin’s wife",
+     "text": "Purple-eyed and as cruel as her husband; she spends most of her time voting in Parliament."
+    },
+    {
+     "name": "Lady Thylera",
+     "role": "Daughter, aged six",
+     "text": "Practises her magic lessons on guests and servants."
+    }
+   ],
+   "pages": "p. 17–18, 22"
+  },
+  {
+   "id": "volnay",
+   "name": "Volnay",
+   "kind": "town",
+   "x": 0.31292,
+   "y": 0.32224,
+   "summary": "Town of Blackhill, about 2,500 people, near the western border.",
+   "area": "Blackhill",
+   "facts": [
+    [
+     "Garrison",
+     "Volospin’s 4th Banner"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Sir Uthar Aendyr",
+     "role": "Constable of Volnay",
+     "text": "Volospin’s despised older brother, a fat, red-faced brute who fines or jails merchants crossing the border and uses inmates for target practice."
+    }
+   ],
+   "pages": "p. 11, 13, 22"
+  },
+  {
+   "id": "eriadna",
+   "name": "Eriadna",
+   "kind": "town",
+   "x": 0.33367,
+   "y": 0.33549,
+   "summary": "Largest town of Blackhill, about 5,500 people.",
+   "area": "Blackhill",
+   "pages": "p. 10"
+  },
+  {
+   "id": "redstone",
+   "name": "Redstone",
+   "kind": "viscounty",
+   "x": 0.25027,
+   "y": 0.34793,
+   "summary": "Viscounty of the House of Silverston.",
+   "area": "Blackhill",
+   "people": [
+    {
+     "name": "Lady Arbana Jerbat",
+     "role": "Viscountess of Redstone",
+     "text": "A sharp old Alphatian lady who came to Glantri to spend her last years.",
+     "secret": "An Alphatian spy watching Volospin and hunting members of the Brotherhood of the Radiance."
+    }
+   ],
+   "pages": "p. 18, 26"
+  },
+  {
+   "id": "wylon",
+   "name": "Wylon",
+   "kind": "county",
+   "x": 0.30241,
+   "y": 0.34793,
+   "summary": "County of the House of Silverston.",
+   "area": "Blackhill",
+   "people": [
+    {
+     "name": "Lord Emeth Urbaal",
+     "role": "Count of Wylon",
+     "text": "“Urbaal the Blue”, for his silver-blue beard; a weather mage said to have built a flying ship hung under a cloud and pulled by two rocs."
+    }
+   ],
+   "pages": "p. 18, 29"
+  },
+  {
+   "id": "fenswick",
+   "name": "Fenswick",
+   "kind": "duchy",
+   "x": 0.3806,
+   "y": 0.26565,
+   "summary": "Duchy of the House of Silverston.",
+   "area": "House of Silverston",
+   "people": [
+    {
+     "name": "Lady Margaret of Hillsbury",
+     "role": "Duchess of Fenswick",
+     "text": "Strong-willed and strict, utterly loyal to the magocracy; she rules with an iron fist and hopes to win Prince Volospin’s heart."
+    }
+   ],
+   "pages": "p. 18, 26"
+  },
+  {
+   "id": "huledain",
+   "name": "Huledain",
+   "kind": "village",
+   "x": 0.33377,
+   "y": 0.34855,
+   "summary": "Village near the southern border; Camp Huledain lies 48 miles to its south, facing the Broken Lands.",
+   "facts": [
+    [
+     "Camp garrison",
+     "Volospin’s and Carlotina’s 2nd Banners"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Sire Qenildor Erewan",
+     "role": "Captain of Camp Huledain",
+     "text": "Carlotina’s elder son, who dreams of a campaign into the Broken Lands against the tribe that killed his father. Volospin’s officers resent him."
+    }
+   ],
+   "pages": "p. 13, 25",
+   "fan": [
+    {
+     "title": "Southern Hills, Free Province of",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/fp_sthhl.html",
+     "text": "Huledain (about 2,500 people in AC 1000) is the seat of the Southern Hills, a military border province of some 24,000, mostly Alphatian, whose wealth comes from gold, silver and gems mined in the eastern Silver Sierras. Its administration building is famous for its magic-aided architecture. The Propraetor, Nergüi Bayarmaa, a gifted merchant’s daughter, is being groomed by Prince Jherek for higher office.",
+     "later": "Thar’s army razes Huledain in 1007 and uses it as a headquarters; the camp is overrun, retaken in 1009 and rebuilt as Fort Huledain under Sire Qenildor."
+    }
+   ]
+  },
+  {
+   "id": "ellerovyn",
+   "name": "Ellerovyn",
+   "kind": "castle",
+   "x": 0.35452,
+   "y": 0.34136,
+   "summary": "Seat of the Erewan clan.",
+   "area": "Erewan",
+   "people": [
+    {
+     "name": "Princess Carlotina Erewan",
+     "role": "Ruler of Erewan, Chamberlain of the Land",
+     "text": "A good-hearted elf torn between Glantri and her kin in Alfheim; she truly tries to help the poor but is accused of favouring the fair elves. High Mistress of the Runes."
+    },
+    {
+     "name": "Lady Eleesea, Lady Norelia, Lady Bethys",
+     "role": "The clan’s Treekeeper and oracles",
+     "text": "Famous elven seers whose fee is planting ten trees and tending them until they are twice your height. Those who neglect them are cursed."
+    }
+   ],
+   "pages": "p. 21, 25"
+  },
+  {
+   "id": "erendyl",
+   "name": "Erendyl",
+   "kind": "town",
+   "x": 0.35975,
+   "y": 0.31896,
+   "summary": "Largest town of Erewan (about 4,800): scribes, translators and paper mills, among small managed oak forests.",
+   "area": "Erewan",
+   "facts": [
+    [
+     "Garrison",
+     "Carlotina’s 4th Banner"
+    ]
+   ],
+   "pages": "p. 7, 11, 13"
+  },
+  {
+   "id": "soth-kabree",
+   "name": "Soth-Kabree",
+   "kind": "county",
+   "x": 0.3389,
+   "y": 0.36442,
+   "summary": "One of the southernmost dominions of Glantri.",
+   "area": "Erewan",
+   "people": [
+    {
+     "name": "Lady Aliana Nyraviel",
+     "role": "Countess of Soth-Kabree",
+     "text": "Leads elven knights mounted on griffons (perhaps twenty of them) and often shops for griffon eggs in Lizzieni and the capital."
+    }
+   ],
+   "pages": "p. 21, 28"
+  },
+  {
+   "id": "nathrat",
+   "name": "Nathrat",
+   "kind": "viscounty",
+   "x": 0.31802,
+   "y": 0.37744,
+   "summary": "Viscounty of the Clan of Ellerovyn near the Silver Sierras.",
+   "area": "Erewan",
+   "people": [
+    {
+     "name": "Sire Ezechiel Naramis",
+     "role": "Viscount of Nathrat",
+     "text": "Explores the Silver Sierras for the Council, looking for new spell components.",
+     "secret": "Found an anti-magic ore just across the Darokin border and kept it secret."
+    }
+   ],
+   "pages": "p. 21, 28"
+  },
+  {
+   "id": "trintan",
+   "name": "Trintan",
+   "kind": "village",
+   "x": 0.38064,
+   "y": 0.33213,
+   "summary": "The southernmost river village; a metal gate across the river stops boats from drifting into the deadly rapids of the Broken Lands.",
+   "pages": "p. 6",
+   "fan": [
+    {
+     "title": "Nyra, Free Province of",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/fp_nyra.html",
+     "text": "A walled commercial village of about 1,500 on the Vesubian, trading with Darokin and known for its mercenaries and caravan guards. Nearly all of Glantri’s foreign trade passes through it, and heavy taxes on foreign caravans here help fund the Council."
+    }
+   ]
+  },
+  {
+   "id": "alhambra",
+   "name": "Alhambra",
+   "kind": "castle",
+   "x": 0.39622,
+   "y": 0.28867,
+   "summary": "Castle and seat of the Clan of Alhambra.",
+   "area": "Belcadiz",
+   "people": [
+    {
+     "name": "Princess Carnelia de Fedorias y Belcadiz",
+     "role": "Ruler of Belcadiz",
+     "text": "A small, proud elven lady of 180 springs with waist-long black curls; quick to call her brother Diego to duel for her. She spends much effort undermining Erewan. High Mistress of Witchcraft."
+    },
+    {
+     "name": "Don Alejandro",
+     "role": "The clan’s sage",
+     "text": "Husband of Dona Blanca.",
+     "secret": "Has not noticed that Blanca sometimes trades places with her twin Carmina."
+    },
+    {
+     "name": "Victoria",
+     "role": "Treekeeper of the clan",
+     "text": "Its oldest member, mother of the twins Blanca and Carmina."
+    }
+   ],
+   "pages": "p. 20, 23–24"
+  },
+  {
+   "id": "new-alvar",
+   "name": "New Alvar",
+   "kind": "town",
+   "x": 0.38057,
+   "y": 0.29926,
+   "summary": "Largest town of Belcadiz (about 5,100), among managed oak forests.",
+   "area": "Belcadiz",
+   "facts": [
+    [
+     "Garrison",
+     "Carnelia’s 3rd Banner"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Don Carlo",
+     "role": "Constable of New Alvar",
+     "text": "Married to Dona Maria, Carnelia’s daughter.",
+     "secret": "Secret leader of F.A.E.R.Y."
+    }
+   ],
+   "pages": "p. 7, 10, 13, 24"
+  },
+  {
+   "id": "fort-monteleone",
+   "name": "Fort Monteleone",
+   "kind": "fort",
+   "x": 0.37537,
+   "y": 0.31502,
+   "summary": "Border fortress on the Red River and the road to the capital.",
+   "facts": [
+    [
+     "Garrison",
+     "Carnelia’s 1st & 2nd Banners"
+    ],
+    [
+     "Viceroy",
+     "Princess Carnelia"
+    ]
+   ],
+   "people": [
+    {
+     "name": "Don Hippolito de Belcadiz",
+     "role": "Castellan of Monteleone",
+     "text": "Carnelia’s older brother, small and fat with drooping moustaches. He charges merchants a “protection tax” to cross the river, mostly fair elves, and keeps some of it.",
+     "secret": "He seized Erewani tomes about the Radiance and hides them here."
+    }
+   ],
+   "pages": "p. 13, 21, 24",
+   "fan": [
+    {
+     "title": "Nyra, Free Province of",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/fp_nyra.html",
+     "text": "The largest fortress in Glantri, completed in 859 by elves of Belcadiz and Erewan; it can hold 8,000 defenders."
+    }
+   ]
+  },
+  {
+   "id": "satolas",
+   "name": "Satolas",
+   "kind": "marquisate",
+   "x": 0.40663,
+   "y": 0.29528,
+   "summary": "Marquisate of the Clan of Alhambra.",
+   "area": "Belcadiz",
+   "people": [
+    {
+     "name": "Don Fernando de Casanegra",
+     "role": "Marqués de Satolas",
+     "text": "White-haired after two centuries; loyal to the princess, scornful of Don Hippolito. He lives at the Tower of Satolas with his wife Dona Yolanda.",
+     "secret": "Has begun to master the Radiance."
+    }
+   ],
+   "pages": "p. 20, 24"
+  },
+  {
+   "id": "egorn",
+   "name": "Egorn",
+   "kind": "barony",
+   "x": 0.22421,
+   "y": 0.24591,
+   "summary": "Barony of the Clan of Alhambra in the west.",
+   "area": "Belcadiz",
+   "people": [
+    {
+     "name": "Dona Isabella de Montebello",
+     "role": "Baronesa del Egorn",
+     "text": "A young, charismatic elven baroness hoping to found a new elven principality; she accuses the Baron of Oxhill of trying to frame her."
+    }
+   ],
+   "pages": "p. 20, 28",
+   "fan": [
+    {
+     "title": "Egorn",
+     "author": "Vaults of Pandius",
+     "url": "https://pandius.com/egorn.html",
+     "text": "The oldest dominion of the west, founded with the Republic (its first baron was a Haaskinz). About 1,750 people in AC 1000, a very mixed lot, live in five villages; Siena is the centre. Lumber is the main trade, shipped to Kern, and farms along the Egorn River sell vegetables to the West End. The baronial estate stands on Mirror Lake, and the peak of Mount Pizzaro draws artists.",
+     "later": "By 1014 the barony has passed to Gerrid Rientha."
+    }
+   ]
+  },
+  {
+   "id": "oxhill",
+   "name": "Oxhill",
+   "kind": "barony",
+   "x": 0.18251,
+   "y": 0.26569,
+   "summary": "The westernmost barony, near Fort Sablestone.",
+   "area": "House of Linden",
+   "people": [
+    {
+     "name": "Lord Pieter Vandehaar",
+     "role": "Baron of Oxhill",
+     "text": "A fire mage and rival of the Baronesa del Egorn.",
+     "secret": "Pays bandits to pressure Kern into asking for an Act of Enfiefment for him, and has had other claimants killed."
+    }
+   ],
+   "pages": "p. 16, 29",
+   "fan": [
+    {
+     "title": "Oxhill",
+     "author": "Micky (Michael Berry)",
+     "url": "https://pandius.com/oxhill.html",
+     "text": "Created in 989 to tighten Glantri’s hold on the Sablestone region; settled by Thyatian miners with Flaemish wizards and craftsmen who still think of themselves as Bergdhovenese. The baron takes little interest in running it, so the seneschal governs. A rough frontier mining barony, the gateway to the western Kurish Massif, known for its brawls; Broken Tooth Junction is its mining village.",
+     "later": "Baron Pieter is succeeded in 1009 by Edward Newbrute, and Oxhill later becomes a viscounty."
+    }
+   ]
+  },
+  {
+   "id": "kern",
+   "name": "Kern",
+   "kind": "village",
+   "x": 0.19302,
+   "y": 0.24653,
+   "summary": "Village in the western free lands near Fort Sablestone, caught up in the nobles’ race for a new principality.",
+   "secret": "Bandits paid by the Baron of Oxhill lean on its mayor.",
+   "pages": "p. 29",
+   "fan": [
+    {
+     "title": "The West End (Sablestone) Free Province",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/fp_wstnd.html",
+     "text": "Kern (about 1,500 people in AC 1000) is the seat and largest settlement of the Sablestone Free Province, a dry land of about 36,000 people, mostly Kaelic and Boldavian, between the Adri Varma and the Kurish Massif; it grows beans, squash and corn and mines iron ore and sablestone. The Propraetor, Zarthurastra (an Alphatian appointed in 998), is short of money and suspects the Council starves her province on purpose. Rob Halford leads the local Free Fundamentalist Farmers, who reject any enfiefment and have turned to violence.",
+     "later": "In 1004 Archduke Harald of Haaskinz becomes Prince of Sablestone; the new principality takes Kern and most of the province."
+    }
+   ]
+  },
+  {
+   "id": "hightower",
+   "name": "Hightower",
+   "kind": "duchy",
+   "x": 0.34411,
+   "y": 0.30845,
+   "summary": "Duchy of the House of Singhabad.",
+   "area": "House of Singhabad",
+   "people": [
+    {
+     "name": "Lord John Beaumarys-Moorkroft",
+     "role": "Duke of Hightower",
+     "text": "A skinny, nervous man who always feels watched; a distant cousin of Lord Moorkroft Elvenbane.",
+     "secret": "Secretly works against the elves while acting friendly."
+    }
+   ],
+   "pages": "p. 18, 23",
+   "fan": [
+    {
+     "title": "De Glace and Hightower",
+     "author": "Robin",
+     "url": "https://pandius.com/deglacht.html",
+     "text": "Hightower town stands on Lake Hightower, fed by meltwater from Mt. De Glace; one of its islands, Pillar Rock, is a crystal that grows every year. The land around makes wine, olives, citrus and marmalade, its chief export."
+    }
+   ]
+  },
+  {
+   "id": "berrym",
+   "name": "Berrym",
+   "kind": "marquisate",
+   "x": 0.3389,
+   "y": 0.23935,
+   "summary": "Marquisate of the House of Ritterburg.",
+   "area": "House of Ritterburg",
+   "people": [
+    {
+     "name": "Lady Mariana Terlagand",
+     "role": "Marchioness of Berrym",
+     "text": "Rarely seen; represented in Parliament by spokesmen.",
+     "secret": "She died thirty years ago; an impostor, Narda Shelyn, plays her for the Guildmaster of Spokesmen."
+    }
+   ],
+   "pages": "p. 16, 29",
+   "fan": [
+    {
+     "title": "Berrym",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/berrym.html",
+     "text": "About 3,500 people (AC 1000), three-quarters Flaemish, in three villages: Beraan (the seat, under the tower on its hill), Geerdijk (cattle herders) and Carcassonne (Averoignian, in the south-west hills). Locals drive cattle to market in High Sonden and gather rare herbs. Brutal Hattian guards keep order and discourage visitors: the curious may spend a night in Beraan’s cells before being sent away.",
+     "later": "Since the Great War, Alphatian doppelgangers pose as refugees in Geerdijk and plot to replace the Marchioness."
+    }
+   ]
+  },
+  {
+   "id": "kurish-massif",
+   "name": "Kurish Massif",
+   "kind": "mountains",
+   "x": 0.19529,
+   "y": 0.29262,
+   "summary": "Wild western mountains whose red rocks colour the Red River; home of griffons, chimeras, manticores, trolls, dragons, ogres and humanoid tribes that raid the hills.",
+   "pages": "p. 6, 8"
+  },
+  {
+   "id": "glantrian-alps",
+   "name": "Glantrian Alps",
+   "kind": "mountains",
+   "x": 0.30338,
+   "y": 0.28094,
+   "summary": "The highest mountains of Glantri, capped by glaciers where strange cold creatures live and avalanches strike without warning.",
+   "pages": "p. 7–8",
+   "fan": [
+    {
+     "title": "De Glace and Hightower",
+     "author": "Robin",
+     "url": "https://pandius.com/deglacht.html",
+     "text": "The hills and the eastern Alps south of the capital form the Mt. De Glace Free Province (seat Parabiago). High up stands the Matera Stellar Observatory, with scores of scholar-mages; its path passes the lair of Bakkarr, a green dragon who works magic. The Omochek mines hold rare ores."
+    }
+   ]
+  },
+  {
+   "id": "colossus-mounts",
+   "name": "Colossus Mounts",
+   "kind": "mountains",
+   "x": 0.40813,
+   "y": 0.20213,
+   "summary": "Dry, steep eastern mountains that slow the horsemen of Ethengar; wild horses and mountain cats roam their foothills.",
+   "pages": "p. 6, 8, 20"
+  },
+  {
+   "id": "wendarian-ranges",
+   "name": "Wendarian Ranges",
+   "kind": "mountains",
+   "x": 0.32139,
+   "y": 0.12332,
+   "summary": "Old northern mountains between Glantri and the elven kingdom of Wendar; orcs from these heights once overran Uigmuir.",
+   "pages": "p. 7, 21, 27"
+  },
+  {
+   "id": "les-hiboux",
+   "name": "Les Hiboux",
+   "kind": "town",
+   "x": 0.31812,
+   "y": 0.25971,
+   "summary": "Seat of a free province run for the Council, on the busy Vyonnes–Glantri City road beside the Isoile.",
+   "area": "Hiboux Free Province",
+   "pages": "",
+   "fan": [
+    {
+     "title": "Les Hiboux",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/hiboux.html",
+     "text": "A fast-growing, unwalled town of about 2,900 (AC 1000) in four quarters: Averoignian, Flaemish, a commercial quarter around a big market (local produce in the morning, caravan goods in the afternoon) and an entertainment quarter with good inns and the century-old Le Bataclan theatre. The province (about 36,700 people) farms the Isoile valley, grows vines in the northern hills and mines gold and silver in the southern ones. Its Propraetor, Pavel Bilaonov, is a capable career official appointed in 996 with Prince Etienne’s backing. Tension is rising: wizards like Thierry Fournier of Eyguières want new dominions here, and the Free Fundamentalist Farmers, led locally by Tomas “the Hammer” Delay, oppose any noble taking their land."
+    }
+   ]
+  },
+  {
+   "id": "taterhill",
+   "name": "Taterhill",
+   "kind": "town",
+   "x": 0.35982,
+   "y": 0.26627,
+   "summary": "Seat of a large farming free province between the Vesubian and the Isoile, just north of the capital.",
+   "area": "Taterhill Free Province",
+   "pages": "",
+   "fan": [
+    {
+     "title": "Taterhill, Free Province of",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/taterhll.html",
+     "text": "A town of about 2,900 (AC 1000) with Flaemish, Kaelic, Ethengarian and Thyatian quarters around a busy centre, seat of a province of some 71,000 people that grows enough food for its neighbours and exports the rest; ranches north of the Vesubian raise cattle and horses. Glantri’s only paved road, the Taterhill–Trintan Expressway, runs through it. The Propraetor, Saundra McIlvernock (appointed 999), is a proud Klantyrian of the House of Crownguard with forty years in government, known for disliking Averoignians."
+    }
+   ]
+  },
+  {
+   "id": "nyra",
+   "name": "Nyra",
+   "kind": "town",
+   "x": 0.35982,
+   "y": 0.31235,
+   "summary": "Seat of the free province south of the capital, where the produce of the Vesubian valley is gathered and shipped north.",
+   "area": "Nyra Free Province",
+   "pages": "",
+   "fan": [
+    {
+     "title": "Nyra, Free Province of",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/fp_nyra.html",
+     "text": "Nyra (about 2,500 people in AC 1000) is the seat of a rich, irrigated farming province of some 56,000. A ferry here carries the trail to Hightower, and the unpaved Alvarian Trail leads to New Alvar. The Propraetor, Thomas Paine, is a meticulous Fen bureaucrat, the highest-ranking Fen in the government, impatient with fools, nobles included. He works closely with Princess Carnelia and is on good terms with Princess Carlotina; Don Hippolito is a constant nuisance to him.",
+     "later": "Thar’s humanoid army crossed this region in 1007 and the plague that followed killed about a third of its people; Paine’s predecessor died fighting bugbears."
+    },
+    {
+     "title": "Nyra",
+     "author": "Robin",
+     "url": "https://pandius.com/nyra.html",
+     "text": "The Vesubian is navigable from the capital down to Trintan; the valley around Nyra exports fruit, vegetables and river fish across Glantri."
+    }
+   ]
+  },
+  {
+   "id": "moulins",
+   "name": "Moulins",
+   "kind": "town",
+   "x": 0.26081,
+   "y": 0.22347,
+   "summary": "Town of the free province west of New Averoigne, run for the Council but long under the d’Ambrevilles’ influence.",
+   "area": "Moulins Free Province",
+   "pages": "",
+   "fan": [
+    {
+     "title": "Nouvelle Averoigne",
+     "author": "Michael Berry",
+     "url": "https://pandius.com/navroign.html",
+     "text": "Moulins is a free province, administered for the Council, over which the d’Ambrevilles have long had indirect influence."
+    }
+   ]
+  }
+ ]
+}

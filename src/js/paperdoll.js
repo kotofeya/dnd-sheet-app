@@ -1,6 +1,26 @@
-// js/paperdoll.js — Модуль куклы экипировки персонажа
+// js/paperdoll.js — the equipment paperdoll: what is worn in each slot, the armour class it gives,
+// curses and charges
 
-const STANDARD_ARMORS = [
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    calculateModifier, clampInt, debouncedSave, escapeHtml, getCreatureStage, jsStr, okToDiscard,
+    refreshOrnaments, registerModalCloser, resetFormEdits, sheetAlert, sheetConfirm, watchFormEdits
+} from './state.js';
+import { ABILITY_KEYS } from './character-rules.js';
+import { updateCombatVitals } from './combat.js';
+import { canCharacterUseWeapon } from './weapons.js';
+import { RC_MAGIC_ITEMS } from './items-data.js';
+import {
+    addArmourFromCatalogue, addMagicFromCatalogue, addWeaponFromCatalogue, magicUsableNote
+} from './catalogue.js';
+import { openAddItemModal } from './item-editor.js';
+import { inventoryLocationName, syncInventoryUI } from './inventory.js';
+import { applyConDrain, updateClassStats } from './app.js';
+import { drawingFor, patchHtml } from './morph.js';
+
+
+export const STANDARD_ARMORS = [
     { id: 'suit_armor', name: 'Suit Armor', baseAC: 0, weight: 750, desc: 'Complete plate harness with full enclosed helm.' },
     { id: 'plate_mail', name: 'Plate Mail', baseAC: 3, weight: 500, desc: 'Plate breastplate and greaves with open helmet.' },
     { id: 'banded_mail', name: 'Banded Mail', baseAC: 4, weight: 450, desc: 'Chain mail with horizontal metal strips fastened into it.' },
@@ -10,13 +30,13 @@ const STANDARD_ARMORS = [
     { id: 'shield', name: 'Shield', acBonus: 1, weight: 100, desc: 'Grants -1 descending AC bonus (reduces AC by 1).' }
 ];
 
-let activeSelectingSlot = null;
-const PAPERDOLL_SLOTS = ['head', 'neck', 'cloak', 'mainHand', 'armor', 'offHand', 'ringLeft', 'belt', 'ringRight', 'hands', 'boots'];
+export let activeSelectingSlot = null;
+export const PAPERDOLL_SLOTS = ['head', 'neck', 'cloak', 'mainHand', 'armor', 'offHand', 'ringLeft', 'belt', 'ringRight', 'hands', 'boots'];
 // Slots whose items protect by being worn (rings and cloaks of protection, displacer cloak...).
-const WORN_SLOTS = ['ringLeft', 'ringRight', 'cloak', 'neck', 'head', 'belt', 'boots', 'hands'];
+export const WORN_SLOTS = ['ringLeft', 'ringRight', 'cloak', 'neck', 'head', 'belt', 'boots', 'hands'];
 
 // Bonus to every saving throw from worn magic items (ring of protection, etc.).
-function getEquippedSaveBonus(character) {
+export function getEquippedSaveBonus(character) {
     const pd = character && character.paperdoll;
     if (!pd) return 0;
     const mystic = (character.characterClass || character.class) === 'Mystic';
@@ -24,22 +44,21 @@ function getEquippedSaveBonus(character) {
     return worn + (mystic ? 0 : carriedActiveItems(character).reduce((s, it) => s + (Number(it.saveBonus) || 0), 0));
 }
 // Items that work without being worn ("works while carried"), if they are actually with the character.
-function carriedActiveItems(character) {
+export function carriedActiveItems(character) {
     const away = new Set(['Vault', ...((character && character.holdings) || []).map(h => h.id), ...((character && character.mounts) || []).map(m => m.id)]);
     return ((character && character.inventory) || []).filter(it => it && it.activeWhileCarried && !it.isArmor && !it.isShield && !away.has(it.location));
 }
-window.getEquippedSaveBonus = getEquippedSaveBonus;
 
 // Bonuses to particular saving throws only (saveBonusBy: { death, wands, paralysis, breath, spells }).
 // The Rules Cyclopedia's displacer cloak gives +2 vs. spells, wands/staves/rods and turn to stone.
-const SAVE_KEYS = ['death', 'wands', 'paralysis', 'breath', 'spells'];
-const KNOWN_SAVE_BONUS_BY = { misc_displacer_cloak: { wands: 2, paralysis: 2, spells: 2 } };
-function itemSaveBonusBy(it) {
+export const SAVE_KEYS = ['death', 'wands', 'paralysis', 'breath', 'spells'];
+export const KNOWN_SAVE_BONUS_BY = { misc_displacer_cloak: { wands: 2, paralysis: 2, spells: 2 } };
+export function itemSaveBonusBy(it) {
     if (!it) return null;
     if (it.saveBonusBy && typeof it.saveBonusBy === 'object') return it.saveBonusBy;
     return KNOWN_SAVE_BONUS_BY[it.catalogId] || null;          // items added before this existed
 }
-function getEquippedSaveBonuses(character) {
+export function getEquippedSaveBonuses(character) {
     const out = { death: 0, wands: 0, paralysis: 0, breath: 0, spells: 0 };
     const all = getEquippedSaveBonus(character);
     SAVE_KEYS.forEach(k => { out[k] += all; });
@@ -53,8 +72,7 @@ function getEquippedSaveBonuses(character) {
     });
     return out;
 }
-window.getEquippedSaveBonuses = getEquippedSaveBonuses;
-function saveBonusByTag(it) {
+export function saveBonusByTag(it) {
     const by = itemSaveBonusBy(it);
     if (!by) return '';
     const names = { death: 'death', wands: 'wands', paralysis: 'stone', breath: 'breath', spells: 'spells' };
@@ -62,10 +80,9 @@ function saveBonusByTag(it) {
     SAVE_KEYS.forEach(k => { const v = Number(by[k]) || 0; if (v) (groups[v] = groups[v] || []).push(names[k]); });
     return Object.entries(groups).map(([v, ks]) => `<span class="tag" style="color: var(--info);" title="Saving throw bonus">Saves +${v} vs ${ks.join(', ')}</span>`).join('');
 }
-window.saveBonusByTag = saveBonusByTag;
 
 // Does this inventory item belong in this paperdoll slot?
-function itemFitsSlot(item, slot) {
+export function itemFitsSlot(item, slot) {
     if (!item) return false;
     if (slot === 'armor') return Boolean(item.isArmor);
     if (slot === 'offHand') return Boolean(item.isShield) || (item.category === 'weapon' && item.weaponId && window.GlobalWeaponsDatabase?.[item.weaponId]?.type === '1h-melee');
@@ -75,7 +92,7 @@ function itemFitsSlot(item, slot) {
 }
 
 // Which paperdoll slots an item can go in (empty list = not wearable/holdable).
-function slotsForItem(item) {
+export function slotsForItem(item) {
     if (!item || item.isValuable || Number(item.valueGP) > 0) return [];
     if (item.isArmor) return ['armor'];
     if (item.isShield) return ['offHand'];
@@ -91,14 +108,14 @@ function slotsForItem(item) {
 }
 // Suits any class may wear (Blackmoor battle armour, pressure suits): not barred by the class's armour rules.
 // Mystics still never wear armour.
-function anyClassArmourOk(item, character) {
+export function anyClassArmourOk(item, character) {
     const cls = character?.characterClass || character?.class || '';
     return Boolean(item && item.isArmor && item.anyClass) && cls !== 'Mystic';
 }
-const SLOT_LABELS = { head: 'head', neck: 'neck', cloak: 'cloak', mainHand: 'main hand', armor: 'armour', offHand: 'off hand', ringLeft: 'left-hand ring', ringRight: 'right-hand ring', belt: 'belt', hands: 'hands', boots: 'feet' };
+export const SLOT_LABELS = { head: 'head', neck: 'neck', cloak: 'cloak', mainHand: 'main hand', armor: 'armour', offHand: 'off hand', ringLeft: 'left-hand ring', ringRight: 'right-hand ring', belt: 'belt', hands: 'hands', boots: 'feet' };
 
 // Equip an inventory item straight from the inventory list (or the catalogue).
-async function equipInventoryItem(index, wantSlot = null) {
+export async function equipInventoryItem(index, wantSlot = null) {
     if (!currentCharacter || !Array.isArray(currentCharacter.inventory)) return false;
     const item = currentCharacter.inventory[index];
     const slots = slotsForItem(item);
@@ -126,11 +143,9 @@ async function equipInventoryItem(index, wantSlot = null) {
     equipFromInventory(index);
     return true;
 }
-window.slotsForItem = slotsForItem;
-window.equipInventoryItem = equipInventoryItem;
 
 // Catalogue items that fit a slot, for the equip window.
-function catalogueChoicesForSlot(slot) {
+export function catalogueChoicesForSlot(slot) {
     const out = [];
     const db = window.GlobalWeaponsDatabase || {};
     if (slot === 'mainHand' || slot === 'offHand') {
@@ -156,24 +171,24 @@ function catalogueChoicesForSlot(slot) {
     return out;
 }
 // "Not usable by Magic-User" for catalogue items the character's class cannot use.
-function pdNotUsableText() {
+export function pdNotUsableText() {
     const cls = (currentCharacter && (currentCharacter.characterClass || currentCharacter.class)) || 'your class';
     return `Not usable by ${cls}`;
 }
-let paperdollModalAnyClassOnly = false;
-function renderSlotCatalogue() {
+export let paperdollModalAnyClassOnly = false;
+export function renderSlotCatalogue() {
     const list = document.getElementById('paperdoll-catalogue-list');
     if (!list || !activeSelectingSlot) return;
     const q = (document.getElementById('paperdoll-catalogue-search')?.value || '').trim().toLowerCase();
     const items = catalogueChoicesForSlot(activeSelectingSlot).filter(c => (!q || c.name.toLowerCase().includes(q)) && (!paperdollModalAnyClassOnly || c.anyClass));
-    list.innerHTML = items.length ? items.map(c => `
-        <button type="button" class="pd-cat-item" ${c.barred ? `disabled title="${escapeHtml(c.barred)}" style="opacity: .5; cursor: not-allowed;"` : `onclick="equipFromCatalogue('${c.kind}', '${c.id}')"`}>
+    patchHtml(list, items.length ? items.map(c => `
+        <button type="button" class="pd-cat-item" ${c.barred ? `disabled title="${escapeHtml(c.barred)}" style="opacity: .5; cursor: not-allowed;"` : `data-on-click="equipFromCatalogue('${jsStr(c.kind)}', '${jsStr(c.id)}')"`}>
             <span>${escapeHtml(c.name)}${c.cursed ? ' <span class="tag" style="color: var(--danger);">Cursed</span>' : ''}${c.barred ? ` <span class="tag" style="color: var(--danger);">${escapeHtml(c.barred)}</span>` : ''}${!c.barred && c.unusable ? ` <span class="tag pd-unusable" style="color: var(--warn-strong);" title="Your class cannot normally use this">${escapeHtml(c.unusable)}</span>` : ''}</span>
             <span class="eyebrow">${escapeHtml(c.note)}</span>
-        </button>`).join('') : '<div class="ledger-note">Nothing in the catalogue fits this slot.</div>';
+        </button>`).join('') : '<div class="ledger-note">Nothing in the catalogue fits this slot.</div>');
 }
 // Add a catalogue item to the inventory, then put it straight into the slot being chosen.
-function equipFromCatalogue(kind, id) {
+export function equipFromCatalogue(kind, id) {
     if (!currentCharacter || !activeSelectingSlot) return;
     const slot = activeSelectingSlot;
     if (!Array.isArray(currentCharacter.inventory)) currentCharacter.inventory = [];
@@ -190,27 +205,25 @@ function equipFromCatalogue(kind, id) {
     activeSelectingSlot = slot;
     equipFromInventory(idx);
 }
-window.renderSlotCatalogue = renderSlotCatalogue;
-window.equipFromCatalogue = equipFromCatalogue;
 
 // ---------------------------------------------------------------------------
 // Items that change ability scores ("Strength becomes 18", "+1 Dexterity").
 // They count while worn on the paperdoll, or while carried if the item says so.
 // The typed score stays the character's own; the modifier uses the changed score.
 // ---------------------------------------------------------------------------
-const ABILITY_PREFIX = { strength: 'str', intelligence: 'int', wisdom: 'wis', dexterity: 'dex', constitution: 'con', charisma: 'cha' };
+export const ABILITY_PREFIX = { strength: 'str', intelligence: 'int', wisdom: 'wis', dexterity: 'dex', constitution: 'con', charisma: 'cha' };
 // Catalogue items whose effect on a score the Rules Cyclopedia states outright.
-const CATALOGUE_ABILITY_MODS = {
+export const CATALOGUE_ABILITY_MODS = {
     misc_gauntlets_of_ogre_power: [{ ability: 'strength', mode: 'set', value: 18 }],
     ring_weakness: [{ ability: 'strength', mode: 'set', value: 3 }],            // cursed (RC p. 238)
 };
-function itemAbilityMods(item) {
+export function itemAbilityMods(item) {
     if (!item) return [];
     const list = Array.isArray(item.abilityMods) ? item.abilityMods : (CATALOGUE_ABILITY_MODS[item.catalogId] || []);
     return list.filter(m => m && ABILITY_KEYS.includes(m.ability) && Number.isFinite(Number(m.value)))
         .map(m => ({ ability: m.ability, mode: m.mode === 'set' ? 'set' : 'add', value: Number(m.value) }));
 }
-function abilityEffectsFor(character, key) {
+export function abilityEffectsFor(character, key) {
     const out = [];
     const push = (item, how) => itemAbilityMods(item).filter(m => m.ability === key).forEach(m => out.push({ ...m, name: item.name || 'Item', how }));
     const pd = character?.paperdoll || {};
@@ -219,14 +232,14 @@ function abilityEffectsFor(character, key) {
     return out;
 }
 // "Becomes N" effects take the highest such value; "changes by" effects are then added.
-function getEffectiveScore(character, key) {
+export function getEffectiveScore(character, key) {
     const base = Number(character?.abilities?.[key]?.score) || 10;
     const fx = abilityEffectsFor(character, key);
     const sets = fx.filter(f => f.mode === 'set').map(f => f.value);
     const score = (sets.length ? Math.max(...sets) : base) + fx.filter(f => f.mode === 'add').reduce((a, f) => a + f.value, 0);
     return Math.max(1, score);
 }
-function applyItemAbilityEffects(character = currentCharacter) {
+export function applyItemAbilityEffects(character = currentCharacter) {
     if (!character || !character.abilities) return;
     ABILITY_KEYS.forEach(key => {
         const a = character.abilities[key];
@@ -258,10 +271,9 @@ function applyItemAbilityEffects(character = currentCharacter) {
     });
     if (character === currentCharacter && typeof refreshOrnaments === 'function') { try { refreshOrnaments(); } catch (e) { /* ornaments are cosmetic */ } }
 }
-Object.assign(window, { itemAbilityMods, getEffectiveScore, applyItemAbilityEffects, abilityEffectsFor });
 
 // Equipment changed: saves, AC and the paperdoll all follow.
-function afterEquipChange() {
+export function afterEquipChange() {
     try { applyItemAbilityEffects(); } catch (e) { console.error(e); }
     if (typeof updateClassStats === 'function') { try { updateClassStats(); } catch (e) { console.error(e); syncPaperdollUI(); } }
     else syncPaperdollUI();
@@ -269,13 +281,13 @@ function afterEquipChange() {
 
 // Armour and shield rules come from the class data (armour: any / none / leather /
 // chainOrLighter, allowedShields), so new classes need no code changes here.
-function getArmourRule(character) {
+export function getArmourRule(character) {
     const cls = character?.characterClass || character?.class || 'Fighter';
     const data = window.ClassesDatabase?.[cls] || {};
     return { cls, armour: data.armour || 'any', shields: data.allowedShields !== false };
 }
 
-function isArmourAllowed(character, baseAC) {
+export function isArmourAllowed(character, baseAC) {
     const { armour } = getArmourRule(character);
     if (armour === 'none') return false;
     if (armour === 'leather') return Number(baseAC) >= 7;
@@ -283,7 +295,7 @@ function isArmourAllowed(character, baseAC) {
     return true;
 }
 
-function checkSlotRestriction(slot, character) {
+export function checkSlotRestriction(slot, character) {
     if (!character) return { allowed: true };
     const { cls, armour, shields } = getArmourRule(character);
 
@@ -298,18 +310,18 @@ function checkSlotRestriction(slot, character) {
     return { allowed: true };
 }
 
-// 1. Расчет нисходящего AC с учетом магии брони, щита и защитных колец/плащей
+// 1. Descending AC from armour, shield and protective rings and cloaks, with their magic
 // Rules Cyclopedia: "Mystics can never wear armor of any type, nor can they ever use protective
 // magical devices (such as rings, cloaks, etc.)". DD: no "armour class boosting items such as rings
 // of protection". So a mystic refuses shields and anything that improves AC or saving throws.
-function isProtectiveItem(it) {
+export function isProtectiveItem(it) {
     if (!it) return false;
     if (it.isShield === true || it.isArmor) return true;
     if (Number(it.acBonus) || Number(it.saveBonus) || it.saveBonusBy || (it.armourAC != null && it.armourAC !== '')) return true;
     if (Array.isArray(it.variants) && it.variants.some(v => Number(v.acBonus) || Number(v.saveBonus) || (v.armourAC != null && v.armourAC !== ''))) return true;
     return /\b(protection|displacement|defen[cs]e)\b/i.test(String(it.name || '')) && !/\bscroll\b/i.test(String(it.name || ''));
 }
-function itemRestriction(item, slot, character) {
+export function itemRestriction(item, slot, character) {
     const cls = character?.characterClass || character?.class || '';
     if (!item) return '';
     // Centaur barding (PC1 Table 19) fits only a centaur, and a centaur's body armour must be barding.
@@ -329,18 +341,18 @@ function itemRestriction(item, slot, character) {
 
 // Natural (unarmoured) AC: mystics by level (DD Table 4-8); creature heroes such as the
 // centaur by stage (PC1: AC 8 while young, AC 7 after). null = ordinary AC 9.
-function getNaturalArmourClass(character) {
+export function getNaturalArmourClass(character) {
     const info = window.ClassesDatabase?.[character.characterClass];
     if (!info) return null;
-    const lvl = window.clampInt(character.level, 1, 36, 1);
+    const lvl = clampInt(character.level, 1, 36, 1);
     if (info.mysticTable) return info.mysticTable.armourClass[lvl] ?? 9;
-    const stage = typeof window.getCreatureStage === 'function' ? window.getCreatureStage(character) : null;
+    const stage = typeof getCreatureStage === 'function' ? getCreatureStage(character) : null;
     if (stage && stage.armourClass !== undefined) return stage.armourClass;
     if (Array.isArray(info.naturalArmourByLevel) && info.naturalArmourByLevel[lvl] !== undefined) return info.naturalArmourByLevel[lvl];
     return info.naturalArmourClass ?? null;
 }
 
-function calculateEquippedArmorAC(character) {
+export function calculateEquippedArmorAC(character) {
     if (!character) return 9;
     const natural = getNaturalArmourClass(character);
     if (!character.paperdoll) return natural ?? 9;
@@ -348,7 +360,7 @@ function calculateEquippedArmorAC(character) {
     // Unarmoured AC is 9 unless the class has a natural AC.
     let baseAC = natural ?? 9;
 
-    // Доспех: базовый AC минус магический бонус (в BECMI +1 к доспеху улучшает AC, т.е. вычитает 1)
+    // Armour: its base AC minus its magic bonus (in BECMI, armour +1 improves AC by 1, i.e. subtracts 1)
     if (pd.armor) {
         const armorBase = pd.armor.baseAC !== undefined ? Number(pd.armor.baseAC) : 7;
         const armorMagic = Number(pd.armor.magicBonus) || 0;
@@ -360,13 +372,13 @@ function calculateEquippedArmorAC(character) {
     const bracers = activeBracers(character);
     if (bracers) baseAC = Math.min(baseAC, Number(bracers.armourAC));
 
-    // Щит: дает базовый -1 AC, плюс дополнительный бонус зачарования
+    // Shield: −1 AC, plus its enchantment
     if (pd.offHand && pd.offHand.isShield && (character.characterClass || character.class) !== 'Mystic') {
         const shieldBonus = 1 + (Number(pd.offHand.magicBonus) || 0);
         baseAC -= shieldBonus;
     }
 
-    // Защитные кольца и плащи (Ring of Protection / Cloak of Protection)
+    // Protective rings and cloaks (Ring of Protection, Cloak of Protection)
     let protectionBonus = 0;
     const mystic = (character.characterClass || character.class) === 'Mystic';
     WORN_SLOTS.forEach(slot => {
@@ -386,13 +398,13 @@ function calculateEquippedArmorAC(character) {
 }
 
 // Worn bracers of defense, if they are working (no armour worn, no shield carried).
-function wornBracers(character) {
+export function wornBracers(character) {
     const pd = character && character.paperdoll;
     if (!pd) return null;
     for (const slot of WORN_SLOTS) { const it = pd[slot]; if (it && it.armourAC != null && it.armourAC !== '') return it; }
     return null;
 }
-function activeBracers(character) {
+export function activeBracers(character) {
     const it = wornBracers(character);
     const pd = character && character.paperdoll;
     if (!it || pd.armor || isShieldItem(pd.offHand)) return null;
@@ -400,7 +412,7 @@ function activeBracers(character) {
 }
 
 // Only real shields improve AC from the off hand (a torch or dagger does not).
-function isShieldItem(item) {
+export function isShieldItem(item) {
     if (!item) return false;
     if (item.isShield === true || item.acBonus !== undefined) return true;
     return /\bshield\b/i.test(String(item.name || ''));
@@ -413,7 +425,7 @@ function isShieldItem(item) {
 // Catalogue items saved with effects they should not have (fixed in the catalogue later):
 // an ointment of blessing only helps for 1 turn after use; a ring of spell turning works
 // 2d6 times a day (not a store of charges); a ring of wishes holds 1-4 wishes, not 1-10.
-function fixCatalogueItemData(character) {
+export function fixCatalogueItemData(character) {
     const all = [...((character && character.inventory) || []), ...Object.values((character && character.paperdoll) || {})].filter(Boolean);
     all.forEach(it => {
         if (it.catalogId === 'misc_ointment_blessing') { delete it.acBonus; delete it.saveBonus; }
@@ -421,9 +433,8 @@ function fixCatalogueItemData(character) {
         if (it.catalogId === 'ring_wishes' && Number(it.charges) > 4) it.charges = 4;
     });
 }
-window.fixCatalogueItemData = fixCatalogueItemData;
 
-function migrateLegacyEquipment(character) {
+export function migrateLegacyEquipment(character) {
     try { fixCatalogueItemData(character); } catch (e) { console.error(e); }
     if (!character || character.equipmentVersion >= 2) return;
     const pd = character.paperdoll;
@@ -438,15 +449,14 @@ function migrateLegacyEquipment(character) {
     }
     character.equipmentVersion = 2;
 }
-window.migrateLegacyEquipment = migrateLegacyEquipment;
 
-// 2. Снятие предмета с защитой от проклятия
-async function unequipSlot(slotKey) {
+// 2. Taking an item off, unless it is cursed
+export async function unequipSlot(slotKey) {
     if (!currentCharacter || !currentCharacter.paperdoll) return;
     const item = currentCharacter.paperdoll[slotKey];
     if (!item) return;
 
-    // Проверка проклятия (Rules Cyclopedia: нельзя снять без Remove Curse)
+    // Cursed items (Rules Cyclopedia): they cannot be taken off without remove curse
     if (item.isCursed) {
         const override = await sheetConfirm(
             `CURSED ITEM COMPULSION!\n${item.name} is cursed and magically binds to you. You cannot voluntarily remove or discard it.\n\nCast "Remove Curse" to break the attunement and unequip?`
@@ -454,7 +464,7 @@ async function unequipSlot(slotKey) {
         if (!override) return;
     }
 
-    // Возврат в инвентарь
+    // Back into the inventory
     if (!Array.isArray(currentCharacter.inventory)) currentCharacter.inventory = [];
     const { id: _id, uid: _uid, ...back } = item;
     currentCharacter.inventory.push({ ...back, location: 'Backpack', qty: 1 });
@@ -465,8 +475,8 @@ async function unequipSlot(slotKey) {
     if (typeof debouncedSave === 'function') debouncedSave();
 }
 
-// 3. Расход зарядов жезлов / посохов в кукле
-function spendItemCharge(slotKey) {
+// 3. Using a charge of a worn wand or staff
+export function spendItemCharge(slotKey) {
     if (!currentCharacter || !currentCharacter.paperdoll?.[slotKey]) return;
     const item = currentCharacter.paperdoll[slotKey];
     if (item.charges === undefined || item.charges === null) return;
@@ -483,8 +493,8 @@ function spendItemCharge(slotKey) {
     if (typeof debouncedSave === 'function') debouncedSave();
 }
 
-// 4. Отрисовка слотов куклы с отображением бонусов и зарядов
-function syncPaperdollUI() {
+// 4. Drawing the slots, with their bonuses and charges
+export function syncPaperdollUI() {
     if (!currentCharacter) return;
     if (!currentCharacter.paperdoll) {
         currentCharacter.paperdoll = {
@@ -496,7 +506,7 @@ function syncPaperdollUI() {
     if (!('hands' in currentCharacter.paperdoll)) currentCharacter.paperdoll.hands = null;
 
     function renderPaperdollEffectsList() {
-    const list = document.getElementById('paperdoll-effects-list');
+    const list = drawingFor(document.getElementById('paperdoll-effects-list'));
     const countBadge = document.getElementById('active-magic-count');
     if (!list || !currentCharacter) return;
 
@@ -536,7 +546,7 @@ function syncPaperdollUI() {
         const chargeBlock = item.charges !== undefined && item.charges !== null
             ? `<div style="display: flex; align-items: center; gap: 4px;">
                  <span style="font-size: 0.75rem; color: var(--accent-gold); font-weight: bold; display: inline-flex; align-items: center; gap: 3px;">${getIcon('zap', 13)} ${item.charges} charges</span>
-                 <button type="button" class="btn btn-sm" onclick="spendItemCharge('${slot}')" title="Spend one charge of ${escapeHtml(item.name)}" ${Number(item.charges) <= 0 ? 'disabled' : ''}>Use charge</button>
+                 <button type="button" class="btn btn-sm" data-on-click="spendItemCharge('${jsStr(slot)}')" title="Spend one charge of ${escapeHtml(item.name)}" ${Number(item.charges) <= 0 ? 'disabled' : ''}>Use charge</button>
                </div>`
             : '';
 
@@ -560,7 +570,7 @@ function syncPaperdollUI() {
                 const long = String(item.desc).length > 260;
                 const open = pdOpenEffects.has(slot);
                 return `<div id="pd-eff-${slot}" class="pd-effect-desc${long && !open ? ' clamped' : ''}">${escapeHtml(item.desc)}</div>`
-                    + (long ? `<button type="button" class="pd-more-btn" onclick="togglePdEffectText('${slot}')" aria-expanded="${open}" aria-controls="pd-eff-${slot}">${open ? 'Less' : 'More'}</button>` : '');
+                    + (long ? `<button type="button" class="pd-more-btn" data-on-click="togglePdEffectText('${jsStr(slot)}')" aria-expanded="${open}" aria-controls="pd-eff-${slot}">${open ? 'Less' : 'More'}</button>` : '');
             })() : ''}
         `;
         list.appendChild(row);
@@ -576,8 +586,8 @@ function syncPaperdollUI() {
         } else if (cls === 'Magic-User') {
             warnBadge.innerText = 'Magic-User: No Armour or Shields';
             warnBadge.style.display = 'inline-block';
-        } else if (cls === 'Thief') {
-            warnBadge.innerText = 'Thief: Leather Armor Only (No Shields)';
+        } else if (cls === 'Thief' || cls === 'Assassin') {
+            warnBadge.innerText = `${cls}: Leather Armour Only (No Shields)`;
             warnBadge.style.display = 'inline-block';
         } else {
             warnBadge.style.display = 'none';
@@ -622,7 +632,7 @@ function syncPaperdollUI() {
             if (item.isCursed) displayTitle = 'Cursed: ' + displayTitle;
             if (item.charges !== undefined && item.charges !== null) displayTitle += ` (${item.charges} charges)`;
 
-            if (contentEl) { contentEl.innerHTML = skullHtml + nameHtml + chargesHtml; contentEl.title = displayTitle; }
+            if (contentEl) { patchHtml(contentEl, skullHtml + nameHtml + chargesHtml); contentEl.title = displayTitle; }
             el.title = `${displayTitle}: click for details, swap or unequip`;
             if (item.isCursed) el.style.borderColor = 'var(--danger)';
             else el.style.borderColor = (Number(item.magicBonus) > 0) ? 'var(--info)' : 'var(--accent-gold)';
@@ -643,7 +653,7 @@ function syncPaperdollUI() {
     renderPaperdollEffectsList();
 }
 
-function handleSlotClick(slotKey) {
+export function handleSlotClick(slotKey) {
     if (!currentCharacter) return;
     const restriction = checkSlotRestriction(slotKey, currentCharacter);
     if (!restriction.allowed) {
@@ -665,9 +675,9 @@ function handleSlotClick(slotKey) {
 
 }
 
-let pdShowAllItems = false;          // "Show all items" in the equip window (off: only items that fit)
-let pdModalOpts = {};
-function openPaperdollModal(slotKey, opts = {}) {
+export let pdShowAllItems = false;          // "Show all items" in the equip window (off: only items that fit)
+export let pdModalOpts = {};
+export function openPaperdollModal(slotKey, opts = {}) {
     activeSelectingSlot = slotKey;
     pdModalOpts = opts || {};
     pdShowAllItems = false;
@@ -676,32 +686,11 @@ function openPaperdollModal(slotKey, opts = {}) {
     const titleEl = document.getElementById('paperdoll-modal-title');
     const warnEl = document.getElementById('paperdoll-modal-warning');
     const container = document.getElementById('paperdoll-options-container');
-    const baseSelect = document.getElementById('custom-armor-base');
-    const shieldGroup = document.getElementById('custom-slot-shield-group');
-    const shieldBox = document.getElementById('custom-slot-shield');
 
     if (!modal || !container) return;
 
     if (warnEl) warnEl.style.display = 'none';
     if (titleEl) titleEl.innerText = `Equip: ${SLOT_LABELS[slotKey] || slotKey}`;
-    if (baseSelect) { baseSelect.style.display = (slotKey === 'armor') ? 'block' : 'none'; baseSelect.value = '7'; }
-    const isMystic = (currentCharacter.characterClass || currentCharacter.class) === 'Mystic';
-    if (shieldGroup) shieldGroup.style.display = (slotKey === 'offHand' && !isMystic) ? 'flex' : 'none';
-    if (shieldBox) shieldBox.checked = false;
-
-    // Сброс полей
-    safeSetVal('custom-slot-name', '');
-    safeSetVal('custom-slot-weight', 0);
-    safeSetVal('custom-slot-magic', '0');
-    safeSetVal('custom-slot-charges', '');
-    safeSetVal('custom-slot-desc', '');
-    const cursedBox = document.getElementById('custom-slot-cursed');
-    if (cursedBox) cursedBox.checked = false;
-    const concBox = document.getElementById('custom-slot-concentration');
-    if (concBox) concBox.checked = false;
-    const customBox = document.getElementById('pd-custom');
-    if (customBox) customBox.open = false;
-
     container.innerHTML = '';
     const cls = currentCharacter.characterClass || currentCharacter.class || 'Fighter';
 
@@ -762,7 +751,7 @@ function openPaperdollModal(slotKey, opts = {}) {
         const sec = document.createElement('div');
         sec.innerHTML = `
             <div class="pd-section-head"><span class="pd-section-title">From your inventory</span>
-                <label class="pd-show-all"><input type="checkbox" id="pd-show-all" onchange="setPdShowAll(this.checked)"> Show all items</label></div>
+                <label class="pd-show-all"><input type="checkbox" id="pd-show-all" data-on-change="setPdShowAll(this.checked)"> Show all items</label></div>
             <div id="pd-inv-list" class="pd-inv-list"></div>`;
         container.appendChild(sec);
     }
@@ -774,12 +763,12 @@ function openPaperdollModal(slotKey, opts = {}) {
         const sec = document.createElement('div');
         sec.innerHTML = `
             <div class="pd-section-title">From the catalogue</div>
-            <input type="search" id="paperdoll-catalogue-search" class="stat-input arc-input" placeholder="Search ${catChoices.length} items" aria-label="Search the catalogue" oninput="renderSlotCatalogue()" style="margin: 4px 0;">
+            <input type="search" id="paperdoll-catalogue-search" class="stat-input arc-input" placeholder="Search ${catChoices.length} items" aria-label="Search the catalogue" data-on-input="renderSlotCatalogue()" style="margin: 4px 0;">
             <div id="paperdoll-catalogue-list" class="pd-cat-list"></div>`;
         container.appendChild(sec);
     } else if (slotKey === 'armor' || slotKey === 'offHand') {
         const sec = document.createElement('div');
-        sec.innerHTML = `<button type="button" class="btn btn-sm" onclick="closePaperdollModal(); openCatalogue('forge')">Make magic ${slotKey === 'armor' ? 'armour' : 'shield'} in the Magic forge</button>`;
+        sec.innerHTML = `<button type="button" class="btn btn-sm" data-on-click="closePaperdollModal(); openCatalogue('forge')">Make magic ${slotKey === 'armor' ? 'armour' : 'shield'} in the Magic forge</button>`;
         container.appendChild(sec);
     }
 
@@ -793,7 +782,7 @@ function openPaperdollModal(slotKey, opts = {}) {
 }
 
 // The inventory part of the equip window.
-function renderSlotInventory() {
+export function renderSlotInventory() {
     const list = document.getElementById('pd-inv-list');
     const slotKey = activeSelectingSlot;
     if (!list || !slotKey || !currentCharacter) return;
@@ -825,16 +814,16 @@ function renderSlotInventory() {
         list.appendChild(btn);
     });
 }
-function setPdShowAll(on) { pdShowAllItems = Boolean(on); renderSlotInventory(); }
+export function setPdShowAll(on) { pdShowAllItems = Boolean(on); renderSlotInventory(); }
 
 // ---------------------------------------------------------------------------
 // The small menu on a filled slot: Details, Swap…, Unequip.
-let pdMenuJustClosed = null;
-function closeSlotMenu() {
+export let pdMenuJustClosed = null;
+export function closeSlotMenu() {
     const m = document.getElementById('pd-slot-menu');
     if (m) m.remove();
 }
-function openSlotMenu(slotKey) {
+export function openSlotMenu(slotKey) {
     const item = currentCharacter && currentCharacter.paperdoll && currentCharacter.paperdoll[slotKey];
     const slotEl = document.getElementById(`slot-${slotKey}`);
     if (!item || !slotEl) return;
@@ -848,9 +837,9 @@ function openSlotMenu(slotKey) {
     m.setAttribute('aria-label', `${item.name} (${SLOT_LABELS[slotKey] || slotKey})`);
     m.innerHTML = `
         <div class="pd-menu-title" title="${escapeHtml(item.name)}">${item.isCursed ? getIcon('skull', 12) + ' ' : ''}${escapeHtml(item.name)}</div>
-        <button type="button" role="menuitem" class="btn btn-sm" onclick="pdMenuDetails('${slotKey}')">Details</button>
-        <button type="button" role="menuitem" class="btn btn-sm" onclick="pdMenuSwap('${slotKey}')">Swap…</button>
-        <button type="button" role="menuitem" class="btn btn-sm btn-danger" onclick="pdMenuUnequip('${slotKey}')">Unequip</button>`;
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="pdMenuDetails('${jsStr(slotKey)}')">Details</button>
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="pdMenuSwap('${jsStr(slotKey)}')">Swap…</button>
+        <button type="button" role="menuitem" class="btn btn-sm btn-danger" data-on-click="pdMenuUnequip('${jsStr(slotKey)}')">Unequip</button>`;
     document.body.appendChild(m);
     const r = slotEl.getBoundingClientRect();
     const w = m.offsetWidth, h = m.offsetHeight;
@@ -861,7 +850,7 @@ function openSlotMenu(slotKey) {
     m.style.top = `${top}px`;
     m.querySelector('button')?.focus();
 }
-function pdItemDetailsText(item, slotKey) {
+export function pdItemDetailsText(item, slotKey) {
     const lines = [`${item.name} (${SLOT_LABELS[slotKey] || slotKey})`];
     const facts = [];
     if (Number(item.magicBonus)) facts.push(`${Number(item.magicBonus) > 0 ? '+' : ''}${Number(item.magicBonus)} magic`);
@@ -877,12 +866,12 @@ function pdItemDetailsText(item, slotKey) {
     if (item.desc) lines.push('', item.desc);
     return lines.join('\n');
 }
-function pdMenuDetails(slotKey) {
+export function pdMenuDetails(slotKey) {
     const item = currentCharacter?.paperdoll?.[slotKey];
     closeSlotMenu();
     if (item) sheetAlert(pdItemDetailsText(item, slotKey));
 }
-async function pdMenuSwap(slotKey) {
+export async function pdMenuSwap(slotKey) {
     const item = currentCharacter?.paperdoll?.[slotKey];
     closeSlotMenu();
     if (!item) return;
@@ -894,20 +883,20 @@ async function pdMenuSwap(slotKey) {
     const restricted = !checkSlotRestriction(slotKey, currentCharacter).allowed;
     openPaperdollModal(slotKey, restricted && slotKey === 'armor' ? { anyClassOnly: true } : {});
 }
-function pdMenuUnequip(slotKey) { closeSlotMenu(); unequipSlot(slotKey); }
+export function pdMenuUnequip(slotKey) { closeSlotMenu(); unequipSlot(slotKey); }
 // A click anywhere else closes the menu.
 document.addEventListener('pointerdown', e => {
     const m = document.getElementById('pd-slot-menu');
-    if (!m || m.contains(e.target)) return;
+    if (!m || m.contains(/** @type {Node} */ (e.target))) return;
     const slotEl = document.getElementById(`slot-${m.dataset.slot}`);
-    if (slotEl && slotEl.contains(e.target)) pdMenuJustClosed = { slot: m.dataset.slot, t: Date.now() };
+    if (slotEl && slotEl.contains(/** @type {Node} */ (e.target))) pdMenuJustClosed = { slot: m.dataset.slot, t: Date.now() };
     closeSlotMenu();
 }, true);
 window.addEventListener('resize', closeSlotMenu);
 document.addEventListener('scroll', closeSlotMenu, true);
 
 // The worn item goes back to the backpack when something else is put in its slot.
-function pdStowCurrent(slotKey) {
+export function pdStowCurrent(slotKey) {
     const pd = currentCharacter && currentCharacter.paperdoll;
     const cur = pd && pd[slotKey];
     if (!cur) return;
@@ -918,8 +907,8 @@ function pdStowCurrent(slotKey) {
 }
 
 // Longer effect text folds open and shut.
-const pdOpenEffects = new Set();
-function togglePdEffectText(slot) {
+export const pdOpenEffects = new Set();
+export function togglePdEffectText(slot) {
     const el = document.getElementById(`pd-eff-${slot}`);
     if (!el) return;
     const open = el.classList.contains('clamped');
@@ -928,9 +917,8 @@ function togglePdEffectText(slot) {
     const btn = el.nextElementSibling;
     if (btn && btn.classList.contains('pd-more-btn')) { btn.textContent = open ? 'Less' : 'More'; btn.setAttribute('aria-expanded', String(open)); }
 }
-Object.assign(window, { setPdShowAll, openSlotMenu, closeSlotMenu, pdMenuDetails, pdMenuSwap, pdMenuUnequip, togglePdEffectText, renderSlotInventory });
 
-function equipFromInventory(invIndex) {
+export function equipFromInventory(invIndex) {
     if (!currentCharacter || !activeSelectingSlot) return;
     const item = currentCharacter.inventory[invIndex];
     if (!item) return;
@@ -977,22 +965,28 @@ function equipFromInventory(invIndex) {
     if (typeof debouncedSave === 'function') debouncedSave();
 }
 
-// (renderPaperdollEffectsList is local to syncPaperdollUI; exporting it here threw a ReferenceError at load.)
-
-function closePaperdollModal() {
+export function closePaperdollModal() {
     const modal = document.getElementById('paperdoll-modal');
     if (modal) modal.style.display = 'none';
     resetFormEdits(pdCustomForm());
     activeSelectingSlot = null;
 }
-function pdCustomForm() { return document.getElementById('pd-custom') || document.querySelector('#paperdoll-modal .card'); }
+export function pdCustomForm() { return null; }   // the slot window no longer has a form of its own
+// "Make a new item for this slot": the item window, set up for this slot; the item is equipped once added.
+export function pdNewItemForSlot() {
+    const slot = activeSelectingSlot;
+    if (!slot) return;
+    const kind = { armor: 'armour', offHand: 'shield', mainHand: 'weapon', ringLeft: 'ring', ringRight: 'ring' }[slot] || 'worn';
+    closePaperdollModal();
+    openAddItemModal(kind, { kind, equipSlot: slot, slot, magic: kind === 'ring' || kind === 'worn' });
+}
 // Esc or a click outside: the custom-item form asks before throwing away what was typed.
-async function pdCloseModalAsk() {
+export async function pdCloseModalAsk() {
     if (!(await okToDiscard(pdCustomForm()))) return;
     closePaperdollModal();
 }
 
-function handlePaperdollModalBackdrop(event) {
+export function handlePaperdollModalBackdrop(event) {
     if (event.target && event.target.id === 'paperdoll-modal') pdCloseModalAsk();
 }
 if (typeof registerModalCloser === 'function') {
@@ -1000,7 +994,7 @@ if (typeof registerModalCloser === 'function') {
     registerModalCloser('pd-slot-menu', closeSlotMenu);
 }
 
-function equipStandardArmor(armorData) {
+export function equipStandardArmor(armorData) {
     if (!currentCharacter) return;
     const cls = currentCharacter.characterClass || currentCharacter.class || 'Fighter';
     const raceSize = cls === 'Halfling' ? 'Halfling' : 'Human';
@@ -1020,7 +1014,7 @@ function equipStandardArmor(armorData) {
     if (typeof debouncedSave === 'function') debouncedSave();
 }
 
-function equipShieldItem(shieldData) {
+export function equipShieldItem(shieldData) {
     if (!currentCharacter) return;
     pdStowCurrent('offHand');
     currentCharacter.paperdoll.offHand = {
@@ -1037,59 +1031,18 @@ function equipShieldItem(shieldData) {
     if (typeof debouncedSave === 'function') debouncedSave();
 }
 
-function equipCustomItem() {
-    if (!currentCharacter || !activeSelectingSlot) return;
-    const name = document.getElementById('custom-slot-name')?.value.trim();
-    const weight = Number(document.getElementById('custom-slot-weight')?.value) || 0;
-    const magicBonus = Number(document.getElementById('custom-slot-magic')?.value) || 0;
-    const isCursed = document.getElementById('custom-slot-cursed')?.checked || false;
-    const concentration = document.getElementById('custom-slot-concentration')?.checked || false;
-    const desc = document.getElementById('custom-slot-desc')?.value.trim() || '';
-    const chargesVal = document.getElementById('custom-slot-charges')?.value;
-    const armorBase = Number(document.getElementById('custom-armor-base')?.value);
-    const markedShield = document.getElementById('custom-slot-shield')?.checked || false;
-    const charges = (chargesVal !== '' && !isNaN(chargesVal)) ? Number(chargesVal) : undefined;
 
-    if (!name) return;
-    const customBlock = itemRestriction({ name, isShield: activeSelectingSlot === 'offHand' && (markedShield || isShieldItem({ name })) }, activeSelectingSlot, currentCharacter);
-    if (customBlock) {
-        const warn = document.getElementById('paperdoll-modal-warning');
-        if (warn) { warn.textContent = customBlock; warn.style.display = 'block'; }
-        return;
-    }
-    if (activeSelectingSlot === 'armor' && !isArmourAllowed(currentCharacter, Number.isFinite(armorBase) ? armorBase : 7)) {
-        const warn = document.getElementById('paperdoll-modal-warning');
-        if (warn) {
-            warn.textContent = `${currentCharacter.characterClass} cannot wear that armour type (${ClassesDatabase[currentCharacter.characterClass]?.allowedArmor || 'restricted'}).`;
-            warn.style.display = 'block';
-        }
-        return;
-    }
-
-    pdStowCurrent(activeSelectingSlot);
-    currentCharacter.paperdoll[activeSelectingSlot] = {
-        name,
-        weight,
-        magicBonus,
-        isCursed,
-        concentration,
-        charges,
-        desc,
-        isShield: activeSelectingSlot === 'offHand' && (markedShield || isShieldItem({ name })),
-        // RAW armour AC from the armour-type picker; the enchantment is applied once later.
-        baseAC: activeSelectingSlot === 'armor' ? (Number.isFinite(armorBase) ? armorBase : 7) : undefined
-    };
-
-    closePaperdollModal();
-    afterEquipChange();
-    if (typeof syncInventoryUI === 'function') syncInventoryUI();
-    if (typeof debouncedSave === 'function') debouncedSave();
-}
-
-window.handleSlotClick = handleSlotClick;
-window.closePaperdollModal = closePaperdollModal;
-window.handlePaperdollModalBackdrop = handlePaperdollModalBackdrop;
-window.equipCustomItem = equipCustomItem;
-window.syncPaperdollUI = syncPaperdollUI;
-window.calculateEquippedArmorAC = calculateEquippedArmorAC;
-window.spendItemCharge = spendItemCharge;
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    getEquippedSaveBonus, carriedActiveItems, itemSaveBonusBy, getEquippedSaveBonuses, saveBonusByTag,
+    itemFitsSlot, slotsForItem, anyClassArmourOk, equipInventoryItem, catalogueChoicesForSlot,
+    pdNotUsableText, renderSlotCatalogue, equipFromCatalogue, itemAbilityMods, abilityEffectsFor,
+    getEffectiveScore, applyItemAbilityEffects, afterEquipChange, getArmourRule, isArmourAllowed,
+    checkSlotRestriction, isProtectiveItem, itemRestriction, getNaturalArmourClass,
+    calculateEquippedArmorAC, wornBracers, activeBracers, isShieldItem, fixCatalogueItemData,
+    migrateLegacyEquipment, unequipSlot, spendItemCharge, syncPaperdollUI, handleSlotClick,
+    openPaperdollModal, renderSlotInventory, setPdShowAll, closeSlotMenu, openSlotMenu,
+    pdItemDetailsText, pdMenuDetails, pdMenuSwap, pdMenuUnequip, pdStowCurrent, togglePdEffectText,
+    equipFromInventory, closePaperdollModal, pdCustomForm, pdNewItemForSlot, pdCloseModalAsk,
+    handlePaperdollModalBackdrop, equipStandardArmor, equipShieldItem
+});

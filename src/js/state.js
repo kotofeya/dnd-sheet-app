@@ -1,4 +1,8 @@
-// Глобальные базы данных и состояние
+// js/state.js — what every part of the sheet shares: the character being edited, the rule
+// databases, saving, escaping text for markup (escapeHtml, safeHtml), and the sheet's own dialogs
+
+import { registerActions } from './actions.js';
+
 window.ClassesDatabase = {};
 window.GlobalDeitiesDatabase = {};
 window.GlobalWeaponsDatabase = {};
@@ -15,7 +19,7 @@ window.RULESET = {
 
 // Debounce with flush()/cancel(): flush() runs a pending call immediately
 // (used before switching characters), cancel() drops it (used before delete).
-function debounce(func, delay) {
+export function debounce(func, delay) {
     let timeout = null;
     let lastArgs = [];
     const debounced = function (...args) {
@@ -33,35 +37,119 @@ function debounce(func, delay) {
     return debounced;
 }
 
-const debouncedSave = debounce(() => {
-    if (typeof window.saveChanges === 'function') window.saveChanges();
+// What saving the character means is up to the sheet (js/app.js tells it with setSaveHandler), so
+// this file, which every part of the sheet uses, depends on none of them.
+let saveHandler = null;
+export function setSaveHandler(fn) { saveHandler = fn; }
+export const debouncedSave = debounce(() => {
+    if (typeof saveHandler === 'function') saveHandler();
 }, 500);
 
-function safeSetVal(id, val) {
+export function safeSetVal(id, val) {
     const el = document.getElementById(id);
     if (el) el.value = (val !== undefined && val !== null) ? val : '';
 }
 
-function safeSetText(id, text) {
+export function safeSetText(id, text) {
     const el = document.getElementById(id);
     if (el) el.innerText = (text !== undefined && text !== null) ? text : '';
 }
 
 // Escape any user-supplied text before it goes into an innerHTML template.
-const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-function escapeHtml(value) {
+export const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, ch => HTML_ESCAPES[ch]);
 }
 
+// Text placed inside a quoted argument of a control's action (js/actions.js), such as the id in
+// data-on-click: fn('…'). It is escaped for the action's quotes first and then for the attribute,
+// so a quote or backslash in a name cannot end the argument early.
+export function jsStr(value) {
+    const s = String(value ?? '').replace(/[\\'"]/g, ch => `\\${ch}`).replace(/\n/g, '\\n').replace(/\r/g, '\\r');
+    return escapeHtml(s);
+}
+
+// ---- Markup that escapes by itself ---------------------------------------------------------------
+//     el.innerHTML = safeHtml`<b>${name}</b> ${trustedHtml(getIcon('edit', 14))}`;
+// (a control's action in such a template, data-on-click: open('${id}'), needs no jsStr either).
+// Every ${…} is escaped for where it stands, without escapeHtml or jsStr: text and attributes get
+// escapeHtml, a quoted argument in a data-on-* action gets jsStr, a bare one must be a number or
+// true/false (anything else is written as a quoted text). Lists are joined (no .join('') needed),
+// null, undefined and false leave nothing, and the result of another safeHtml`…` or of
+// trustedHtml(markup the sheet itself made, such as an icon) goes in as it is.
+export class SafeHtml {
+    constructor(s) { this.s = s; }
+    toString() { return this.s; }
+}
+export function trustedHtml(markup) { return markup instanceof SafeHtml ? markup : new SafeHtml(String(markup ?? '')); }
+
+// Where each ${…} of a template stands, worked out once per template (the strings of one template
+// are the same object every time it runs).
+export const SAFE_HTML_PLACES = new WeakMap();
+export function safeHtmlPlaces(strings) {
+    let places = SAFE_HTML_PLACES.get(strings);
+    if (places) return places;
+    places = [];
+    let state = 'text', quote = '', attr = '', jsQuote = false, afterEq = false;
+    for (let k = 0; k < strings.length; k++) {
+        const s = strings[k];
+        for (let i = 0; i < s.length; i++) {
+            const c = s[i];
+            if (state === 'text') {
+                if (c === '<' && /[A-Za-z/!]/.test(s[i + 1] || '')) { state = 'tag'; afterEq = false; }
+            } else if (state === 'tag') {
+                if (c === '>') state = 'text';
+                else if (c === '"' || c === "'") {
+                    if (afterEq) { state = 'attr'; quote = c; jsQuote = false; afterEq = false; }
+                } else if (c === '=') {
+                    afterEq = true;
+                    const m = /([\w:-]+)\s*$/.exec(s.slice(0, i));
+                    attr = m ? m[1].toLowerCase() : '';
+                } else if (!/\s/.test(c)) afterEq = false;
+            } else if (state === 'attr') {
+                if (c === quote) state = 'tag';
+                else if (c === "'" && attr.startsWith('data-on-') && s[i - 1] !== '\\') jsQuote = !jsQuote;
+            }
+        }
+        if (k < strings.length - 1) {
+            if (state === 'attr' && attr.startsWith('data-on-')) places.push(jsQuote ? 'action-text' : 'action');
+            else if (state === 'attr') places.push('attr');
+            else if (state === 'tag') places.push(afterEq ? 'bare-attr' : 'tag');
+            else places.push('text');
+        }
+    }
+    SAFE_HTML_PLACES.set(strings, places);
+    return places;
+}
+export function safeHtmlValue(v, place) {
+    if (v === null || v === undefined || v === false) return '';
+    if (Array.isArray(v)) return v.map(x => safeHtmlValue(x, place)).join('');
+    if (v instanceof SafeHtml) return v.s;
+    switch (place) {
+        case 'action-text': return jsStr(v);
+        case 'action': return typeof v === 'number' || typeof v === 'boolean' ? String(v) : escapeHtml(JSON.stringify(String(v)));
+        case 'bare-attr': return `"${escapeHtml(v)}"`;
+        // Between attributes only attribute names fit (checked, selected, disabled…).
+        case 'tag': return /^[\w\s-]*$/.test(String(v)) ? String(v) : '';
+        default: return escapeHtml(v);
+    }
+}
+export function safeHtml(strings, ...values) {
+    const places = safeHtmlPlaces(strings);
+    let out = strings[0];
+    for (let k = 0; k < values.length; k++) out += safeHtmlValue(values[k], places[k]) + strings[k + 1];
+    return new SafeHtml(out);
+}
+
 // Integer clamp that never treats 0 as "missing".
-function clampInt(value, min, max, fallback) {
+export function clampInt(value, min, max, fallback) {
     const n = Math.trunc(Number(value));
     if (value === '' || value === null || value === undefined || !Number.isFinite(n)) return fallback;
     return Math.min(max, Math.max(min, n));
 }
 
 // Bonuses and Penalties for Ability Scores (3 = -3 ... 18 = +3).
-function calculateModifier(score) {
+export function calculateModifier(score) {
     const s = Number(score);
     if (!Number.isFinite(s)) return 0;
     if (s <= 1) return -4;
@@ -85,13 +173,14 @@ function calculateModifier(score) {
 // Prime requisite XP bonus. "single": +5% at 13-15, +10% at 16+.
 // "dual": +5% if EITHER score meets its threshold, +10% if BOTH do
 // (Dark Dungeons Table 4-1 and the Mystara Extra Rules Compendium class tables).
-const PRIME_REQUISITES = {
+export const PRIME_REQUISITES = {
     'Fighter':        { single: 'strength' },
     'Dwarf':          { single: 'strength' },
     'Mystic':         { single: 'strength' },
     'Cleric':         { single: 'wisdom' },
     'Magic-User':     { single: 'intelligence' },
     'Thief':          { single: 'dexterity' },
+    'Assassin':       { single: 'dexterity' },      // Maganshire: a subclass of the thief
     'Elf':            { dual: [['strength', 13], ['intelligence', 13]] },
     'Halfling':       { dual: [['strength', 13], ['dexterity', 13]] },
     'Arcane Warrior': { dual: [['strength', 13], ['intelligence', 16]] },
@@ -151,7 +240,7 @@ const PRIME_REQUISITES = {
     'Wood Imp Shaman': { all: ['dexterity', 'wisdom'] },
 };
 
-function getPrimeRequisiteBonus(className, stats) {
+export function getPrimeRequisiteBonus(className, stats) {
     const rule = PRIME_REQUISITES[className];
     if (!rule || !stats) return 0;
     const score = key => Number(stats[key]?.score) || 10;
@@ -191,7 +280,7 @@ function getPrimeRequisiteBonus(className, stats) {
 
 // Which prime requisite rule applies to a character's main XP: an Arcane Warrior
 // earns XP with its own Compendium rule rather than the plain Fighter one.
-function getXpBonusClass(character) {
+export function getXpBonusClass(character) {
     if (!character) return '';
     if (character.characterClass === 'Fighter' && character.subClass === 'Arcane Warrior') return 'Arcane Warrior';
     const option = getClassOption(character);
@@ -201,14 +290,14 @@ function getXpBonusClass(character) {
 
 // A class option (sub-class offered only to one base class, e.g. Shadow Shaman for a
 // Shadow Elf) that levels together with the main class. Returns its ClassData or null.
-function getClassOption(character) {
+export function getClassOption(character) {
     if (!character || !character.subClass || typeof ClassesDatabase === 'undefined') return null;
     const info = ClassesDatabase[character.subClass];
     return info && info.optionOf && info.optionOf === character.characterClass ? info : null;
 }
 
 // XP needed per level: a class option such as the Shadow Shaman adds its own extra XP.
-function getXpTableFor(character) {
+export function getXpTableFor(character) {
     if (!character || typeof ClassesDatabase === 'undefined') return null;
     const option = getClassOption(character);
     if (option && option.extraXpTable && Array.isArray(option.xpTable)) return option.xpTable;
@@ -216,36 +305,30 @@ function getXpTableFor(character) {
 }
 
 // THAC0 by level, from the class option when it fights differently (Shadow Shaman: as a Cleric).
-function getThac0TableFor(character) {
+export function getThac0TableFor(character) {
     if (!character || typeof ClassesDatabase === 'undefined') return null;
     const option = getClassOption(character);
     if (option && Array.isArray(option.thac0) && option.thac0.length) return option.thac0;
     return ClassesDatabase[character.characterClass]?.thac0 || null;
 }
 
-window.debounce = debounce;
-window.debouncedSave = debouncedSave;
-window.safeSetVal = safeSetVal;
-window.safeSetText = safeSetText;
-window.calculateModifier = calculateModifier;
-window.escapeHtml = escapeHtml;
-window.clampInt = clampInt;
 window.formatPercent = (n) => (n >= 0 ? `+${n}%` : `${n}%`);
 // ---- Theme & ornaments ----------------------------------------------------
 // Light/dark: follows the system until the candle button picks one, then remembers it.
-function currentTheme() {
+export function currentTheme() {
     const set = document.documentElement.getAttribute('data-theme');
     if (set === 'light' || set === 'dark') return set;
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
-function toggleTheme() {
+export function toggleTheme() {
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
     try { localStorage.setItem('sheet-theme', next); } catch (e) { /* storage unavailable: choice lasts this session */ }
 }
 
-function toRoman(n) {
+export function toRoman(n) {
     let num = Math.max(1, Math.min(3999, Math.trunc(Number(n) || 1)));
+    /** @type {[number, string][]} */
     const map = [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
     let out = '';
     map.forEach(([v, s]) => { while (num >= v) { out += s; num -= v; } });
@@ -253,7 +336,7 @@ function toRoman(n) {
 }
 
 // Wax-seal modifiers (filled when non-zero) and the Roman-numeral level.
-function refreshOrnaments() {
+export function refreshOrnaments() {
     ['str', 'int', 'wis', 'dex', 'con', 'cha'].forEach(prefix => {
         const el = document.getElementById(`${prefix}-mod`);
         if (!el) return;
@@ -268,7 +351,7 @@ function refreshOrnaments() {
 
 // Creature heroes (PC1/PC2) begin below 1st level: "Young" and "Normal Monster"
 // stages chosen by XP (which may be negative). Returns the stage or null.
-function getCreatureStage(character) {
+export function getCreatureStage(character) {
     if (!character || typeof ClassesDatabase === 'undefined') return null;
     const info = ClassesDatabase[character.characterClass];
     if (!info || !Array.isArray(info.preStages) || !info.preStages.length) return null;
@@ -282,7 +365,7 @@ function getCreatureStage(character) {
 
 // Every XP threshold in order: a creature hero's stages before 1st level, then each level.
 // Used so an award crosses at most one threshold (RC: one level per award; a stage counts as one).
-function xpThresholds(character) {
+export function xpThresholds(character) {
     const info = (typeof ClassesDatabase !== 'undefined' && ClassesDatabase[character?.characterClass]) || {};
     const table = getXpTableFor(character) || info.xpTable || [];
     const stages = (Array.isArray(info.preStages) ? info.preStages : []).map(s => ({ xp: s.xp, label: s.name, stage: s }))
@@ -293,7 +376,7 @@ function xpThresholds(character) {
     return [...stages, ...levels.filter(t => !(t.level === 1 && stages.length && t.xp <= stages[stages.length - 1].xp))];
 }
 // Where the character stands on that list (index of the last threshold reached).
-function xpThresholdIndex(character, list = xpThresholds(character)) {
+export function xpThresholdIndex(character, list = xpThresholds(character)) {
     const stage = getCreatureStage(character);
     if (stage) return Math.max(0, list.findIndex(t => t.stage === stage));
     const lvl = Number(character?.level) || 1;
@@ -301,37 +384,33 @@ function xpThresholdIndex(character, list = xpThresholds(character)) {
     return i >= 0 ? i : 0;
 }
 // The next threshold ({ xp, label }) or null at the top.
-function nextXpThreshold(character) {
+export function nextXpThreshold(character) {
     const list = xpThresholds(character);
     return list[xpThresholdIndex(character, list) + 1] || null;
 }
 // Highest XP one award can bring: just below the threshold after the next one.
-function xpAwardCap(character) {
+export function xpAwardCap(character) {
     const list = xpThresholds(character);
     const after = list[xpThresholdIndex(character, list) + 2];
     // Never below what the character already has (e.g. a level lowered by hand or drained).
     return after ? Math.max(after.xp - 1, Number(character?.experiencePoints) || 0) : Infinity;
 }
 // The lowest XP the character may have: its first stage (negative for young creatures), else 0.
-function lowestXpFor(character) {
+export function lowestXpFor(character) {
     const info = (typeof ClassesDatabase !== 'undefined' && ClassesDatabase[character?.characterClass]) || {};
     return Math.min(0, ...((info.preStages || []).map(s => s.xp)));
 }
-window.xpThresholds = xpThresholds;
-window.nextXpThreshold = nextXpThreshold;
-window.xpAwardCap = xpAwardCap;
-window.lowestXpFor = lowestXpFor;
 
 // XP fields show thousands separators ("16,000"); commas are ignored when reading,
 // and the field is re-formatted when it loses focus.
-function readXp(id) {
+export function readXp(id) {
     const el = document.getElementById(id);
     if (!el) return 0;
     const raw = String(el.value).trim();
     const n = Number(raw.replace(/[^\d]/g, '')) || 0;
     return raw.startsWith('-') ? -n : n;       // young creature heroes start with negative XP
 }
-function writeXp(id, value) {
+export function writeXp(id, value) {
     const el = document.getElementById(id);
     if (!el) return;
     const n = Math.trunc(Number(value) || 0);
@@ -342,7 +421,7 @@ document.addEventListener('focusout', e => {
 });
 
 // Progress ribbon from this level's XP threshold to the next one.
-function renderXpBar(prefix, level, xp, xpTable, stageInfo) {
+export function renderXpBar(prefix, level, xp, xpTable, stageInfo) {
     const bar = document.getElementById(`${prefix}xp-bar`);
     const fill = document.getElementById(`${prefix}xp-bar-fill`);
     if (!bar || !fill) return;
@@ -375,7 +454,7 @@ function renderXpBar(prefix, level, xp, xpTable, stageInfo) {
 
 // In-page message and confirm dialogs. The browser's own alert()/confirm() are not used:
 // in Electron on Windows they can leave the window unable to take clicks or typing.
-function sheetDialog(message, { confirm = false, okText = 'OK', cancelText = 'Cancel' } = {}) {
+export function sheetDialog(message, { confirm = false, okText = 'OK', cancelText = 'Cancel' } = {}) {
     return new Promise(resolve => {
         const old = document.getElementById('sheet-dialog');
         if (old) old.remove();
@@ -415,17 +494,14 @@ function sheetDialog(message, { confirm = false, okText = 'OK', cancelText = 'Ca
         ok.focus();
     });
 }
-function sheetAlert(message) { return sheetDialog(message); }
-function sheetConfirm(message, okText = 'OK') { return sheetDialog(message, { confirm: true, okText }); }
+export function sheetAlert(message) { return sheetDialog(message); }
+export function sheetConfirm(message, okText = 'OK') { return sheetDialog(message, { confirm: true, okText }); }
 // Any remaining alert() call shows the in-page dialog instead (it does not block).
 window.alert = message => { sheetAlert(message); };
-window.sheetDialog = sheetDialog;
-window.sheetAlert = sheetAlert;
-window.sheetConfirm = sheetConfirm;
 
 // A short message at the bottom of the window that fades by itself, with an optional
 // action button (e.g. Undo). sheetToast(text, { action: 'Undo', onAction: fn, ms: 6000 })
-function sheetToast(text, { action = '', onAction = null, ms = 5000 } = {}) {
+export function sheetToast(text, { action = '', onAction = null, ms = 5000 } = {}) {
     let host = document.getElementById('sheet-toasts');
     if (!host) { host = document.createElement('div'); host.id = 'sheet-toasts'; host.setAttribute('aria-live', 'polite'); document.body.appendChild(host); }
     const t = document.createElement('div');
@@ -447,33 +523,29 @@ function sheetToast(text, { action = '', onAction = null, ms = 5000 } = {}) {
     t.addEventListener('mouseleave', () => { timer = setTimeout(close, 2500); });
     return close;
 }
-window.sheetToast = sheetToast;
 
 // Forms: remember whether anything was typed, so a click outside or Esc asks before throwing it away.
-function watchFormEdits(root) {
+export function watchFormEdits(root) {
     if (!root || root.__watching) return;
     root.__watching = true; root.__edited = false;
     const mark = e => { if (e.isTrusted) root.__edited = true; };
     root.addEventListener('input', mark, true);
     root.addEventListener('change', mark, true);
 }
-function resetFormEdits(root) { if (root) root.__edited = false; }
-async function okToDiscard(root) {
+export function resetFormEdits(root) { if (root) root.__edited = false; }
+export async function okToDiscard(root) {
     if (!root || !root.__edited) return true;
     const ok = await sheetConfirm('Discard what you typed?', 'Discard');
     if (ok) root.__edited = false;
     return ok;
 }
-window.watchFormEdits = watchFormEdits;
-window.resetFormEdits = resetFormEdits;
-window.okToDiscard = okToDiscard;
 
 // Esc closes the topmost open window. Each window registers its element id and how to close it
 // (the close function may ask okToDiscard first). Handlers that close something themselves call
 // e.preventDefault(), so one Esc never closes two windows.
-const MODAL_CLOSERS = new Map();
-function registerModalCloser(id, close) { MODAL_CLOSERS.set(id, close); }
-function topmostOpenModal() {
+export const MODAL_CLOSERS = new Map();
+export function registerModalCloser(id, close) { MODAL_CLOSERS.set(id, close); }
+export function topmostOpenModal() {
     let best = null, bestZ = -Infinity, bestOrder = -1;
     const all = [...document.querySelectorAll('body *')];
     MODAL_CLOSERS.forEach((close, id) => {
@@ -495,14 +567,14 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     try { top.close(); } catch (err) { console.error(err); }
 });
-window.registerModalCloser = registerModalCloser;
 
 // Search box for a long drop-down list: hide the options that don't match, and pick the first
 // one that does if the chosen one was hidden (its change handler runs to update any preview).
-function filterSelectOptions(selectId, text) {
+export function filterSelectOptions(selectId, text) {
     const sel = document.getElementById(selectId);
     if (!sel) return;
     const q = String(text || '').trim().toLowerCase();
+    /** @type {HTMLOptionElement | null} */
     let first = null;
     [...sel.options].forEach(o => {
         const show = !q || o.textContent.toLowerCase().includes(q);
@@ -512,20 +584,7 @@ function filterSelectOptions(selectId, text) {
     const cur = sel.options[sel.selectedIndex];
     if (first && (!cur || cur.hidden)) { sel.value = first.value; sel.dispatchEvent(new Event('change')); }
 }
-window.filterSelectOptions = filterSelectOptions;
 
-window.readXp = readXp;
-window.writeXp = writeXp;
-window.renderXpBar = renderXpBar;
-window.getPrimeRequisiteBonus = getPrimeRequisiteBonus;
-window.toggleTheme = toggleTheme;
-window.toRoman = toRoman;
-window.refreshOrnaments = refreshOrnaments;
-window.getXpBonusClass = getXpBonusClass;
-window.getClassOption = getClassOption;
-window.getCreatureStage = getCreatureStage;
-window.getXpTableFor = getXpTableFor;
-window.getThac0TableFor = getThac0TableFor;
 
 // Windows close when you click on the dark area around them. A click that started inside a
 // window (for example while selecting text in a field) and ended outside it is not such a click:
@@ -584,3 +643,13 @@ window.getThac0TableFor = getThac0TableFor;
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    debounce, safeSetVal, safeSetText, escapeHtml, jsStr, trustedHtml, safeHtmlPlaces, safeHtmlValue,
+    safeHtml, clampInt, calculateModifier, getPrimeRequisiteBonus, getXpBonusClass, getClassOption,
+    getXpTableFor, getThac0TableFor, currentTheme, toggleTheme, toRoman, refreshOrnaments,
+    getCreatureStage, xpThresholds, xpThresholdIndex, nextXpThreshold, xpAwardCap, lowestXpFor, readXp,
+    writeXp, renderXpBar, sheetDialog, sheetAlert, sheetConfirm, sheetToast, watchFormEdits,
+    resetFormEdits, okToDiscard, registerModalCloser, topmostOpenModal, filterSelectOptions
+});

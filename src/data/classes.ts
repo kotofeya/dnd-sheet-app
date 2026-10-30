@@ -582,11 +582,11 @@ export const ClassesDatabase: Record<string, ClassData> = {
 };
 
 
-// Каноничные уровни прогрессии фитов по Chapter 4 книги Dark Dungeons
+// Weapon feat progression by level, as in Dark Dungeons Chapter 4
 const martialFeatLevels = [3, 6, 9, 11, 15, 19, 23, 27, 30, 33, 36];
 const standardFeatLevels = [3, 6, 9, 11, 15, 23, 30, 36];
 
-// Воинские классы: старт 4 фита, финал 15 фитов
+// Fighting classes: 4 feats at the start, 15 in the end
 if (ClassesDatabase["Fighter"]) {
     ClassesDatabase["Fighter"].weaponFeatsProgression = { start: 4, gainLevels: martialFeatLevels };
     ClassesDatabase["Fighter"].allowedArmor = "Any armour (Leather, Chain, Plate, Suit)";
@@ -601,7 +601,7 @@ if (ClassesDatabase["Dwarf"]) {
     ClassesDatabase["Dwarf"].allowedWeapons = "Small & medium weapons (no large weapons, see Table 6-1)";
 }
 
-// Остальные классы: старт 2 фита, финал 10 фитов
+// All other classes: 2 feats at the start, 10 in the end
 if (ClassesDatabase["Cleric"]) {
     ClassesDatabase["Cleric"].weaponFeatsProgression = { start: 2, gainLevels: standardFeatLevels };
     ClassesDatabase["Cleric"].allowedArmor = "Any armour (Leather, Chain, Plate, Suit)";
@@ -812,6 +812,37 @@ const CompendiumClasses: Record<string, ClassData> = {
     },
 };
 Object.assign(ClassesDatabase, CompendiumClasses);
+
+// ---------------------------------------------------------------------------
+// Maganshire Resource Book: the Assassin, a subclass of the thief (pp. 49-51, 189).
+// Hit dice, combat, saving throws, experience and thief abilities as a Thief of equal level.
+// ---------------------------------------------------------------------------
+const MAGANSHIRE = "Maganshire Resource Book";
+const MaganshireClasses: Record<string, ClassData> = {
+    "Assassin": {
+        name: "Assassin", source: MAGANSHIRE + " (pp. 49-51)",
+        hitDie: 4, hpPerLevelAfter9: 2,
+        attackBonus: ThiefAttackBonus, thac0: toThac0(ThiefAttackBonus),
+        xpTable: ThiefXP, saves: ThiefSaves,
+        weaponFeatsProgression: standardFeats,
+        thiefSkillsList: ThiefSkillsList, thiefSkillsMatrix: ThiefSkillsMatrix,
+        armour: 'leather', allowedShields: false,
+        allowedArmor: "Leather armour only",
+        allowedWeapons: "Any missile weapon or one-handed melee weapon (no shields)",
+        restrictions: ["Lawful: Headsman · Neutral: Thug · Chaotic: Pragmati"],
+        features: [
+            { minLevel: 1, name: "Thief Abilities", description: "Open Locks, Find Traps, Remove Traps, Climb Walls, Move Silently, Hide in Shadows, Pick Pockets and Hear Noise as a Thief of equal level. An assassin never learns to read languages or to cast spells from scrolls." },
+            { minLevel: 1, name: "Assassinate", description: "Kill a creature with a single blow: the target must be surprised, or attacked unobserved from behind, with a bladed weapon, after an extra round to prepare. Chance 50% +5% per assassin level, -5% per level or HD of the victim. Success kills at once; failure does no damage. The target must have a vulnerable anatomy (not oozes or slimes), be alive (not constructs or undead) and be hittable by the weapon (silver or magic for a lycanthrope)." },
+            { minLevel: 1, name: "Alignment and Titles", description: "Lawful assassins are Headsmen (executioners, bounty hunters, working within the law), neutral ones Thugs (guilds, criminal or merchant houses), chaotic ones Pragmati (hired killers). Titles by level: Headsman: Apprentice, Axeman, Verdugo, Bounty Hunter, Hangman, Decapitator, Deathman, Executioner, Headsman. Thug: Apprentice, Associate, Made Man, Enforcer, Goombah, Caporegime, Boss, Consigliere, Godfather. Pragmati: Apprentice, Poisoner, Murderer, Slayer, Cut-throat, Killer, Hit-Man, Manslayer, Pragmatist." },
+            { minLevel: 3, name: "Backstab", description: "Instead of assassinating, may backstab like a thief: double damage when striking unobserved from behind. Unlike a thief, never more than double damage. (The book's summary on p. 189 gives this at 4th level; the class description says 3rd.)" },
+            { minLevel: 5, name: "Assassin Skill (5th)", description: "Gains a general skill by alignment: Headsman Law and Justice, Thug Signalling (choose a type), Pragmati Mimicry. Already known: +2 to it instead. Add it on the General Skills tab, ticked as granted free." },
+            { minLevel: 8, name: "Assassin Skill (8th)", description: "Headsman Lip Reading, Thug Blending, Pragmati Disguise (+2 if already known). Add it on the General Skills tab, ticked as granted free." },
+            { minLevel: 9, name: "Base and Apprentices", description: "May build a base: a Headsman a Guildhouse (with the landowner's consent or where no guild exists), a Thug a Casa (wise to consult the other Families), a Pragmatist a Lair (taken from a rival or new territory). Attracts 2d6 1st-level apprentices, who are not replaced if lost. Travelling assassins (Reaper, Bravo, Terminator) need not visit a guild branch yearly but otherwise follow the rules for travelling thieves." },
+            { minLevel: 11, name: "Assassin Skill (11th)", description: "Headsman Detect Deception, Thug Persuasion, Pragmati Deception (+2 if already known). Add it on the General Skills tab, ticked as granted free." },
+        ],
+    },
+};
+Object.assign(ClassesDatabase, MaganshireClasses);
 
 // ---------------------------------------------------------------------------
 // Shadow Elf (GAZ13 The Shadow Elves). Level tables, saves and spells are the

@@ -4,14 +4,30 @@
 // Chapter 8 (Tables 8-8 to 8-10); Tome of the Magic of Mystara vol. 1 (Bind an Animal Familiar,
 // Bind a Homunculus, pp. 5-6).
 
-const COMPANION_KINDS = {
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import {
+    debouncedSave, escapeHtml, getCreatureStage, jsStr, safeSetVal, sheetAlert, sheetConfirm,
+    sheetDialog, writeXp
+} from './state.js';
+import { updateCombatVitals } from './combat.js';
+import { GENERAL_SKILLS_DATABASE, syncSkillsUI } from './skills.js';
+import { getEffectiveScore } from './paperdoll.js';
+import { addChronicleEntry } from './chronicle.js';
+import { monthlyBillsBar, payMonthlyBills } from './holdings.js';
+import { updateClassStats } from './app.js';
+import { notesFormModal } from './notes.js';
+import { patchHtml } from './morph.js';
+
+
+export const COMPANION_KINDS = {
     retainer:   { label: 'Retainer / hireling', plural: 'Retainers & hirelings', icon: 'party' },
     mercenary:  { label: 'Mercenaries',          plural: 'Mercenaries',          icon: 'sword' },
     specialist: { label: 'Specialist',           plural: 'Specialists',          icon: 'candle' },
     familiar:   { label: 'Familiar',             plural: 'Familiars',            icon: 'eye' },
     animal:     { label: 'Animal or follower',   plural: 'Animals & other followers', icon: 'horse' },
 };
-const COMPANION_STATUS = [
+export const COMPANION_STATUS = [
     { id: 'with',      label: 'With the party' },
     { id: 'home',      label: 'At home / on duty' },
     { id: 'away',      label: 'Elsewhere (on an errand)' },
@@ -20,16 +36,16 @@ const COMPANION_STATUS = [
 ];
 // The companion form has one "Where" choice for status and home together. Saved companions keep
 // status ('with', 'home', 'away', 'dismissed', 'dead') and home (a holding id) as before.
-function companionHomes() {
+export function companionHomes() {
     return Array.isArray(currentCharacter?.holdings) ? currentCharacter.holdings.filter(h => h && h.id && h.status !== 'lost') : [];
 }
-function companionWhereValue(c) {
+export function companionWhereValue(c) {
     const status = COMPANION_STATUS.some(s => s.id === c.status) ? c.status : 'with';
     const home = c.home && companionHomes().find(h => h.id === c.home);
     if (home && (status === 'home' || status === 'with')) return `home:${home.id}`;
     return status;
 }
-function companionWhereOptions(c) {
+export function companionWhereOptions(c) {
     const homes = companionHomes();
     const opts = [{ value: 'with', label: 'With the party' }];
     homes.forEach(h => opts.push({ value: `home:${h.id}`, label: `At ${h.name || 'home'}` }));
@@ -38,30 +54,30 @@ function companionWhereOptions(c) {
     opts.push({ value: 'away', label: 'Elsewhere (on an errand)' }, { value: 'dismissed', label: 'Dismissed' }, { value: 'dead', label: 'Dead' });
     return opts;
 }
-function companionWhereApply(out) {
+export function companionWhereApply(out) {
     const v = String(out.status || 'with');
     if (v.startsWith('home:')) { out.status = 'home'; out.home = v.slice(5); }
     else { out.status = COMPANION_STATUS.some(s => s.id === v) ? v : 'with'; out.home = ''; }
     return out;
 }
-function companionWhereLabel(c) {
+export function companionWhereLabel(c) {
     const home = c.home && companionHomes().find(h => h.id === c.home);
     if (home && (c.status === 'home' || c.status === 'with' || !c.status)) return `At ${home.name || 'home'}`;
     return (COMPANION_STATUS.find(s => s.id === c.status) || COMPANION_STATUS[0]).label;
 }
-const PAY_BASIS = [
+export const PAY_BASIS = [
     { id: 'month',   label: 'per month' },
     { id: 'mission', label: 'per mission' },
     { id: 'none',    label: 'unpaid' },
 ];
-const TREASURE_SHARE = [
+export const TREASURE_SHARE = [
     { id: 'none', label: 'No share (salary only)' },
     { id: 'half', label: 'Half share' },
     { id: 'full', label: 'Full share' },
 ];
 
 // Rules Cyclopedia p. 10, Charisma Adjustment Table.
-function charismaRetainerRow(cha) {
+export function charismaRetainerRow(cha) {
     const s = Number(cha) || 10;
     if (s <= 3) return { reaction: -3, max: 1, morale: 4 };
     if (s <= 5) return { reaction: -2, max: 2, morale: 5 };
@@ -73,7 +89,7 @@ function charismaRetainerRow(cha) {
 }
 
 // Dark Dungeons Table 8-9 (gp per month, peacetime; double for active war).
-const MERCENARY_TYPES = [
+export const MERCENARY_TYPES = [
     { id: 'archer',        name: 'Archer',            gear: 'leather, short bow, sword',      cost: { Human: 5, Elf: 10, Goblin: 2, Orc: 3 } },
     { id: 'cav_heavy',     name: 'Cavalry, heavy',    gear: 'plate, sword, lance, barded war horse', cost: { Human: 20 } },
     { id: 'cav_light',     name: 'Cavalry, light',    gear: 'leather, lance, war horse',      cost: { Human: 10, Elf: 20 } },
@@ -88,7 +104,8 @@ const MERCENARY_TYPES = [
     { id: 'wolf_rider',    name: 'Wolf rider',        gear: 'leather, spear, dire wolf',      cost: { Goblin: 5 } },
 ];
 // Dark Dungeons Table 8-10 (gp per month unless noted).
-const SPECIALIST_TYPES = [
+/** @type {[string, number, string][]} */
+export const SPECIALIST_TYPES = [
     ['Animal Trainer', 500, 'Trains unusual animals (not horses, mules or dogs); up to six of one species; about a month per trick.'],
     ['Armourer', 100, 'Makes and repairs armour; one per 50 troops.'],
     ['Artillerist', 750, 'Fighter of 3rd-5th level in charge of siege weapons.'],
@@ -121,7 +138,7 @@ const SPECIALIST_TYPES = [
     ['Unskilled worker', 2, 'Labourer, porter, servant.'],
 ];
 // Tome of the Magic of Mystara vol. 1, p. 5: animal familiars and the skill each gives its master.
-const FAMILIAR_ANIMALS = [
+export const FAMILIAR_ANIMALS = [
     ['Bat', 'Listen'], ['Bear', 'Endurance'], ['Cat', 'Balance'], ['Chameleon', 'Camouflage'], ['Dog', 'Scent'],
     ['Falcon', 'Observe'], ['Frog / toad', 'Jump'], ['Horse', 'Toughness'], ['Leopard', 'Jump'], ['Lion', 'Courage'],
     ['Monkey', 'Acrobatics'], ['Owl', 'Concentration'], ['Rat', 'Sneak'], ['Raven', 'Alertness'], ['Snake', 'Move Silently'],
@@ -129,7 +146,7 @@ const FAMILIAR_ANIMALS = [
 ];
 // Statistics of the familiar animals that have a Rules Cyclopedia entry (Chapter 14). The others
 // (cat, dog, falcon, frog, monkey, owl, raven, squirrel, weasel, chameleon) have none in these books.
-const FAMILIAR_STATS = {
+export const FAMILIAR_STATS = {
     'Bat':     { hd: '¼', hp: '1', ac: 6, attacks: 'none (a swarm of 10+ confuses)', notes: 'Normal bat: 1 hp; moves 9\' (3\'), flies 120\' (40\'); saves as a normal man; morale 6. Rules Cyclopedia, Bat.' },
     'Bear':    { hd: 4, ac: 6, attacks: '2 claws 1d3, bite 1d6 (both claws hit: hug 2d8)', notes: 'Black bear: moves 120\' (40\'); saves as F2; morale 7. Rules Cyclopedia, Bear.' },
     'Horse':   { hd: 2, ac: 7, attacks: '2 hooves 1d4', notes: 'Riding horse: moves 240\' (80\'); saves as F1; morale 7; carries 3,000 cn (6,000 at half speed). Rules Cyclopedia, Horse.' },
@@ -140,14 +157,14 @@ const FAMILIAR_STATS = {
     'Tiger':   { hd: 6, ac: 6, attacks: '2 claws 1d6, bite 2d6', notes: 'Moves 150\' (50\'); surprises on 1-4 in woods; saves as F3; morale 9. Rules Cyclopedia, Cat, Great.' },
 };
 // Hit Dice may be fractions: "½", "1/2", "¼", "1/4", or "3+2" (counts as 3).
-function familiarHdValue(v) {
+export function familiarHdValue(v) {
     const s = String(v ?? '').trim().replace('½', '1/2').replace('¼', '1/4');
     const frac = s.match(/^(\d+)\s*\/\s*(\d+)$/);
     if (frac) return Number(frac[1]) / Math.max(1, Number(frac[2]));
     const n = parseFloat(s);
     return Number.isFinite(n) && n > 0 ? n : 0;
 }
-function familiarHdText(v) {
+export function familiarHdText(v) {
     const s = String(v ?? '').trim();
     if (!s) return '';
     const n = familiarHdValue(s);
@@ -155,22 +172,22 @@ function familiarHdText(v) {
 }
 
 // The sheet's own skill for a familiar's gift, where one fits; otherwise a homebrew skill of that name.
-const FAMILIAR_SKILL_MAP = {
+export const FAMILIAR_SKILL_MAP = {
     Acrobatics: 'acrobatics', Alertness: 'alertness', Camouflage: 'hiding', Climb: 'mountaineering', Courage: 'bravery',
     Endurance: 'endurance', Intimidate: 'intimidation', Jump: 'jump', 'Move Silently': 'move_silently', Toughness: 'stamina',
     Sneak: 'stealth',
 };
-const FAMILIAR_SKILL_ABILITY = { Listen: 'wisdom', Scent: 'wisdom', Observe: 'wisdom', Concentration: 'wisdom', Balance: 'dexterity', Surprise: 'dexterity' };
+export const FAMILIAR_SKILL_ABILITY = { Listen: 'wisdom', Scent: 'wisdom', Observe: 'wisdom', Concentration: 'wisdom', Balance: 'dexterity', Surprise: 'dexterity' };
 // Bind a Homunculus (p. 5-6): all have AC 0, 3 HD, save as a 21st-level magic-user.
-const HOMUNCULI = [
+export const HOMUNCULI = [
     { name: 'Aryth',  sphere: 'Thought', align: 'Good',    move: "90' (30'), fly 180' (60')",  attacks: 'claw + tail', damage: '1d4 / 1d4 + Str', powers: 'Tail: save vs. poison or sleep 2d4 rounds. Always knows when someone lies. Becomes a spider or sparrow at will. Circle of protection from evil 3/day.' },
     { name: 'Bogan',  sphere: 'Entropy', align: 'Evil',    move: "108' (36'), fly 300' (100')", attacks: 'bite + tail', damage: '1d4 + Str / 1d3', powers: 'Bite: save vs. poison or shaking, -2 to attacks and AC for 1d4 rounds. Immune to poison. Becomes a snake or macaw at will. Charm monster 3/day.' },
     { name: 'Fylgar', sphere: 'Matter',  align: 'Lawful',  move: "60' (20'), fly 240' (80')",  attacks: 'fist or tail (+4 to hit)', damage: '1d4 / 1d3', powers: '+1 initiative. Sees invisible always. Becomes a black cat or hawk at will. Circle of protection from evil 3/day.' },
     { name: 'Gretch', sphere: 'Time',    align: 'Neutral', move: "150' (50'), fly 180' (60')", attacks: 'bite or tail', damage: '1d4 / 1d4 + Str', powers: 'Tail: save vs. poison or -1 Dex for 2d4 turns (paralysed at 0). Immune to mind-affecting spells. Becomes a raven or rat at will. Slow once a day.' },
     { name: 'Ulzaq',  sphere: 'Energy',  align: 'Chaotic', move: "108' (36'), no flight",       attacks: '2 claws + bite', damage: '1d3 / 1d3 / 1d4 + Str', powers: 'Bite: save vs. poison or -1 Str for 2d4 turns (insensible at 0). Immune to electricity. Becomes a toad or bat at will. Confusion once a day.' },
 ];
-const HOMUNCULUS_COMMON = 'AC 0, 3 HD, saves as a 21st-level magic-user; harmed only by magic weapons; immune to fire and cold; infravision 60\'; invisibility, detect evil and detect magic at will; regenerates 1 hp a round (and so does its master within 10\'). In contact with it the master gains +3 to all saving throws; it shares senses and speaks telepathically within 1 mile.';
-const FAMILIAR_RULES = [
+export const HOMUNCULUS_COMMON = 'AC 0, 3 HD, saves as a 21st-level magic-user; harmed only by magic weapons; immune to fire and cold; infravision 60\'; invisibility, detect evil and detect magic at will; regenerates 1 hp a round (and so does its master within 10\'). In contact with it the master gains +3 to all saving throws; it shares senses and speaks telepathically within 1 mile.';
+export const FAMILIAR_RULES = [
     'Binding an animal familiar: an arcane spellcaster of 3rd level or more with Summon Animal Ally prepares a day\'s food the animal likes and burns 20 gp of incense with a bit of its hide, then casts the spell. The animal may have up to twice the caster\'s level in Hit Dice (10 at most).',
     'Before the spell ends the caster makes a Charisma check. Failure: the animal leaves and the caster still loses 100 XP per Hit Die; try again after a day. Success: the caster permanently loses 300 XP per Hit Die (never enough to lose a level) and 1d4 hit points, which pass to the familiar.',
     'The familiar stays within 30\' unless ordered, shares its senses and thoughts telepathically, and is covered by its master\'s protective spells within 10\'. Its master gains its skill, or +2 if he already has it.',
@@ -178,14 +195,14 @@ const FAMILIAR_RULES = [
     'Homunculus (12th level, priests too): a week and about 10,000 gp of preparation, then Summon Planar Ally. Persuade it (30%, +30% if of the same alignment) or force it (opposed 1d20 + Int + Wis + Cha). Binding costs 10,000 XP; if it is destroyed the master loses 1d4+1 hp for good and must wait a year.',
 ];
 // Familiar progression by the master's level (cumulative).
-const FAMILIAR_PROGRESSION = [
+export const FAMILIAR_PROGRESSION = [
     { from: 5,  text: '+1 HD, +1 to saves' },
     { from: 10, text: '+1 HD, AC 1 better, +1 to hit' },
     { from: 16, text: '+1 HD, +1 to saves, +1 damage' },
     { from: 25, text: '+1 HD, AC 1 better, +1 to hit' },
     { from: 31, text: '+1 HD, +1 to saves, +2 damage' },
 ];
-function familiarBonuses(masterLevel) {
+export function familiarBonuses(masterLevel) {
     const lvl = Number(masterLevel) || 1;
     const b = { hd: 0, saves: 0, ac: 0, hit: 0, dmg: 0 };
     if (lvl >= 5) { b.hd++; b.saves++; }
@@ -196,39 +213,39 @@ function familiarBonuses(masterLevel) {
     return b;
 }
 
-const compNum = v => Math.max(0, Number(v) || 0);
-const compGp = n => `${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US')} gp`;
-function compId() { return `comp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`; }
-function companionsState() {
+export const compNum = v => Math.max(0, Number(v) || 0);
+export const compGp = n => `${(Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US')} gp`;
+export function compId() { return `comp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`; }
+export function companionsState() {
     if (!currentCharacter) return [];
     if (!Array.isArray(currentCharacter.companions)) currentCharacter.companions = [];
     return currentCharacter.companions;
 }
-function compSave() { if (typeof debouncedSave === 'function') debouncedSave(); renderCompanions(); }
-function compLog(text, data = {}) { if (typeof addChronicleEntry === 'function') addChronicleEntry('companion', text, data); }
-function compRoll(n, sides) { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(Math.random() * sides); return t; }
-const isActiveCompanion = c => !['dismissed', 'dead'].includes(c.status);
-function employerCharisma() {
+export function compSave() { if (typeof debouncedSave === 'function') debouncedSave(); renderCompanions(); }
+export function compLog(text, data = {}) { if (typeof addChronicleEntry === 'function') addChronicleEntry('companion', text, data); }
+export function compRoll(n, sides) { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(Math.random() * sides); return t; }
+export const isActiveCompanion = c => !['dismissed', 'dead'].includes(c.status);
+export function employerCharisma() {
     const ch = currentCharacter;
     const eff = typeof getEffectiveScore === 'function' ? getEffectiveScore(ch, 'charisma') : Number(ch?.abilities?.charisma?.score);
     return Number(eff) || 10;
 }
 
 // Hireling fee (Dark Dungeons Table 8-8): a tenth of the XP for the level above theirs; commoners 50 gp.
-function hirelingFee(cls, level) {
+export function hirelingFee(cls, level) {
     if (!cls || cls === 'Commoner') return 50;
     const t = window.ClassesDatabase?.[cls]?.xpTable;
     const next = t ? Number(t[(Number(level) || 1) + 1]) : 0;
     return next ? Math.round(next / 10) : 0;
 }
-function levelFromXp(cls, xp) {
+export function levelFromXp(cls, xp) {
     const t = window.ClassesDatabase?.[cls]?.xpTable;
     if (!t) return null;
     let lvl = 1;
     for (let i = 1; i < t.length; i++) if (Number(xp) >= Number(t[i])) lvl = i;
     return lvl;
 }
-function monthlyCost(c) {
+export function monthlyCost(c) {
     if (c.payBasis !== 'month' || !isActiveCompanion(c)) return 0;
     const each = compNum(c.pay) * (c.kind === 'mercenary' && c.wartime ? 2 : 1);
     return each * Math.max(1, compNum(c.count) || 1);
@@ -237,19 +254,19 @@ function monthlyCost(c) {
 // ---------------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------------
-function hpCell(c) {
+export function hpCell(c) {
     const max = compNum(c.hpMax), cur = Number(c.hp ?? c.hpMax) || 0;
     if (!max && !cur) return '';
     const pct = max ? Math.max(0, Math.min(100, cur / max * 100)) : 100;
     return `<span class="comp-hp" title="Hit points">
-        <button type="button" class="icon-btn" onclick="adjustCompanionHp('${c.id}', -1)" aria-label="Damage ${escapeHtml(c.name)}">−</button>
+        <button type="button" class="icon-btn" data-on-click="adjustCompanionHp('${jsStr(c.id)}', -1)" aria-label="Damage ${escapeHtml(c.name)}">−</button>
         <span class="comp-hp-val${cur <= 0 ? ' down' : ''}">${cur}${max ? ` / ${max}` : ''} hp</span>
-        <button type="button" class="icon-btn" onclick="adjustCompanionHp('${c.id}', 1)" aria-label="Heal ${escapeHtml(c.name)}">+</button>
+        <button type="button" class="icon-btn" data-on-click="adjustCompanionHp('${jsStr(c.id)}', 1)" aria-label="Heal ${escapeHtml(c.name)}">+</button>
         ${max ? `<span class="comp-hp-bar"><span style="width: ${pct}%;"></span></span>` : ''}
     </span>`;
 }
 
-function companionRow(c) {
+export function companionRow(c) {
     const gone = !isActiveCompanion(c);
     const lines = [];
     const tags = [];
@@ -277,12 +294,12 @@ function companionRow(c) {
         ? `${compGp(compNum(c.pay))} ${PAY_BASIS.find(p => p.id === c.payBasis)?.label || ''}${c.kind === 'mercenary' && (compNum(c.count) || 1) > 1 ? ' each' : ''}` : '';
     const moraleBtn = c.morale ? `<span class="tag comp-morale" title="Morale: on a 2d6 roll equal to or under it they stand firm (Rules Cyclopedia)">Morale ${c.morale}</span>` : '';
     const skillBtn = c.kind === 'familiar' && c.skill && !c.skillGranted && isActiveCompanion(c)
-        ? `<button type="button" class="btn btn-sm" onclick="grantFamiliarSkill('${c.id}')" title="Add ${escapeHtml(c.skill)} to your General Skills as granted (no slot), or +2 if you already have it">Take its skill</button>` : '';
-    const xpBtn = c.kind === 'retainer' ? `<button type="button" class="btn btn-sm" onclick="awardCompanionXp('${c.id}')" title="Retainers get a full share of experience (Rules Cyclopedia p. 132)">+ XP</button>` : '';
+        ? `<button type="button" class="btn btn-sm" data-on-click="grantFamiliarSkill('${jsStr(c.id)}')" title="Add ${escapeHtml(c.skill)} to your General Skills as granted (no slot), or +2 if you already have it">Take its skill</button>` : '';
+    const xpBtn = c.kind === 'retainer' ? `<button type="button" class="btn btn-sm" data-on-click="awardCompanionXp('${jsStr(c.id)}')" title="Retainers get a full share of experience (Rules Cyclopedia p. 132)">+ XP</button>` : '';
     return `
         <div class="comp-row${gone ? ' gone' : ''}" data-companion-id="${c.id}">
             <div class="comp-main">
-                <div class="comp-name"><button type="button" class="link-btn comp-name-btn" onclick="openCompanionEditor('${c.id}')">${escapeHtml(c.name || 'Unnamed')}</button>
+                <div class="comp-name"><button type="button" class="link-btn comp-name-btn" data-on-click="openCompanionEditor('${jsStr(c.id)}')">${escapeHtml(c.name || 'Unnamed')}</button>
                     <span class="comp-status comp-status-${c.status || 'with'}">${escapeHtml(companionWhereLabel(c))}</span></div>
                 <div class="nc-meta">${lines.filter(Boolean).map(escapeHtml).join(' · ')}${stats.length ? ` · ${escapeHtml(stats.join(' · '))}` : ''}</div>
                 ${tags.filter(Boolean).length ? `<div class="comp-tags">${tags.filter(Boolean).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
@@ -296,7 +313,7 @@ function companionRow(c) {
         </div>`;
 }
 
-function renderCompanionSection(kind, intro, extraHead = '', extraBody = '') {
+export function renderCompanionSection(kind, intro, extraHead = '', extraBody = '') {
     const list = companionsState().filter(c => c.kind === kind);
     const k = COMPANION_KINDS[kind];
     list.sort((a, b) => (isActiveCompanion(a) ? 0 : 1) - (isActiveCompanion(b) ? 0 : 1) || (a.name || '').localeCompare(b.name || ''));
@@ -304,7 +321,7 @@ function renderCompanionSection(kind, intro, extraHead = '', extraBody = '') {
     <div class="card comp-card" id="comp-${kind}">
         <div class="panel-head">
             <h2 style="display: inline-flex; align-items: center; gap: 8px;">${getIcon(k.icon, 18)} ${escapeHtml(k.plural)}</h2>
-            <div class="panel-head-tools">${extraHead}<button type="button" class="btn btn-sm btn-accent" onclick="openCompanionEditor(null, '${kind}')">+ Add</button></div>
+            <div class="panel-head-tools">${extraHead}<button type="button" class="btn btn-sm btn-accent" data-on-click="openCompanionEditor(null, '${jsStr(kind)}')">+ Add</button></div>
         </div>
         <p class="sub-caption">${intro}</p>
         ${extraBody}
@@ -312,7 +329,7 @@ function renderCompanionSection(kind, intro, extraHead = '', extraBody = '') {
     </div>`;
 }
 
-function renderCompanions() {
+export function renderCompanions() {
     const root = document.getElementById('companions-root');
     if (!root || !currentCharacter) return;
     const all = companionsState();
@@ -337,7 +354,7 @@ function renderCompanions() {
         ${typeof monthlyBillsBar === 'function' ? monthlyBillsBar() : ''}
     </div>`;
 
-    root.innerHTML = summary
+    patchHtml(root, summary
         + renderCompanionSection('retainer',
             `Retainers adventure with you and are run by the DM. You may keep up to ${row.max} (Charisma ${cha}); their morale starts at ${row.morale}. They earn a full share of experience but no treasure unless promised. Hirelings for one mission cost a tenth of the XP for the level above theirs (commoners 50 gp), or that much per month of wilderness travel, half in advance.`)
         + renderCompanionSection('mercenary',
@@ -348,14 +365,14 @@ function renderCompanions() {
             `A telepathic animal (or, from 12th level, a homunculus) bound by ritual. At your level a familiar gains ${fbText || 'no bonuses yet (the first come at 5th level)'}.`,
             '', `<details class="arc-rules"><summary>How familiars are bound</summary><ul>${FAMILIAR_RULES.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul><p class="sub-caption">Progression by your level (cumulative): ${FAMILIAR_PROGRESSION.map(p => `${p.from}th: ${p.text}`).join('; ')}.</p></details>`)
         + renderCompanionSection('animal',
-            `War dogs, trained hawks, charmed or summoned creatures and other followers.${mounts ? ` Your ${mounts} mount${mounts > 1 ? 's and pack animals are' : ' is'} kept with the saddlebags on the <button type="button" class="link-btn" onclick="switchTab('tab-inventory')">Inventory</button> tab.` : ' Mounts and pack animals are kept on the Inventory tab.'}`)
-        + `<div class="arc-source">Rules Cyclopedia pp. 10, 132-133 · Dark Dungeons Chapter 8 (Tables 8-8 to 8-10) · Tome of the Magic of Mystara vol. 1, pp. 5-6</div>`;
+            `War dogs, trained hawks, charmed or summoned creatures and other followers.${mounts ? ` Your ${mounts} mount${mounts > 1 ? 's and pack animals are' : ' is'} kept with the saddlebags on the <button type="button" class="link-btn" data-on-click="switchTab('tab-inventory')">Inventory</button> tab.` : ' Mounts and pack animals are kept on the Inventory tab.'}`)
+        + `<div class="arc-source">Rules Cyclopedia pp. 10, 132-133 · Dark Dungeons Chapter 8 (Tables 8-8 to 8-10) · Tome of the Magic of Mystara vol. 1, pp. 5-6</div>`);
 }
 
 // ---------------------------------------------------------------------------
 // Editing
 // ---------------------------------------------------------------------------
-function companionFields(kind, c) {
+export function companionFields(kind, c) {
     const status = { key: 'status', label: 'Where', type: 'select', options: companionWhereOptions(c) };
     const notes = { key: 'notes', label: 'Notes', type: 'textarea', wide: true, rows: 3, placeholder: 'Personality, equipment, orders, history...' };
     const hp = [{ key: 'hpMax', label: 'Hit points (max)', placeholder: 'e.g. 8' }, { key: 'hp', label: 'Hit points (now)', placeholder: 'same as max' }];
@@ -414,7 +431,7 @@ function companionFields(kind, c) {
     ];
 }
 
-function companionDefaults(kind) {
+export function companionDefaults(kind) {
     const row = charismaRetainerRow(employerCharisma());
     if (kind === 'retainer') return { kind, status: 'with', level: 1, morale: row.morale, payBasis: 'mission', share: 'none', ac: 9 };
     if (kind === 'mercenary') return { kind, status: 'home', troop: MERCENARY_TYPES[0].name, race: 'Human', count: 10, payBasis: 'month', morale: 8 };
@@ -423,7 +440,7 @@ function companionDefaults(kind) {
     return { kind, status: 'with', payBasis: 'none' };
 }
 
-async function openCompanionEditor(id = null, kind = 'retainer') {
+export async function openCompanionEditor(id = null, kind = 'retainer') {
     const list = companionsState();
     const c = id ? list.find(x => x.id === id) : null;
     if (id && !c) return;
@@ -444,6 +461,7 @@ async function openCompanionEditor(id = null, kind = 'retainer') {
         compSave();
         return;
     }
+    /** @type {(v: any, d?: any) => any} */
     const num = (v, d = '') => (v === '' || v === undefined) ? d : (Number.isFinite(Number(v)) ? Number(v) : d);
     const out = companionWhereApply({ ...(c ? {} : companionDefaults(kind)), ...res, kind });   // keep defaults the form does not show (mercenaries are paid monthly)
     if (kind === 'mercenary') out.payBasis = 'month';
@@ -489,8 +507,8 @@ async function openCompanionEditor(id = null, kind = 'retainer') {
 }
 
 // Familiar form: choosing an animal fills in its Rules Cyclopedia statistics (fields you typed yourself are kept).
-let familiarFormFilled = {};
-function familiarFormSync(isNew) {
+export let familiarFormFilled = {};
+export function familiarFormSync(isNew) {
     if (!document.getElementById('familiar-form-marker')) return;
     const sp = document.getElementById('nf-species');
     const note = document.getElementById('familiar-stats-note');
@@ -515,7 +533,7 @@ function familiarFormSync(isNew) {
 document.addEventListener('change', e => { if (e.target && e.target.id === 'nf-species' && document.getElementById('familiar-form-marker')) familiarFormSync(true); });
 
 // Move hit points between the master and a bound familiar (maximum and current together).
-function familiarShiftHp(delta) {
+export function familiarShiftHp(delta) {
     const hpObj = currentCharacter.hitPoints || (currentCharacter.hitPoints = { current: 0, maximum: 0 });
     hpObj.maximum = Math.max(1, (Number(hpObj.maximum) || 0) + delta);
     hpObj.current = Math.min(hpObj.maximum, Math.max(delta < 0 ? 0 : -Infinity, (Number(hpObj.current) || 0) + delta));
@@ -524,7 +542,7 @@ function familiarShiftHp(delta) {
 }
 
 // Pay the binding cost of a new animal familiar (or 10,000 XP for a homunculus).
-async function bindFamiliarCost(f) {
+export async function bindFamiliarCost(f) {
     const ch = currentCharacter;
     const hd = familiarHdValue(f.hd) || 1;                // ½ HD costs 150 XP, ¼ HD 75 XP
     const xpCost = f.homunculus ? 10000 : Math.round(300 * hd);
@@ -550,7 +568,7 @@ async function bindFamiliarCost(f) {
     return true;
 }
 
-function adjustCompanionHp(id, delta) {
+export function adjustCompanionHp(id, delta) {
     const c = companionsState().find(x => x.id === id);
     if (!c) return;
     const max = compNum(c.hpMax);
@@ -559,7 +577,7 @@ function adjustCompanionHp(id, delta) {
     compSave();
 }
 
-async function awardCompanionXp(id) {
+export async function awardCompanionXp(id) {
     const c = companionsState().find(x => x.id === id);
     if (!c) return;
     const res = await notesFormModal({
@@ -578,10 +596,10 @@ async function awardCompanionXp(id) {
 }
 
 // Wages are paid together with the household costs (js/holdings.js: payMonthlyBills).
-function payCompanionWages() { return typeof payMonthlyBills === 'function' ? payMonthlyBills() : undefined; }
+export function payCompanionWages() { return typeof payMonthlyBills === 'function' ? payMonthlyBills() : undefined; }
 
 // The master gains the familiar's skill (free), or +2 if he already has it (Tome of the Magic of Mystara).
-async function grantFamiliarSkill(id) {
+export async function grantFamiliarSkill(id) {
     const f = companionsState().find(x => x.id === id);
     if (!f || !f.skill) return;
     const ch = currentCharacter;
@@ -606,8 +624,13 @@ async function grantFamiliarSkill(id) {
     await sheetAlert(`${have ? `${have.name} +2` : f.skill} added on the General Skills tab as granted by ${f.name}. Remove it there if the familiar is lost.`);
 }
 
-Object.assign(window, {
-    grantFamiliarSkill,
-    renderCompanions, openCompanionEditor, adjustCompanionHp,
-    awardCompanionXp, payCompanionWages, hirelingFee, charismaRetainerRow, familiarBonuses,
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    companionHomes, companionWhereValue, companionWhereOptions, companionWhereApply,
+    companionWhereLabel, charismaRetainerRow, familiarHdValue, familiarHdText, familiarBonuses, compId,
+    companionsState, compSave, compLog, compRoll, employerCharisma, hirelingFee, levelFromXp,
+    monthlyCost, hpCell, companionRow, renderCompanionSection, renderCompanions, companionFields,
+    companionDefaults, openCompanionEditor, familiarFormSync, familiarShiftHp, bindFamiliarCost,
+    adjustCompanionHp, awardCompanionXp, payCompanionWages, grantFamiliarSkill
 });

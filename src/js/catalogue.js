@@ -3,8 +3,27 @@
 // the forge builds magic weapons and armour on any base (including Dark Dungeons and Compendium
 // weapons) with the Rules Cyclopedia's bonuses, enemy bonuses, talents and powers.
 
+import { registerActions } from './actions.js';
+import { getIcon } from './icons.js';
+import { debouncedSave, escapeHtml, jsStr, registerModalCloser, sheetToast } from './state.js';
+import { hasDivineCasting } from './character-rules.js';
+import { canCharacterUseWeapon } from './weapons.js';
+import { getCasterProfiles } from './magic.js';
+import { equipInventoryItem, getArmourRule, getEffectiveScore, isArmourAllowed } from './paperdoll.js';
+import {
+    DD_ARMOUR, DD_GEAR, DD_MOUNTS, DD_WEAPON_WEIGHTS, RC_ARMS, RC_ITEM_RULES, RC_MAGIC_ITEMS
+} from './items-data.js';
+import { sameItemStack } from './inventory-rules.js';
+import { addNewBagOfHolding } from './inventory-containers.js';
+import { editInventoryItem, itemForm, renderItemForm } from './item-editor.js';
+import { inventoryLocationName, inventoryPlaces, syncInventoryUI } from './inventory.js';
+import { addChronicleEntry } from './chronicle.js';
+import { isArcaneWarrior } from './arcana-rules.js';
+import { patchHtml } from './morph.js';
+
+
 // House-rule items converted from AD&D. Their AC comes from a BECMI armour (Dark Dungeons Table 8-2).
-const HOUSE_MAGIC_ITEMS = [{
+export const HOUSE_MAGIC_ITEMS = [{
     id: 'misc_bracers_of_defense', name: 'Bracers of Defense', group: 'misc', usableBy: 'Any', slot: 'hands', weight: 10, houseRule: true,
     source: 'AD&D conversion (house rule)',
     // AD&D (DMG): bracers of defense come in AC 8 to AC 2 (same descending scale as BECMI).
@@ -12,7 +31,7 @@ const HOUSE_MAGIC_ITEMS = [{
         .map(([ac, as]) => ({ suffix: `(AC ${ac}, ${as})`, armourAC: ac })),
     desc: 'AD&D conversion (house rule). A pair of wrist bands that give the wearer an armour class of 8 down to 2, as in AD&D, without any weight, bulk or noise. They work only while the wearer wears no armour and carries no shield; with either they do nothing. They are not armour: any class may wear them, magic-users cast spells normally, and Dexterity, rings of protection and other protective items still apply on top. The DM may create them with the Rules Cyclopedia rules for new magic items.',
 }];
-if (typeof RC_MAGIC_ITEMS !== 'undefined') HOUSE_MAGIC_ITEMS.forEach(h => { if (!RC_MAGIC_ITEMS.some(x => x.id === h.id)) RC_MAGIC_ITEMS.push(h); });
+if (typeof RC_MAGIC_ITEMS !== 'undefined') HOUSE_MAGIC_ITEMS.forEach(h => { if (!RC_MAGIC_ITEMS.some(x => x.id === h.id)) /** @type {any[]} */ (RC_MAGIC_ITEMS).push(h); });
 
 // Ring of protection +5 (house rule: the Rules Cyclopedia stops at +4).
 if (typeof RC_MAGIC_ITEMS !== 'undefined') {
@@ -44,8 +63,8 @@ if (typeof RC_MAGIC_ITEMS !== 'undefined') {
 // (Dave L. Arneson and David J. Ritchie, TSR 1987), "Alien Devices" pp. 32-35; prices are what
 // The Fetch pays for them (p. 24). The Blackmoor natives' names are given in brackets.
 // The module gives no weights: those here are estimates, except the suits, which add no encumbrance.
-const PACK = 'Uses a standard 1" × 2" × ½" power pack; all packs are interchangeable and fully charged when found (less any charges just used). Each time someone untrained (e.g. a PC) changes a pack there is a 50% chance of damaging the device so it no longer works. Alien devices answer only to Galactica or the Federation battle languages, not Common, and are made of super-tough ceramics and acrylics: the device itself cannot be damaged by non-magical weapons or tools (this does not protect whoever carries or wears it).';
-const BLACKMOOR_TECH = [
+export const PACK = 'Uses a standard 1" × 2" × ½" power pack; all packs are interchangeable and fully charged when found (less any charges just used). Each time someone untrained (e.g. a PC) changes a pack there is a 50% chance of damaging the device so it no longer works. Alien devices answer only to Galactica or the Federation battle languages, not Common, and are made of super-tough ceramics and acrylics: the device itself cannot be damaged by non-magical weapons or tools (this does not protect whoever carries or wears it).';
+export const BLACKMOOR_TECH = [
     { id: 'tech_battle_armour', name: 'Battle Armour ("Godsuit")', group: 'tech', usableBy: 'Any', weight: 0, cost: 1200, isArmor: true, baseAC: 0, anyClass: true, slot: 'armor',
       desc: 'Looks like a wondrously light, thin stocking knit with arms and legs to cover the whole body, with a small oblong box woven into the neck. All aliens and Soldiers of the Frog wear it: a form-fitting, light-weight acrylic mesh whose sensor raises a repulsion field, giving the wearer AC 0 without adding to his encumbrance. The suit itself cannot be damaged by normal weapons, but the wearer can still be hit and hurt by them: the protection is only the AC 0. Squeezing the box ejects the power pack. A new pack powers the armour for 4 months; packs in suits the PCs find are good for 1-4 months. On this sheet any class may wear it (it is not metal armour); whether a magic-user can cast spells in it is the DM\'s call. ' + PACK },
     { id: 'tech_pressure_suit', name: 'Pressure Suit ("Suit of Lights")', group: 'tech', usableBy: 'Any', weight: 0, cost: 2000, isArmor: true, baseAC: 0, anyClass: true, slot: 'armor',
@@ -89,10 +108,10 @@ const BLACKMOOR_TECH = [
     { id: 'tech_propellant_pack', name: 'Propellant Pack (grenade launcher)', group: 'tech', usableBy: 'Any', weight: 1, cost: 100, category: 'consumable',
       desc: 'Propellant for a grenade launcher: with a power pack, good for 24 shots.' },
 ].map(x => ({ ...x, source: 'DA3 City of the Gods (TSR 1987), Alien Devices pp. 32-35; price p. 24', page: '' }));
-if (typeof RC_MAGIC_ITEMS !== 'undefined') BLACKMOOR_TECH.forEach(h => { if (!RC_MAGIC_ITEMS.some(x => x.id === h.id)) RC_MAGIC_ITEMS.push(h); });
+if (typeof RC_MAGIC_ITEMS !== 'undefined') BLACKMOOR_TECH.forEach(h => { if (!RC_MAGIC_ITEMS.some(x => x.id === h.id)) /** @type {any[]} */ (RC_MAGIC_ITEMS).push(h); });
 
-const MAGIC_GROUPS = { potion: 'Potions', scroll: 'Scrolls', wand: 'Wands', staff: 'Staves', rod: 'Rods', ring: 'Rings', misc: 'Miscellaneous', tech: 'Blackmoor technology', arms: 'Weapons & armour' };
-const CATALOGUE_TABS = [
+export const MAGIC_GROUPS = { potion: 'Potions', scroll: 'Scrolls', wand: 'Wands', staff: 'Staves', rod: 'Rods', ring: 'Rings', misc: 'Miscellaneous', tech: 'Blackmoor technology', arms: 'Weapons & armour' };
+export const CATALOGUE_TABS = [
     { id: 'gear', label: 'Gear' },
     { id: 'weapons', label: 'Weapons' },
     { id: 'armour', label: 'Armour' },
@@ -101,7 +120,7 @@ const CATALOGUE_TABS = [
     { id: 'forge', label: 'Magic forge' },
 ];
 // Missiles the forge can enchant (base item from the gear list).
-const FORGE_MISSILES = [
+export const FORGE_MISSILES = [
     { id: 'dd_arrows', name: 'Arrow', plural: 'Arrows' },
     { id: 'dd_bolts', name: 'Quarrel', plural: 'Quarrels' },
     { id: 'dd_pellets', name: 'Sling Stone', plural: 'Sling Stones' },
@@ -109,43 +128,44 @@ const FORGE_MISSILES = [
     { id: 'dd_darts', name: 'Blowgun Dart', plural: 'Blowgun Darts' },
 ];
 
-let catalogueState = { tab: 'gear', query: '', group: '', open: null };
-let forgeState = null;
+export let catalogueState = { tab: 'gear', query: '', group: '', open: null };
+export let forgeState = null;
 
-function parseCostGp(text) {
+export function parseCostGp(text) {
     const m = String(text || '').toLowerCase().replace(/,/g, '').match(/([\d.]+)\s*(gp|sp|cp|pp|ep)?/);
     if (!m) return 0;
     const v = Number(m[1]) || 0;
     return v * ({ gp: 1, sp: 0.1, cp: 0.01, pp: 5, ep: 0.5 }[m[2] || 'gp']);
 }
-function fmtCost(gp) {
+export function fmtCost(gp) {
     const v = Math.round((Number(gp) || 0) * 10000) / 10000;     // per-item prices of packs (1/30 gp) add back up exactly
     if (!v) return '—';
     if (v >= 1) return `${Math.round(v * 100) / 100} gp`.replace(/\.0+ gp$/, ' gp');
     if (v >= 0.1) return `${Math.round(v * 10)} sp`;
     return `${Math.round(v * 100)} cp`;
 }
-function fmtWeight(cn) {
+export function fmtWeight(cn) {
     const v = Number(cn) || 0;
-    return `${Math.round(v * 100) / 100} cn`;
+    // 30 bolts at 1/3 cn each: 10 cn, not 9.99.
+    return `${Math.round(v * 10) / 10} cn`;
 }
-function weaponWeight(w) {
+export function weaponWeight(w) {
     if (!w) return 0;
     if (Number(w.weight)) return Number(w.weight);
     const n = w.name || '';
     return DD_WEAPON_WEIGHTS[n] ?? DD_WEAPON_WEIGHTS[n.replace(/s$/, '')] ?? 0;
 }
-function catalogueMatches(text) {
+export function catalogueMatches(text) {
     const q = catalogueState.query.trim().toLowerCase();
     return !q || String(text).toLowerCase().includes(q);
 }
-function newItemId() {
+export function newItemId() {
     return `itm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
 // Adds an item (opts.place: where it goes, default the backpack; opts.quiet: no message).
 // An identical stack already in that place just grows. Returns the item's index in the inventory.
-function addCatalogueItemToInventory(item, opts = {}) {
+export function addCatalogueItemToInventory(item, opts = {}) {
     if (!currentCharacter) return -1;
     if (!Array.isArray(currentCharacter.inventory)) currentCharacter.inventory = [];
     const inv = currentCharacter.inventory;
@@ -165,35 +185,35 @@ function addCatalogueItemToInventory(item, opts = {}) {
     if (opts.log && typeof addChronicleEntry === 'function') addChronicleEntry('note', `Gained ${entry.name}.`, { item: entry.catalogId });
     return index;
 }
-function catalogueToast(text) {
+export function catalogueToast(text) {
     if (typeof sheetToast === 'function') sheetToast(text, { ms: 3500 });
     const msg = document.getElementById('catalogue-msg');
     if (msg) msg.textContent = '';
 }
-function catPlaceName(place) {
+export function catPlaceName(place) {
     return typeof inventoryLocationName === 'function' ? inventoryLocationName({ location: place }) : String(place || 'Backpack');
 }
 
 // How many and where: the Add buttons read the row's amount box and the window's "Add to" place.
-function catQtyBox(key, def = 1) {
+export function catQtyBox(key, def = 1) {
     return `<input type="number" min="1" max="9999" class="stat-input arc-input cat-qty" id="catqty-${key}" value="${def}" aria-label="How many to add" title="How many to add">`;
 }
-function catReadQty(key, def = 1) {
+export function catReadQty(key, def = 1) {
     const el = document.getElementById(`catqty-${key}`);
     const n = Math.round(Number(el && el.value));
     return n >= 1 ? Math.min(9999, n) : def;
 }
-function catPlace() { return catalogueState.place || 'Backpack'; }
-function setCataloguePlace(v) { catalogueState.place = v || 'Backpack'; }
-function renderCataloguePlace() {
+export function catPlace() { return catalogueState.place || 'Backpack'; }
+export function setCataloguePlace(v) { catalogueState.place = v || 'Backpack'; }
+export function renderCataloguePlace() {
     const sel = document.getElementById('catalogue-place');
     if (!sel) return;
     const places = typeof inventoryPlaces === 'function' ? inventoryPlaces() : [['Backpack', 'Backpack']];
     if (!places.some(p => p[0] === catPlace())) catalogueState.place = 'Backpack';
-    sel.innerHTML = places.map(([v, l]) => `<option value="${escapeHtml(v)}" ${v === catPlace() ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('');
+    patchHtml(sel, places.map(([v, l]) => `<option value="${escapeHtml(v)}" ${v === catPlace() ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''));
 }
 // The Add buttons in the catalogue (kind: gear, weapon, armour, magic).
-function catalogueAdd(kind, id) {
+export function catalogueAdd(kind, id) {
     const opts = { place: catPlace() };
     if (kind === 'gear') { const g = DD_GEAR.find(x => x.id === id); addGearFromCatalogue(id, { ...opts, qty: catReadQty(id, (g && g.pack) || 1) }); }
     else if (kind === 'weapon') addWeaponFromCatalogue(id, { ...opts, qty: catReadQty('w_' + id) });
@@ -204,7 +224,7 @@ function catalogueAdd(kind, id) {
 // ---------------------------------------------------------------------------
 // Modal
 // ---------------------------------------------------------------------------
-function openCatalogue(tab = 'gear', group = '') {
+export function openCatalogue(tab = 'gear', group = '') {
     const keepPlace = document.getElementById('catalogue-modal')?.style.display === 'flex' ? catalogueState.place : 'Backpack';
     catalogueState = { tab, query: '', group, open: null, place: keepPlace };
     const modal = document.getElementById('catalogue-modal');
@@ -216,50 +236,50 @@ function openCatalogue(tab = 'gear', group = '') {
     renderCatalogue();
     if (search) search.focus();
 }
-function closeCatalogue() {
+export function closeCatalogue() {
     const modal = document.getElementById('catalogue-modal');
     if (modal) modal.style.display = 'none';
 }
 if (typeof registerModalCloser === 'function') registerModalCloser('catalogue-modal', closeCatalogue);
-function setCatalogueTab(tab) {
+export function setCatalogueTab(tab) {
     catalogueState.tab = tab; catalogueState.group = ''; catalogueState.open = null;
     renderCatalogue();
 }
-function setCatalogueQuery(q) {
+export function setCatalogueQuery(q) {
     catalogueState.query = q;
     renderCatalogueBody();
 }
-function setCatalogueGroup(g) {
+export function setCatalogueGroup(g) {
     catalogueState.group = g;
     renderCatalogueBody();
 }
-function toggleCatalogueRow(id) {
+export function toggleCatalogueRow(id) {
     catalogueState.open = catalogueState.open === id ? null : id;
     renderCatalogueBody();
 }
 
-function renderCatalogue() {
+export function renderCatalogue() {
     const tabs = document.getElementById('catalogue-tabs');
-    if (tabs) tabs.innerHTML = CATALOGUE_TABS.map(t => `<button type="button" class="${catalogueState.tab === t.id ? 'on' : ''}" onclick="setCatalogueTab('${t.id}')">${t.label}</button>`).join('');
+    if (tabs) patchHtml(tabs, CATALOGUE_TABS.map(t => `<button type="button" class="${catalogueState.tab === t.id ? 'on' : ''}" data-on-click="setCatalogueTab('${jsStr(t.id)}')">${t.label}</button>`).join(''));
     const filters = document.getElementById('catalogue-filters');
     const search = document.getElementById('catalogue-search');
     if (search) search.style.display = catalogueState.tab === 'forge' ? 'none' : '';
     const placeTool = document.getElementById('catalogue-place-tool');
     if (placeTool) placeTool.style.display = catalogueState.tab === 'mounts' ? 'none' : '';
     if (filters) {
-        filters.innerHTML = catalogueState.tab === 'magic'
-            ? `<select class="stat-input arc-input" style="max-width: 220px;" onchange="setCatalogueGroup(this.value)"><option value="">All magic items</option>${Object.entries(MAGIC_GROUPS).map(([k, v]) => `<option value="${k}" ${catalogueState.group === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`
-            : '';
+        patchHtml(filters, catalogueState.tab === 'magic'
+            ? `<select class="stat-input arc-input" style="max-width: 220px;" data-on-change="setCatalogueGroup(this.value)"><option value="">All magic items</option>${Object.entries(MAGIC_GROUPS).map(([k, v]) => `<option value="${k}" ${catalogueState.group === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`
+            : '');
     }
     renderCatalogueBody();
 }
 
-function catRow({ id, name, meta, desc, actions, warn = '', tagHtml = '' }) {
+export function catRow({ id, name, meta, desc, actions, warn = '', tagHtml = '' }) {
     const open = catalogueState.open === id;
     return `
     <div class="cat-row${open ? ' open' : ''}">
         <div class="cat-row-head">
-            <button type="button" class="arc-name" onclick="toggleCatalogueRow('${id}')">${escapeHtml(name)}</button>
+            <button type="button" class="arc-name" data-on-click="toggleCatalogueRow('${jsStr(id)}')">${escapeHtml(name)}</button>
             ${tagHtml}
             <span class="cat-meta">${meta}</span>
             <span class="cat-actions">${actions}</span>
@@ -269,7 +289,7 @@ function catRow({ id, name, meta, desc, actions, warn = '', tagHtml = '' }) {
     </div>`;
 }
 
-function renderCatalogueBody() {
+export function renderCatalogueBody() {
     const body = document.getElementById('catalogue-body');
     if (!body) return;
     const t = catalogueState.tab;
@@ -280,27 +300,27 @@ function renderCatalogueBody() {
     else if (t === 'mounts') html = renderMountsTab();
     else if (t === 'magic') html = renderMagicTab();
     else if (t === 'forge') html = renderForge();
-    body.innerHTML = html || '<div class="ledger-note" style="padding: 12px;">Nothing matches.</div>';
+    patchHtml(body, html || '<div class="ledger-note" style="padding: 12px;">Nothing matches.</div>');
 }
 
 // ----- Gear -----
-function renderGearTab() {
+export function renderGearTab() {
     return DD_GEAR.filter(g => catalogueMatches(g.name + ' ' + g.desc)).map(g => catRow({
         id: g.id, name: g.pack > 1 ? `${g.name} (${g.pack})` : g.name,
         meta: `${fmtWeight(g.weight * g.pack)} · ${escapeHtml(g.costText)}`,
         desc: `${escapeHtml(g.desc)}<div class="arc-source">${escapeHtml(g.source)}</div>`,
-        actions: `${catQtyBox(g.id, g.pack || 1)}<button type="button" class="btn btn-sm" onclick="catalogueAdd('gear', '${g.id}')">Add</button>`,
+        actions: `${catQtyBox(g.id, g.pack || 1)}<button type="button" class="btn btn-sm" data-on-click="catalogueAdd('gear', '${jsStr(g.id)}')">Add</button>`,
     })).join('');
 }
 // opts.qty: how many single pieces (default: the usual bundle, e.g. 20 arrows); opts.place: where.
-function addGearFromCatalogue(id, opts = {}) {
+export function addGearFromCatalogue(id, opts = {}) {
     const g = DD_GEAR.find(x => x.id === id); if (!g) return -1;
     const qty = Math.max(1, Math.round(Number(opts.qty) || g.pack || 1));
     return addCatalogueItemToInventory({ catalogId: g.id, name: g.name, category: g.category, qty, weight: g.weight, cost: g.cost, desc: g.desc, source: g.source }, opts);
 }
 
 // ----- Weapons -----
-function renderWeaponsTab() {
+export function renderWeaponsTab() {
     const db = window.GlobalWeaponsDatabase || {};
     return Object.values(db).filter(w => catalogueMatches(w.name)).sort((a, b) => a.name.localeCompare(b.name)).map(w => {
         const usable = typeof canCharacterUseWeapon === 'function' ? canCharacterUseWeapon(w, currentCharacter) : true;
@@ -311,18 +331,18 @@ function renderWeaponsTab() {
             meta: `${fmtWeight(weaponWeight(w))} · ${escapeHtml(w.cost || '—')}`,
             tagHtml: usable ? '' : `<span class="tag" style="color: var(--danger);">Not usable by ${escapeHtml(currentCharacter?.characterClass || 'your class')}</span>`,
             desc: `${escapeHtml(typeLabel)}. Basic mastery: damage ${escapeHtml(basic.damage || '—')}${basic.range ? `, range ${escapeHtml(basic.range)}` : ''}${basic.special ? `, ${escapeHtml(basic.special)}` : ''}. Weapon feats and mastery are on the Combat tab.<div class="arc-source">Dark Dungeons Table 8-2 / Mystara Extra Rules Compendium</div>`,
-            actions: `${catQtyBox('w_' + w.id)}<button type="button" class="btn btn-sm" onclick="catalogueAdd('weapon', '${w.id}')">Add</button><button type="button" class="btn btn-sm" onclick="catalogueEquip('weapon', '${w.id}')">Equip</button><button type="button" class="btn btn-sm" onclick="openForgeFor('weapon', '${w.id}')" title="Make a magic one">Enchant</button>`,
+            actions: `${catQtyBox('w_' + w.id)}<button type="button" class="btn btn-sm" data-on-click="catalogueAdd('weapon', '${jsStr(w.id)}')">Add</button><button type="button" class="btn btn-sm" data-on-click="catalogueEquip('weapon', '${jsStr(w.id)}')">Equip</button><button type="button" class="btn btn-sm" data-on-click="openForgeFor('weapon', '${jsStr(w.id)}')" title="Make a magic one">Enchant</button>`,
         });
     }).join('');
 }
-function addWeaponFromCatalogue(weaponId, opts = {}) {
+export function addWeaponFromCatalogue(weaponId, opts = {}) {
     const w = (window.GlobalWeaponsDatabase || {})[weaponId]; if (!w) return -1;
     const qty = Math.max(1, Math.round(Number(opts.qty) || 1));
     return addCatalogueItemToInventory({ catalogId: 'weapon_' + w.id, weaponId: w.id, name: w.name, category: 'weapon', qty, weight: weaponWeight(w), cost: parseCostGp(w.cost), desc: '' }, opts);
 }
 
 // ----- Armour -----
-function renderArmourTab() {
+export function renderArmourTab() {
     return DD_ARMOUR.filter(a => catalogueMatches(a.name + ' ' + a.desc)).map(a => {
         const isCentaur = currentCharacter && currentCharacter.characterClass === 'Centaur';
         const isPegataur = currentCharacter && currentCharacter.characterClass === 'Pegataur';
@@ -337,31 +357,31 @@ function renderArmourTab() {
             meta: `${a.isShield ? 'AC -1' : `AC ${a.baseAC}`} · ${fmtWeight(a.weight)} · ${fmtCost(a.cost)}`,
             tagHtml: allowed ? '' : `<span class="tag" style="color: var(--danger);">Not usable by ${escapeHtml(currentCharacter?.characterClass || 'your class')}</span>`,
             desc: `${escapeHtml(a.desc)}<div class="arc-source">${escapeHtml(a.source)}${a.centaurOnly || a.pegataurOnly ? '' : ', Table 8-3'}</div>`,
-            actions: `${catQtyBox(a.id)}<button type="button" class="btn btn-sm" onclick="catalogueAdd('armour', '${a.id}')">Add</button><button type="button" class="btn btn-sm" onclick="catalogueEquip('armour', '${a.id}')">Equip</button><button type="button" class="btn btn-sm" onclick="openForgeFor('${a.isShield ? 'shield' : 'armour'}', '${a.id}')">Enchant</button>`,
+            actions: `${catQtyBox(a.id)}<button type="button" class="btn btn-sm" data-on-click="catalogueAdd('armour', '${jsStr(a.id)}')">Add</button><button type="button" class="btn btn-sm" data-on-click="catalogueEquip('armour', '${jsStr(a.id)}')">Equip</button><button type="button" class="btn btn-sm" data-on-click="openForgeFor('${jsStr(a.isShield ? 'shield' : 'armour')}', '${jsStr(a.id)}')">Enchant</button>`,
         });
     }).join('');
 }
-function armourItem(a) {
+export function armourItem(a) {
     return a.isShield
         ? { catalogId: a.id, name: a.name, category: 'equipment', isShield: true, slot: 'offHand', weight: a.weight, cost: a.cost, desc: a.desc }
         : { catalogId: a.id, name: a.name, category: 'equipment', isArmor: true, baseAC: a.baseAC, slot: 'armor', weight: a.weight, cost: a.cost, desc: a.desc, ...(a.centaurOnly ? { centaurOnly: true } : {}), ...(a.pegataurOnly ? { pegataurOnly: true } : {}) };
 }
-function addArmourFromCatalogue(id, opts = {}) {
+export function addArmourFromCatalogue(id, opts = {}) {
     const a = DD_ARMOUR.find(x => x.id === id); if (!a) return -1;
     const qty = Math.max(1, Math.round(Number(opts.qty) || 1));
     return addCatalogueItemToInventory({ ...armourItem(a), qty }, opts);
 }
 
 // ----- Animals and vehicles -----
-function renderMountsTab() {
+export function renderMountsTab() {
     return Object.entries(DD_MOUNTS).filter(([, m]) => catalogueMatches(m.name + ' ' + m.note)).map(([key, m]) => catRow({
         id: 'm_' + key, name: m.name,
         meta: `${m.normal.toLocaleString('en-US')} cn${m.speed ? ` · ${m.speed}'/round` : ''} · ${fmtCost(m.cost)}`,
         desc: `${escapeHtml(m.note)} Carries ${m.normal.toLocaleString('en-US')} cn at full speed and up to ${(m.normal * 2).toLocaleString('en-US')} cn at half speed.<div class="arc-source">Dark Dungeons Tables 8-4 and 8-5</div>`,
-        actions: `<input type="text" class="stat-input arc-input cat-name-input" id="mount-name-${key}" placeholder="Name"><button type="button" class="btn btn-sm" onclick="addMountFromCatalogue('${key}')">Add</button>`,
+        actions: `<input type="text" class="stat-input arc-input cat-name-input" id="mount-name-${key}" placeholder="Name"><button type="button" class="btn btn-sm" data-on-click="addMountFromCatalogue('${jsStr(key)}')">Add</button>`,
     })).join('') + `<p class="sub-caption" style="padding: 8px 4px;">Saddles, saddle bags and barding are on the Gear tab. Animals appear under Mounts &amp; Transport, where you can load them.</p>`;
 }
-function addMountFromCatalogue(key) {
+export function addMountFromCatalogue(key) {
     if (!currentCharacter || !DD_MOUNTS[key]) return;
     const input = document.getElementById(`mount-name-${key}`);
     const name = (input?.value || '').trim() || DD_MOUNTS[key].name;
@@ -373,7 +393,7 @@ function addMountFromCatalogue(key) {
 }
 
 // ----- Magic items -----
-function magicUsableNote(item) {
+export function magicUsableNote(item) {
     const by = String(item.usableBy || 'Any');
     if (!currentCharacter || /^any/i.test(by)) return '';
     const cls = currentCharacter.characterClass || '';
@@ -385,7 +405,7 @@ function magicUsableNote(item) {
     if (ok && typeof isArcaneWarrior === 'function' && isArcaneWarrior() && /magic-user|elves|elf/.test(b)) return 'Arcane warrior: 10% chance it fails or malfunctions each use';
     return ok ? '' : `Usable by: ${by}`;
 }
-function renderMagicTab() {
+export function renderMagicTab() {
     const g = catalogueState.group;
     let html = '';
     if (g !== 'arms') {
@@ -406,7 +426,7 @@ function renderMagicTab() {
                 meta: `${fmtWeight(x.weight)}${x.cost ? ` · ${fmtCost(x.cost)}` : ''}`,
                 warn: magicUsableNote(x),
                 desc: `${facts ? `<div class="cat-facts">${facts}</div>` : ''}${escapeHtml(x.desc)}${Array.isArray(x.variants) && x.variants.some(v => v.note) ? `<ul class="cat-variant-notes">${x.variants.map(v => `<li><strong>${escapeHtml(v.suffix)}</strong> ${escapeHtml(v.note || '')}</li>`).join('')}</ul>` : ''}<div class="arc-source">${x.houseRule || (x.source && x.source !== 'Rules Cyclopedia') ? escapeHtml(x.source) : `Rules Cyclopedia p. ${x.page || ''}`}</div>`,
-                actions: `${variants}${x.id === 'misc_bag_of_holding' ? '' : catQtyBox(x.id)}<button type="button" class="btn btn-sm" onclick="catalogueAdd('magic', '${x.id}')">Add</button>${(x.slot || x.techWeapon || x.weaponId || ['wand', 'staff', 'rod'].includes(x.group)) ? `<button type="button" class="btn btn-sm" onclick="catalogueEquip('magic', '${x.id}')">Equip</button>` : ''}`,
+                actions: `${variants}${x.id === 'misc_bag_of_holding' ? '' : catQtyBox(x.id)}<button type="button" class="btn btn-sm" data-on-click="catalogueAdd('magic', '${jsStr(x.id)}')">Add</button>${(x.slot || x.techWeapon || x.weaponId || ['wand', 'staff', 'rod'].includes(x.group)) ? `<button type="button" class="btn btn-sm" data-on-click="catalogueEquip('magic', '${jsStr(x.id)}')">Equip</button>` : ''}`,
             });
         }).join('');
     }
@@ -421,13 +441,13 @@ function renderMagicTab() {
             return catRow({
                 id: 'rc_' + x.id, name: x.name, tagHtml: tags.join(''), meta: '',
                 desc: `${escapeHtml(x.desc)}<div class="arc-source">Rules Cyclopedia p. ${x.page || ''}</div>`,
-                actions: base ? `<button type="button" class="btn btn-sm" onclick="openForgeNamed('${x.id}')">Forge</button>` : '',
+                actions: base ? `<button type="button" class="btn btn-sm" data-on-click="openForgeNamed('${jsStr(x.id)}')">Forge</button>` : '',
             });
         }).join('');
     }
     return html;
 }
-function addMagicFromCatalogue(id, variantIndex = null, opts = {}) {
+export function addMagicFromCatalogue(id, variantIndex = null, opts = {}) {
     const x = RC_MAGIC_ITEMS.find(i => i.id === id); if (!x) return -1;
     // A bag of holding becomes a container you can put things in.
     if (id === 'misc_bag_of_holding' && typeof addNewBagOfHolding === 'function') {
@@ -479,17 +499,17 @@ function addMagicFromCatalogue(id, variantIndex = null, opts = {}) {
 // ---------------------------------------------------------------------------
 // Magic forge (RC Chapter 16 rules on any base item)
 // ---------------------------------------------------------------------------
-function defaultForge(kind = 'weapon', baseId = '') {
+export function defaultForge(kind = 'weapon', baseId = '') {
     const db = window.GlobalWeaponsDatabase || {};
     const first = { weapon: baseId || (db.sword_normal ? 'sword_normal' : Object.keys(db)[0]), missile: baseId || 'dd_arrows', armour: baseId || 'dd_chain', shield: 'dd_shield' }[kind];
-    return { kind, base: first, bonus: 1, enemy: '', enemyBonus: 2, returning: false, talents: [], qty: kind === 'missile' ? 10 : 1, intelligent: false, int: 7, ego: 5, alignment: 'Neutral', languages: '', primary: [], extraordinary: [], name: '' };
+    return { kind, base: first, bonus: 1, enemy: '', enemyBonus: 2, returning: false, talents: [], qty: kind === 'missile' ? 10 : 1, intelligent: false, int: 7, ego: 5, alignment: 'Neutral', languages: '', primary: [], extraordinary: [], name: '', powers: [] };
 }
-function openForgeFor(kind, baseId) {
+export function openForgeFor(kind, baseId) {
     forgeState = defaultForge(kind, baseId);
     catalogueState.tab = 'forge';
     renderCatalogue();
 }
-function forgeBaseForNamed(x) {
+export function forgeBaseForNamed(x) {
     const db = window.GlobalWeaponsDatabase || {};
     if (x.kind === 'armour') {
         const name = String(x.base || '').toLowerCase();
@@ -503,7 +523,8 @@ function forgeBaseForNamed(x) {
     const w = Object.values(db).find(w => w.name.toLowerCase() === b.toLowerCase() || w.name.toLowerCase().replace(/s$/, '') === b.toLowerCase());
     return w ? { kind: 'weapon', base: w.id } : null;
 }
-function openForgeNamed(id) {
+export function openForgeNamed(id) {
+    /** @type {any} */
     const x = [...RC_ARMS.namedWeapons.map(w => ({ ...w, kind: 'weapon' })), ...RC_ARMS.namedArmour.map(a => ({ ...a, kind: 'armour' }))].find(i => i.id === id);
     if (!x) return;
     const b = forgeBaseForNamed(x); if (!b) return;
@@ -518,7 +539,7 @@ function openForgeNamed(id) {
     catalogueState.tab = 'forge';
     renderCatalogue();
 }
-function forgeSet(field, value) {
+export function forgeSet(field, value) {
     if (!forgeState) forgeState = defaultForge();
     if (field === 'kind') { forgeState = value === 'item' ? defaultForgeItem() : defaultForge(value); }
     else if (['bonus', 'enemyBonus', 'qty', 'int', 'ego'].includes(field)) forgeState[field] = Number(value) || 0;
@@ -526,13 +547,13 @@ function forgeSet(field, value) {
     else forgeState[field] = value;
     renderCatalogueBody();
 }
-function forgeToggle(list, id, on) {
+export function forgeToggle(list, id, on) {
     if (!forgeState) return;
     forgeState[list] = forgeState[list].filter(x => x !== id);
     if (on) forgeState[list].push(id);
     renderCatalogueBody();
 }
-function forgeBase() {
+export function forgeBase() {
     const f = forgeState;
     const db = window.GlobalWeaponsDatabase || {};
     if (f.kind === 'weapon') { const w = db[f.base]; return w ? { name: w.name, weight: weaponWeight(w), price: parseCostGp(w.cost), weapon: w } : null; }
@@ -540,15 +561,15 @@ function forgeBase() {
     const a = DD_ARMOUR.find(x => x.id === f.base);
     return a ? { name: a.name, weight: a.weight, price: a.cost, armour: a } : null;
 }
-function forgeIsSword(base) {
+export function forgeIsSword(base) {
     return Boolean(base && base.weapon && /^sword/i.test(base.weapon.name));
 }
-function forgeIsThrowable(base) {
+export function forgeIsThrowable(base) {
     if (!base || !base.weapon) return false;
     const w = base.weapon;
     return w.type === 'thrown' || /axe, hand|dagger|hammer|javelin|spear|bola|net|trident/i.test(w.name) || Boolean(w.armed?.B?.range && w.type !== 'missile');
 }
-function forgeResult() {
+export function forgeResult() {
     const f = forgeState;
     const base = forgeBase();
     if (!base) return null;
@@ -587,9 +608,16 @@ function forgeResult() {
         prim.forEach(p => descParts.push(`${p.name}: ${p.desc}`));
         extra.forEach(p => descParts.push(`${p.name}: ${p.desc}`));
     }
-    return { base, name: (f.name || '').trim() || name, autoName: name, cost: Math.round(cost), initial, desc: descParts.join(' '), talents, enemy, intel, sword, isArmour };
+    // Extra powers: spell effects added to the total cost (Rules Cyclopedia: "Adding Magical Powers").
+    const ps = forgePowersSummary(f.powers);
+    ps.list.forEach(x => descParts.push(`Power: ${forgePowerDesc(x.p, x.c)}`));
+    const enchantCost = Math.round(cost);
+    const totalCost = enchantCost + ps.total;
+    const chances = [{ name: `Enchantment ${sign(bonus)}`, pct: forgeChance(Math.max(1, abs)) }, ...ps.list.map(x => ({ name: x.p.name.trim(), pct: x.chance }))];
+    const extraDays = Math.ceil(ps.total / 1000);
+    return { base, name: (f.name || '').trim() || name, autoName: name, cost: totalCost, enchantCost, powersCost: ps.total, extraDays, chances, powers: ps.list, initial, desc: descParts.join(' '), talents, enemy, intel, sword, isArmour };
 }
-function renderForge() {
+export function renderForge() {
     if (!forgeState) forgeState = defaultForge();
     if (forgeState.kind === 'item') return renderForgeItem();
     const f = forgeState;
@@ -605,56 +633,59 @@ function renderForge() {
     const isArm = f.kind === 'armour' || f.kind === 'shield';
     const talentList = f.kind === 'missile' ? RC_ARMS.missileTalents : (f.kind === 'weapon' ? RC_ARMS.weaponTalents : RC_ARMS.armourPowers);
     const talentLabel = f.kind === 'missile' ? 'Missile talents' : (f.kind === 'weapon' ? 'Talents' : 'Special powers');
-    const talentsHtml = talentList.map(t => `<label class="arc-check cat-talent" title="${escapeHtml(t.desc)}"><input type="checkbox" ${f.talents.includes(t.id) ? 'checked' : ''} onchange="forgeToggle('talents', '${t.id}', this.checked)"> ${escapeHtml(t.name)}</label>`).join('');
+    const talentsHtml = talentList.map(t => `<label class="arc-check cat-talent" title="${escapeHtml(t.desc)}"><input type="checkbox" ${f.talents.includes(t.id) ? 'checked' : ''} data-on-change="forgeToggle('talents', '${jsStr(t.id)}', this.checked)"> ${escapeHtml(t.name)}</label>`).join('');
     const sword = r && r.sword;
     const intelHtml = sword ? `
-        <div class="arc-sub-head"><label class="arc-check"><input type="checkbox" ${f.intelligent ? 'checked' : ''} onchange="forgeSet('intelligent', this.checked)"> Intelligent sword</label><span class="eyebrow">swords only</span></div>
+        <div class="arc-sub-head"><label class="arc-check"><input type="checkbox" ${f.intelligent ? 'checked' : ''} data-on-change="forgeSet('intelligent', this.checked)"> Intelligent sword</label><span class="eyebrow">swords only</span></div>
         ${f.intelligent ? `
         <div class="arc-fields">
-            <label class="arc-field arc-narrow"><span class="eyebrow">Intelligence</span><select class="stat-input arc-input" onchange="forgeSet('int', this.value)">${[7, 8, 9, 10, 11, 12].map(i => `<option ${f.int === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
-            <label class="arc-field arc-narrow"><span class="eyebrow">Ego</span><input type="number" min="1" max="12" class="stat-input arc-input" value="${f.ego}" onchange="forgeSet('ego', this.value)"></label>
-            <label class="arc-field arc-narrow"><span class="eyebrow">Alignment</span><select class="stat-input arc-input" onchange="forgeSet('alignment', this.value)">${['Lawful', 'Neutral', 'Chaotic'].map(a => `<option ${f.alignment === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
-            <label class="arc-field"><span class="eyebrow">Languages</span><input type="text" class="stat-input arc-input" value="${escapeHtml(f.languages)}" placeholder="Int 10+ speaks" onchange="forgeSet('languages', this.value)"></label>
+            <label class="arc-field arc-narrow"><span class="eyebrow">Intelligence</span><select class="stat-input arc-input" data-on-change="forgeSet('int', this.value)">${[7, 8, 9, 10, 11, 12].map(i => `<option ${f.int === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
+            <label class="arc-field arc-narrow"><span class="eyebrow">Ego</span><input type="number" min="1" max="12" class="stat-input arc-input" value="${f.ego}" data-on-change="forgeSet('ego', this.value)"></label>
+            <label class="arc-field arc-narrow"><span class="eyebrow">Alignment</span><select class="stat-input arc-input" data-on-change="forgeSet('alignment', this.value)">${['Lawful', 'Neutral', 'Chaotic'].map(a => `<option ${f.alignment === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
+            <label class="arc-field"><span class="eyebrow">Languages</span><input type="text" class="stat-input arc-input" value="${escapeHtml(f.languages)}" placeholder="Int 10+ speaks" data-on-change="forgeSet('languages', this.value)"></label>
         </div>
         <div class="eyebrow" style="margin-top: 6px;">Primary powers</div>
-        <div class="cat-talents">${RC_ARMS.swordPowers.primary.map(t => `<label class="arc-check cat-talent" title="${escapeHtml(t.desc)}"><input type="checkbox" ${f.primary.includes(t.id) ? 'checked' : ''} onchange="forgeToggle('primary', '${t.id}', this.checked)"> ${escapeHtml(t.name)}</label>`).join('')}</div>
+        <div class="cat-talents">${RC_ARMS.swordPowers.primary.map(t => `<label class="arc-check cat-talent" title="${escapeHtml(t.desc)}"><input type="checkbox" ${f.primary.includes(t.id) ? 'checked' : ''} data-on-change="forgeToggle('primary', '${jsStr(t.id)}', this.checked)"> ${escapeHtml(t.name)}</label>`).join('')}</div>
         <div class="eyebrow" style="margin-top: 6px;">Extraordinary powers</div>
-        <div class="cat-talents">${RC_ARMS.swordPowers.extraordinary.map(t => `<label class="arc-check cat-talent" title="${escapeHtml(t.desc)}"><input type="checkbox" ${f.extraordinary.includes(t.id) ? 'checked' : ''} onchange="forgeToggle('extraordinary', '${t.id}', this.checked)"> ${escapeHtml(t.name)}</label>`).join('')}</div>
+        <div class="cat-talents">${RC_ARMS.swordPowers.extraordinary.map(t => `<label class="arc-check cat-talent" title="${escapeHtml(t.desc)}"><input type="checkbox" ${f.extraordinary.includes(t.id) ? 'checked' : ''} data-on-change="forgeToggle('extraordinary', '${jsStr(t.id)}', this.checked)"> ${escapeHtml(t.name)}</label>`).join('')}</div>
         <details class="arc-rules"><summary>Intelligent swords</summary><p class="sub-caption">${escapeHtml(RC_ARMS.intelligentSwords)}</p></details>` : ''}` : '';
     return `
     <div class="cat-forge">
-        <p class="sub-caption">Make a magic item on any base, including Dark Dungeons and Compendium weapons, using the Rules Cyclopedia's magic weapon and armour rules.</p>
+        <p class="sub-caption">Make or commission a magic weapon or armour on any base (Dark Dungeons and Compendium weapons too) with the Rules Cyclopedia's rules: bonus, talents, enemy bonuses and intelligent swords, with the cost. To write down one you found, use “+ Record a magic item”, or the Rules Cyclopedia list above.</p>
         <div class="arc-fields">
-            <label class="arc-field arc-narrow"><span class="eyebrow">Kind</span><select class="stat-input arc-input" onchange="forgeSet('kind', this.value)">${kinds.map(([k, l]) => `<option value="${k}" ${f.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-            <label class="arc-field"><span class="eyebrow">Base item</span><select class="stat-input arc-input" onchange="forgeSet('base', this.value)">${baseOpts}</select></label>
-            <label class="arc-field arc-narrow"><span class="eyebrow">Bonus</span><select class="stat-input arc-input" onchange="forgeSet('bonus', this.value)">${bonusOpts}</select></label>
-            ${f.kind === 'missile' ? `<label class="arc-field arc-narrow"><span class="eyebrow">How many</span><input type="number" min="1" class="stat-input arc-input" value="${f.qty}" onchange="forgeSet('qty', this.value)"></label>` : ''}
+            <label class="arc-field arc-narrow"><span class="eyebrow">Kind</span><select class="stat-input arc-input" data-on-change="forgeSet('kind', this.value)">${kinds.map(([k, l]) => `<option value="${k}" ${f.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+            <label class="arc-field"><span class="eyebrow">Base item</span><select class="stat-input arc-input" data-on-change="forgeSet('base', this.value)">${baseOpts}</select></label>
+            <label class="arc-field arc-narrow"><span class="eyebrow">Bonus</span><select class="stat-input arc-input" data-on-change="forgeSet('bonus', this.value)">${bonusOpts}</select></label>
+            ${f.kind === 'missile' ? `<label class="arc-field arc-narrow"><span class="eyebrow">How many</span><input type="number" min="1" class="stat-input arc-input" value="${f.qty}" data-on-change="forgeSet('qty', this.value)"></label>` : ''}
         </div>
         ${f.kind === 'weapon' ? `
         <div class="arc-fields">
-            <label class="arc-field"><span class="eyebrow">Extra bonus against</span><select class="stat-input arc-input" onchange="forgeSet('enemy', this.value)"><option value="">None</option>${RC_ARMS.enemyBonuses.map(e => `<option value="${e.id}" ${f.enemy === e.id ? 'selected' : ''}>${escapeHtml(e.name)}</option>`).join('')}</select></label>
-            ${f.enemy ? `<label class="arc-field arc-narrow"><span class="eyebrow">Extra</span><select class="stat-input arc-input" onchange="forgeSet('enemyBonus', this.value)">${[1, 2, 3, 4, 5].map(b => `<option value="${b}" ${f.enemyBonus === b ? 'selected' : ''}>+${b}</option>`).join('')}</select></label>` : ''}
-            ${f.kind === 'weapon' && forgeIsThrowable(r && r.base) ? `<label class="arc-check"><input type="checkbox" ${f.returning ? 'checked' : ''} onchange="forgeSet('returning', this.checked)"> Returning (thrown)</label>` : ''}
+            <label class="arc-field"><span class="eyebrow">Extra bonus against</span><select class="stat-input arc-input" data-on-change="forgeSet('enemy', this.value)"><option value="">None</option>${RC_ARMS.enemyBonuses.map(e => `<option value="${e.id}" ${f.enemy === e.id ? 'selected' : ''}>${escapeHtml(e.name)}</option>`).join('')}</select></label>
+            ${f.enemy ? `<label class="arc-field arc-narrow"><span class="eyebrow">Extra</span><select class="stat-input arc-input" data-on-change="forgeSet('enemyBonus', this.value)">${[1, 2, 3, 4, 5].map(b => `<option value="${b}" ${f.enemyBonus === b ? 'selected' : ''}>+${b}</option>`).join('')}</select></label>` : ''}
+            ${f.kind === 'weapon' && forgeIsThrowable(r && r.base) ? `<label class="arc-check"><input type="checkbox" ${f.returning ? 'checked' : ''} data-on-change="forgeSet('returning', this.checked)"> Returning (thrown)</label>` : ''}
         </div>` : ''}
         <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">${talentLabel}</span><span class="eyebrow">hover for the rules</span></div>
         <div class="cat-talents">${talentsHtml}</div>
         ${intelHtml}
+        ${forgePowersHtml(f, { arms: true })}
         ${r ? `
         <div class="arc-panel">
-            <div class="arc-fields"><label class="arc-field"><span class="eyebrow">Name</span><input type="text" class="stat-input arc-input" value="${escapeHtml(f.name || '')}" placeholder="${escapeHtml(r.autoName)}" onchange="forgeSet('name', this.value)"></label></div>
+            <div class="arc-fields"><label class="arc-field"><span class="eyebrow">Name</span><input type="text" class="stat-input arc-input" value="${escapeHtml(f.name || '')}" placeholder="${escapeHtml(r.autoName)}" data-on-change="forgeSet('name', this.value)"></label></div>
             <div class="tally" style="margin: 6px 0;">
                 <span>Weight <strong>${fmtWeight(r.base.weight * (f.kind === 'missile' ? f.qty : 1))}</strong></span>
-                <span title="Rules Cyclopedia: base price × encumbrance (×5 weapons, ÷3 armour), × bonus, + half the cost of an extra bonus; talents and powers extra">Enchantment cost <strong>${r.cost.toLocaleString('en-US')} gp</strong>${r.talents.length || (r.intel) ? ' + talents' : ''}${f.kind === 'missile' ? ' each' : ''}</span>
+                <span title="Rules Cyclopedia: base price × encumbrance (×5 weapons, ÷3 armour), × bonus, + half the cost of an extra bonus; talents and powers extra">Enchantment cost <strong>${r.enchantCost.toLocaleString('en-US')} gp</strong>${f.kind === 'missile' ? ' each' : ''}</span>
+                ${r.powersCost ? `<span title="Each extra power priced as a spell effect with its own use">Powers <strong>${r.powersCost.toLocaleString('en-US')} gp</strong></span><span>Total <strong>${r.cost.toLocaleString('en-US')} gp</strong>${r.talents.length || r.intel ? ' + talents (DM)' : ''}</span><span title="One extra day per 1,000 gp of powers, on top of the enchantment time">Powers add <strong>${r.extraDays} days</strong></span>` : (r.talents.length || r.intel ? '<span>+ talents (priced by the DM)</span>' : '')}
                 <span>Market price about <strong>${(r.cost * 2).toLocaleString('en-US')} gp</strong></span>
             </div>
+            ${forgeChancesHtml(r.chances, forgeMakerScore())}
             <p class="sub-caption" style="margin: 4px 0;">${escapeHtml(r.desc)}</p>
-            <div class="arc-actions"><button type="button" class="btn btn-sm btn-accent" onclick="addForgedItem()">Add to inventory</button>${f.kind !== 'missile' ? '<button type="button" class="btn btn-sm" onclick="catalogueEquip(\'forge\')">Add &amp; equip</button>' : ''}</div>
+            <div class="arc-actions"><button type="button" class="btn btn-sm btn-accent" data-on-click="addForgedItem()">Add to inventory</button>${f.kind !== 'missile' ? '<button type="button" class="btn btn-sm" data-on-click="catalogueEquip(\'forge\')">Add &amp; equip</button>' : ''}</div>
         </div>` : ''}
         <details class="arc-rules"><summary>${isArm ? 'Magic armour rules' : (f.kind === 'missile' ? 'Magic missile rules' : 'Magic weapon rules')}</summary><p class="sub-caption">${escapeHtml(isArm ? RC_ARMS.armourRules : (f.kind === 'missile' ? RC_ARMS.missileRules : RC_ARMS.swordRules + ' ' + RC_ARMS.miscWeaponRules))}</p></details>
         <details class="arc-rules"><summary>Enchantment costs</summary><p class="sub-caption">${escapeHtml(RC_ARMS.enchantmentRules)}</p></details>
     </div>`;
 }
-function addForgedItem() {
+export function addForgedItem() {
     if (forgeState && forgeState.kind === 'item') { return currentCharacter ? addForgedMiscItem() : -1; }
     const r = forgeResult(); if (!r || !currentCharacter) return;
     const f = forgeState;
@@ -671,6 +702,7 @@ function addForgedItem() {
     if (r.talents.length) item.talents = r.talents.map(t => t.name);
     if (f.returning && f.kind === 'weapon') item.returning = true;
     if (r.intel) item.intelligence = r.intel;
+    if (r.powers && r.powers.length) item.powers = forgeItemPowers(r.powers);
     return addCatalogueItemToInventory(item, { place: catPlace() });
 }
 
@@ -680,134 +712,201 @@ function addForgedItem() {
 // Initial cost 1,000 gp per spell level; charges cost 10% of that each, permanence 5 times it;
 // usable N times an hour/day/week/month: initial cost -20/25/30/35%, then 30 + N charges.
 // Chance of success per spell: (Int + level) x 2 - 3 x spell level. Time: 1 week + 1 day per 1,000 gp.
-const FORGE_ITEM_TYPES = [
+export const FORGE_ITEM_TYPES = [
     { id: 'misc', label: 'Miscellaneous (cloak, boots, amulet...)' }, { id: 'ring', label: 'Ring' },
     { id: 'wand', label: 'Wand' }, { id: 'staff', label: 'Staff' }, { id: 'rod', label: 'Rod' },
     { id: 'potion', label: 'Potion' }, { id: 'scroll', label: 'Scroll' },
 ];
-const FORGE_PERIODS = [{ id: 'hour', label: 'an hour', cut: 0.20 }, { id: 'day', label: 'a day', cut: 0.25 }, { id: 'week', label: 'a week', cut: 0.30 }, { id: 'month', label: 'a month', cut: 0.35 }];
-function defaultForgeItem() {
-    return { kind: 'item', type: 'misc', object: '', slot: '', weight: 10, name: '', spells: [{ name: '', level: 1 }], use: 'permanent', charges: 20, uses: 1, period: 'day',
-             acBonus: 0, saveBonus: 0, ability: '', abilityMode: 'add', abilityValue: 1, carried: false, cursed: false, notes: '' };
+export const FORGE_PERIODS = [{ id: 'hour', label: 'an hour', cut: 0.20 }, { id: 'day', label: 'a day', cut: 0.25 }, { id: 'week', label: 'a week', cut: 0.30 }, { id: 'month', label: 'a month', cut: 0.35 }];
+// "Only against" restrictions: -10% per restriction (a class, a species, a named creature).
+/** @type {[number, string][]} */
+export const FORGE_RESTRICTIONS = [[0, 'Anyone'], [1, 'One class of creature (−10%)'], [2, 'One species (−20%)'], [3, 'One named creature (−30%)']];
+
+// ---------------------------------------------------------------------------
+// Powers: each is a spell effect, a known spell, a custom spell or an effect of your own priced at the
+// spell level the DM agrees. Each has its own use (permanent, charges, or so many times per period),
+// so an item can carry several powers that work differently (a ring: permanent protection and
+// invisibility three times a day). Rules Cyclopedia, Chapter 16, Making Magical Items.
+// ---------------------------------------------------------------------------
+export function blankForgePower(prev) {
+    return { name: '', level: 1, text: '', use: prev ? prev.use : 'permanent', charges: prev ? prev.charges : 20, uses: prev ? prev.uses : 1,
+             period: prev ? prev.period : 'day', restrict: 0, nonRecharge: false };
 }
-function forgeSpellNames() {
-    const db = window.GlobalSpellsDatabase || {};
+export function defaultForgeItem() {
+    return { kind: 'item', type: 'misc', object: '', weight: 10, name: '', powers: [blankForgePower()], cursed: false, notes: '' };
+}
+// Names for the effect box: the spell lists, the character's own custom spells and spells researched in Arcana.
+export function forgeEffectNames() {
     const seen = new Map();
-    Object.values(db).forEach(s => { if (s && s.name && !seen.has(s.name)) seen.set(s.name, s.level); });
-    return [...seen.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    const add = (name, level, tag) => { const n = String(name || '').trim(); const l = Number(level); if (n && l >= 1 && l <= 9 && !seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), [n, l, tag]); };
+    const book = currentCharacter?.spellbook || {};
+    (Array.isArray(book.customSpells) ? book.customSpells : []).forEach(s => add(s && s.name, s && s.level, 'your spell'));
+    (Array.isArray(currentCharacter?.arcana?.research) ? currentCharacter.arcana.research : []).forEach(p => { if (p && p.kind === 'spell') add(p.name, p.level, 'researched'); });
+    Object.values(window.GlobalSpellsDatabase || {}).forEach(s => add(s && s.name, s && s.level, ''));
+    return [...seen.values()].sort((a, b) => a[0].localeCompare(b[0]));
 }
-function forgeItemResult() {
-    const f = forgeState;
-    const spells = f.spells.filter(s => s.name.trim() && Number(s.level) > 0);
-    const levels = spells.reduce((t, s) => t + Math.max(1, Math.min(9, Number(s.level) || 1)), 0);
-    const initial = levels * 1000;
-    let total = 0, useText = '';
-    if (f.use === 'permanent') { total = initial * 6; useText = 'permanent (5 times the initial cost)'; }
-    else if (f.use === 'charges') { const n = Math.max(1, Number(f.charges) || 1); total = initial + initial * 0.1 * n; useText = `${n} charge${n > 1 ? 's' : ''} (10% of the initial cost each)`; }
-    else {
-        const p = FORGE_PERIODS.find(x => x.id === f.period) || FORGE_PERIODS[1];
-        const n = Math.max(1, Number(f.uses) || 1);
-        const cut = initial * (1 - p.cut);
+// The maker's ability: Intelligence, or Wisdom for a cleric (or any divine caster).
+export function forgeMakerScore() {
+    const ch = currentCharacter || /** @type {Character} */ ({});
+    const divine = typeof hasDivineCasting === 'function' ? hasDivineCasting(ch) && ClassesDatabase[ch.characterClass]?.casterType !== 'arcane' : ch.characterClass === 'Cleric';
+    const key = divine ? 'wisdom' : 'intelligence';
+    const score = Number(typeof getEffectiveScore === 'function' ? getEffectiveScore(ch, key) : ch.abilities?.[key]?.score) || 10;
+    return { key, label: divine ? 'Wis' : 'Int', score, lvl: Number(ch.level) || 1 };
+}
+export function forgeChance(level) {
+    const m = forgeMakerScore();
+    return Math.max(0, Math.min(100, (m.score + m.lvl) * 2 - 3 * Number(level)));
+}
+export function forgePowerValid(p) { return p && String(p.name || '').trim() && Number(p.level) >= 1; }
+// Cost of one power, priced on its own (the same total as the book when powers share one use).
+export function forgePowerCost(p) {
+    const initial = Math.max(1, Math.min(9, Number(p.level) || 1)) * 1000;
+    let total, useText;
+    if (p.use === 'charges') {
+        const n = Math.max(1, Number(p.charges) || 1);
+        total = initial + initial * 0.1 * n;
+        if (p.nonRecharge) total *= 0.8;
+        useText = `${n} charge${n > 1 ? 's' : ''}${p.nonRecharge ? ', not rechargeable' : ''}`;
+    } else if (p.use === 'perday') {
+        const per = FORGE_PERIODS.find(x => x.id === p.period) || FORGE_PERIODS[1];
+        const n = Math.max(1, Number(p.uses) || 1);
+        const cut = initial * (1 - per.cut);
         total = cut + cut * 0.1 * (30 + n);
-        useText = `${n} time${n > 1 ? 's' : ''} ${p.label} (initial cost -${Math.round(p.cut * 100)}%, then ${30 + n} charges)`;
+        useText = `${n} time${n > 1 ? 's' : ''} ${per.label}`;
+    } else {
+        total = initial * 6;
+        useText = 'permanent';
     }
-    total = Math.round(total);
-    const ch = currentCharacter || {};
-    const intScore = Number(typeof getEffectiveScore === 'function' ? getEffectiveScore(ch, 'intelligence') : ch.abilities?.intelligence?.score) || 10;
-    const lvl = Number(ch.level) || 1;
-    const chances = spells.map(s => ({ name: s.name, level: Number(s.level), pct: Math.max(0, Math.min(100, (intScore + lvl) * 2 - 3 * Number(s.level))) }));
+    const restrict = Math.max(0, Math.min(3, Number(p.restrict) || 0));
+    if (restrict) total *= (1 - 0.1 * restrict);
+    return { initial, total: Math.round(total), useText, restrictText: restrict ? FORGE_RESTRICTIONS[restrict][1].replace(/ \(.*\)$/, '').toLowerCase() : '' };
+}
+export function forgePowersSummary(powers) {
+    const list = (powers || []).filter(forgePowerValid).map(p => ({ p, c: forgePowerCost(p), chance: forgeChance(p.level) }));
+    return { list, total: list.reduce((s, x) => s + x.c.total, 0), initial: list.reduce((s, x) => s + x.c.initial, 0) };
+}
+export function forgePowerDesc(p, c) {
+    return `${p.name.trim()} (spell level ${p.level}), ${c.useText}${c.restrictText ? `, only against ${c.restrictText}` : ''}${p.text && p.text.trim() ? `: ${p.text.trim().replace(/\.?$/, '.')}` : '.'}`;
+}
+export function forgePower(i, field, value) {
+    const p = forgeState && forgeState.powers && forgeState.powers[i];
+    if (!p) return;
+    if (field === 'level') p.level = Math.max(1, Math.min(9, Number(value) || 1));
+    else if (['charges', 'uses', 'restrict'].includes(field)) p[field] = Math.max(0, Number(value) || 0);
+    else if (field === 'nonRecharge') p.nonRecharge = Boolean(value);
+    else p[field] = value;
+    if (field === 'name') { const hit = forgeEffectNames().find(([n]) => n.toLowerCase() === String(value).trim().toLowerCase()); if (hit) p.level = hit[1]; }
+    renderCatalogueBody();
+}
+export function forgePowerAdd() {
+    if (!forgeState) return;
+    if (!Array.isArray(forgeState.powers)) forgeState.powers = [];
+    forgeState.powers.push(blankForgePower(forgeState.powers[forgeState.powers.length - 1]));
+    renderCatalogueBody();
+}
+export function forgePowerRemove(i) {
+    if (!forgeState || !Array.isArray(forgeState.powers)) return;
+    forgeState.powers.splice(i, 1);
+    if (forgeState.kind === 'item' && !forgeState.powers.length) forgeState.powers.push(blankForgePower());
+    renderCatalogueBody();
+}
+// The powers editor, shared by "Other magic item" and by weapons and armour (extra powers).
+export function forgePowersHtml(f, { arms = false } = {}) {
+    const names = forgeEffectNames();
+    const sel = (opts, val, fn, label) => `<select class="stat-input arc-input" aria-label="${escapeHtml(label)}" data-on-change="${fn}">${opts.map(([v, l]) => `<option value="${v}" ${String(val) === String(v) ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('')}</select>`;
+    const powers = Array.isArray(f.powers) ? f.powers : [];
+    const rows = powers.map((p, i) => {
+        const c = forgePowersSummary([p]).list[0];
+        return `
+        <div class="forge-power">
+            <div class="forge-power-row">
+                <label class="arc-field forge-power-name"><span class="eyebrow">Power ${i + 1}</span><input type="text" class="stat-input arc-input" list="forge-effect-list" value="${escapeHtml(p.name)}" placeholder="A spell, your custom spell, or your own effect" data-on-change="forgePower(${i}, 'name', this.value)"></label>
+                <label class="arc-field arc-narrow" title="The spell level it is priced at: the spell's own level, or the level the DM sets for an effect of your own"><span class="eyebrow">Spell level</span><input type="number" min="1" max="9" class="stat-input arc-input" value="${p.level}" data-on-change="forgePower(${i}, 'level', this.value)"></label>
+                <label class="arc-field"><span class="eyebrow">Use</span>${sel([['permanent', 'Permanent'], ['charges', 'Charges'], ['perday', 'Times per…']], p.use, `forgePower(${i}, 'use', this.value)`, 'Use')}</label>
+                ${p.use === 'charges' ? `<label class="arc-field arc-narrow"><span class="eyebrow">Charges</span><input type="number" min="1" class="stat-input arc-input" value="${p.charges}" data-on-change="forgePower(${i}, 'charges', this.value)"></label>` : ''}
+                ${p.use === 'perday' ? `<label class="arc-field arc-narrow"><span class="eyebrow">Times</span><input type="number" min="1" class="stat-input arc-input" value="${p.uses}" data-on-change="forgePower(${i}, 'uses', this.value)"></label><label class="arc-field arc-narrow"><span class="eyebrow">Per</span>${sel(FORGE_PERIODS.map(x => [x.id, x.label.replace(/^an? /, '')]), p.period, `forgePower(${i}, 'period', this.value)`, 'Per')}</label>` : ''}
+                <button type="button" class="icon-btn danger forge-power-del" data-on-click="forgePowerRemove(${i})" title="Remove this power" aria-label="Remove power ${i + 1}">${getIcon('close', 12)}</button>
+            </div>
+            <div class="forge-power-row">
+                <label class="arc-field forge-power-text"><span class="eyebrow">What it does (optional)</span><input type="text" class="stat-input arc-input" value="${escapeHtml(p.text || '')}" placeholder="Your own effect, or how this power works on the item" data-on-change="forgePower(${i}, 'text', this.value)"></label>
+                <label class="arc-field"><span class="eyebrow">Only against</span>${sel(FORGE_RESTRICTIONS, p.restrict || 0, `forgePower(${i}, 'restrict', this.value)`, 'Only against')}</label>
+                ${p.use === 'charges' ? `<label class="arc-check" title="20% cheaper; once the charges are gone the item is no longer magical"><input type="checkbox" ${p.nonRecharge ? 'checked' : ''} data-on-change="forgePower(${i}, 'nonRecharge', this.checked)"> Not rechargeable</label>` : ''}
+            </div>
+            ${c ? `<div class="eyebrow forge-power-cost">${c.c.total.toLocaleString('en-US')} gp · ${c.c.useText} · your chance ${c.chance}%</div>` : ''}
+        </div>`;
+    }).join('');
+    return `
+        <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">${arms ? 'Extra powers' : 'Powers'}</span><button type="button" class="btn btn-sm" data-on-click="forgePowerAdd()">+ Power</button></div>
+        <p class="sub-caption" style="margin: 0 0 4px;">${arms ? 'Spell-like powers on top of the bonus (the talents above are priced by the DM). ' : ''}Each power is a spell effect at 1,000 gp per spell level. Type a spell from the lists, one of your own custom spells, or an effect of your own and give it the spell level the DM agrees. Each power has its own use, so one item can be permanent in one way and limited in another.</p>
+        <datalist id="forge-effect-list">${names.map(([n, l, tag]) => `<option value="${escapeHtml(n)}">level ${l}${tag ? ` (${tag})` : ''}</option>`).join('')}</datalist>
+        ${rows || '<div class="ledger-note">No extra powers.</div>'}`;
+}
+
+export function forgeItemResult() {
+    const f = forgeState;
+    const ps = forgePowersSummary(f.powers);
+    const total = ps.total;
+    const m = forgeMakerScore();
     const objectName = (f.object || '').trim() || { misc: 'Amulet', ring: 'Ring', wand: 'Wand', staff: 'Staff', rod: 'Rod', potion: 'Potion', scroll: 'Scroll' }[f.type];
-    const autoName = spells.length ? `${objectName} of ${spells.map(s => s.name.trim()).join(' and ')}` : objectName;
-    const extras = [];
-    if (Number(f.acBonus)) extras.push(`+${Number(f.acBonus)} to AC`);
-    if (Number(f.saveBonus)) extras.push(`+${Number(f.saveBonus)} to saving throws`);
-    if (f.ability) extras.push(`${f.abilityMode === 'set' ? 'sets' : 'changes'} ${f.ability} ${f.abilityMode === 'set' ? 'to' : 'by'} ${Number(f.abilityValue) > 0 && f.abilityMode !== 'set' ? '+' : ''}${Number(f.abilityValue)}`);
+    const names = ps.list.map(x => x.p.name.trim());
+    const autoName = names.length ? `${objectName} of ${names.length > 2 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names.join(' and ')}` : objectName;
     const desc = [
-        spells.length ? `Spell effects: ${spells.map(s => `${s.name.trim()} (level ${s.level})`).join(', ')}.` : '',
-        `Use: ${f.use === 'permanent' ? 'permanent, never used up' : f.use === 'charges' ? `${Math.max(1, Number(f.charges) || 1)} charges` : `${Math.max(1, Number(f.uses) || 1)} time(s) ${(FORGE_PERIODS.find(x => x.id === f.period) || FORGE_PERIODS[1]).label}`}.`,
-        extras.length ? `Also ${extras.join(', ')}${f.carried ? ' while carried' : ' while worn'}.` : '',
+        ps.list.length ? `Powers: ${ps.list.map(x => forgePowerDesc(x.p, x.c)).join(' ')}` : '',
         f.cursed ? 'Cursed.' : '',
         (f.notes || '').trim(),
     ].filter(Boolean).join(' ');
-    return { name: (f.name || '').trim() || autoName, autoName, levels, initial, total, useText, chances, days: 7 + Math.ceil(total / 1000), desc, intScore, lvl };
+    return { name: (f.name || '').trim() || autoName, autoName, powers: ps.list, initial: ps.initial, total, days: 7 + Math.ceil(total / 1000), desc, maker: m };
 }
-function forgeItemSet(field, value) {
+export function forgeItemSet(field, value) {
     if (!forgeState || forgeState.kind !== 'item') forgeState = defaultForgeItem();
-    if (['weight', 'charges', 'uses', 'acBonus', 'saveBonus', 'abilityValue'].includes(field)) forgeState[field] = Number(value) || 0;
-    else if (['carried', 'cursed'].includes(field)) forgeState[field] = Boolean(value);
+    if (['weight'].includes(field)) forgeState[field] = Number(value) || 0;
+    else if (['cursed'].includes(field)) forgeState[field] = Boolean(value);
     else forgeState[field] = value;
-    if (field === 'type') forgeState.slot = { ring: 'ring', wand: 'held', staff: 'held', rod: 'held' }[value] || (['potion', 'scroll'].includes(value) ? '' : forgeState.slot);
-    if (field === 'type' && ['potion', 'scroll'].includes(value) && forgeState.use === 'permanent') forgeState.use = 'charges', forgeState.charges = 1;
+    // Potions and scrolls hold one use each: their powers become single charges.
+    if (field === 'type' && ['potion', 'scroll'].includes(value)) forgeState.powers.forEach(p => { if (p.use === 'permanent') { p.use = 'charges'; p.charges = 1; } });
     renderCatalogueBody();
 }
-function forgeSpell(i, field, value) {
-    const s = forgeState && forgeState.spells && forgeState.spells[i];
-    if (!s) return;
-    s[field] = field === 'level' ? Math.max(1, Math.min(9, Number(value) || 1)) : value;
-    if (field === 'name') { const hit = forgeSpellNames().find(([n]) => n.toLowerCase() === String(value).trim().toLowerCase()); if (hit) s.level = hit[1]; }
-    renderCatalogueBody();
+export function forgeChancesHtml(rows, m) {
+    if (!rows.length) return '';
+    return `<p class="sub-caption" style="margin: 2px 0;">Chance of success for you (${m.label} ${m.score}, level ${m.lvl}), rolled in this order: ${rows.map(r => `${escapeHtml(r.name)} ${r.pct}%`).join(' · ')}. If the first roll fails the item is ruined; a later failure loses that power and stops further enchantment. The money and time are spent either way.</p>`;
 }
-function forgeSpellAdd() { forgeState.spells.push({ name: '', level: 1 }); renderCatalogueBody(); }
-function forgeSpellRemove(i) { forgeState.spells.splice(i, 1); if (!forgeState.spells.length) forgeState.spells.push({ name: '', level: 1 }); renderCatalogueBody(); }
-function renderForgeItem() {
+export function renderForgeItem() {
     const f = forgeState;
+    if (!Array.isArray(f.powers)) f.powers = [blankForgePower()];
     const r = forgeItemResult();
     const kinds = [['weapon', 'Weapon'], ['missile', 'Missiles'], ['armour', 'Armour'], ['shield', 'Shield'], ['item', 'Other magic item']];
-    const names = forgeSpellNames();
-    const slots = [['', 'Not worn (carried)'], ['head', 'Head'], ['neck', 'Neck'], ['cloak', 'Cloak / robe'], ['ring', 'Ring (finger)'], ['belt', 'Belt'], ['hands', 'Hands / bracers'], ['boots', 'Feet / boots'], ['held', 'Held in the hand']];
-    const sel = (opts, val, fn) => `<select class="stat-input arc-input" onchange="${fn}">${opts.map(([v, l]) => `<option value="${v}" ${String(val) === String(v) ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('')}</select>`;
-    const spellRows = f.spells.map((s, i) => `
-        <div class="forge-spell-row">
-            <input type="text" class="stat-input arc-input" list="forge-spell-list" value="${escapeHtml(s.name)}" placeholder="Spell, e.g. Invisibility" onchange="forgeSpell(${i}, 'name', this.value)">
-            <label class="forge-lvl"><span class="eyebrow">Level</span><input type="number" min="1" max="9" class="stat-input arc-input" value="${s.level}" onchange="forgeSpell(${i}, 'level', this.value)"></label>
-            <button type="button" class="icon-btn danger" onclick="forgeSpellRemove(${i})" aria-label="Remove spell">${getIcon('close', 12)}</button>
-        </div>`).join('');
+    const sel = (opts, val, fn) => `<select class="stat-input arc-input" data-on-change="${fn}">${opts.map(([v, l]) => `<option value="${v}" ${String(val) === String(v) ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('')}</select>`;
     return `
     <div class="cat-forge">
-        <p class="sub-caption">Make any other magic item (rings, wands, cloaks, boots, potions...) with the Rules Cyclopedia's rules for miscellaneous magic items: each power is a spell effect costing 1,000 gp per spell level.</p>
+        <p class="sub-caption">For an item your character makes or commissions: the Rules Cyclopedia's rules for miscellaneous magic items give its cost, time and chance of success. To write down an item you found or were given, use “+ Record a magic item” on the Inventory tab instead.</p>
         <div class="arc-fields">
-            <label class="arc-field arc-narrow"><span class="eyebrow">Kind</span><select class="stat-input arc-input" onchange="forgeSet('kind', this.value)">${kinds.map(([k, l]) => `<option value="${k}" ${f.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+            <label class="arc-field arc-narrow"><span class="eyebrow">Kind</span><select class="stat-input arc-input" data-on-change="forgeSet('kind', this.value)">${kinds.map(([k, l]) => `<option value="${k}" ${f.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
             <label class="arc-field"><span class="eyebrow">Type</span>${sel(FORGE_ITEM_TYPES.map(t => [t.id, t.label]), f.type, "forgeItemSet('type', this.value)")}</label>
-            <label class="arc-field"><span class="eyebrow">Object</span><input type="text" class="stat-input arc-input" value="${escapeHtml(f.object)}" placeholder="e.g. Cloak, Boots, Brooch" onchange="forgeItemSet('object', this.value)"></label>
-            <label class="arc-field arc-narrow"><span class="eyebrow">Worn</span>${sel(slots, f.slot, "forgeItemSet('slot', this.value)")}</label>
-            <label class="arc-field arc-narrow"><span class="eyebrow">Weight (cn)</span><input type="number" min="0" class="stat-input arc-input" value="${f.weight}" onchange="forgeItemSet('weight', this.value)"></label>
+            <label class="arc-field"><span class="eyebrow">Object</span><input type="text" class="stat-input arc-input" value="${escapeHtml(f.object)}" placeholder="e.g. Cloak, Boots, Brooch" data-on-change="forgeItemSet('object', this.value)"></label>
+            <label class="arc-field arc-narrow"><span class="eyebrow">Weight (cn)</span><input type="number" min="0" class="stat-input arc-input" value="${f.weight}" data-on-change="forgeItemSet('weight', this.value)"></label>
         </div>
-        <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">Spell effects</span><button type="button" class="btn btn-sm" onclick="forgeSpellAdd()">+ Spell effect</button></div>
-        <datalist id="forge-spell-list">${names.map(([n, l]) => `<option value="${escapeHtml(n)}">level ${l}</option>`).join('')}</datalist>
-        ${spellRows}
+        ${forgePowersHtml(f)}
         <div class="arc-fields">
-            <label class="arc-field"><span class="eyebrow">Use</span>${sel([['permanent', 'Permanent'], ['charges', 'Charges'], ['perday', 'Limited uses per time']], f.use, "forgeItemSet('use', this.value)")}</label>
-            ${f.use === 'charges' ? `<label class="arc-field arc-narrow"><span class="eyebrow">Charges</span><input type="number" min="1" class="stat-input arc-input" value="${f.charges}" onchange="forgeItemSet('charges', this.value)"></label>` : ''}
-            ${f.use === 'perday' ? `<label class="arc-field arc-narrow"><span class="eyebrow">Uses</span><input type="number" min="1" class="stat-input arc-input" value="${f.uses}" onchange="forgeItemSet('uses', this.value)"></label><label class="arc-field arc-narrow"><span class="eyebrow">Per</span>${sel(FORGE_PERIODS.map(p => [p.id, p.label.replace(/^an? /, '')]), f.period, "forgeItemSet('period', this.value)")}</label>` : ''}
+            <label class="arc-check"><input type="checkbox" ${f.cursed ? 'checked' : ''} data-on-change="forgeItemSet('cursed', this.checked)"> Cursed</label>
         </div>
-        <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">Effects on the sheet</span><span class="eyebrow">priced by the DM</span></div>
-        <div class="arc-fields">
-            <label class="arc-field arc-narrow"><span class="eyebrow">AC bonus</span><input type="number" min="0" max="10" class="stat-input arc-input" value="${f.acBonus}" onchange="forgeItemSet('acBonus', this.value)"></label>
-            <label class="arc-field arc-narrow"><span class="eyebrow">Save bonus</span><input type="number" min="0" max="10" class="stat-input arc-input" value="${f.saveBonus}" onchange="forgeItemSet('saveBonus', this.value)"></label>
-            <label class="arc-field"><span class="eyebrow">Ability score</span>${sel([['', 'None'], ['strength', 'Strength'], ['intelligence', 'Intelligence'], ['wisdom', 'Wisdom'], ['dexterity', 'Dexterity'], ['constitution', 'Constitution'], ['charisma', 'Charisma']], f.ability, "forgeItemSet('ability', this.value)")}</label>
-            ${f.ability ? `<label class="arc-field arc-narrow"><span class="eyebrow">How</span>${sel([['add', '+/-'], ['set', 'set to']], f.abilityMode, "forgeItemSet('abilityMode', this.value)")}</label><label class="arc-field arc-narrow"><span class="eyebrow">Value</span><input type="number" class="stat-input arc-input" value="${f.abilityValue}" onchange="forgeItemSet('abilityValue', this.value)"></label>` : ''}
-        </div>
-        <div class="arc-fields">
-            <label class="arc-check"><input type="checkbox" ${f.carried ? 'checked' : ''} onchange="forgeItemSet('carried', this.checked)"> Works while carried</label>
-            <label class="arc-check"><input type="checkbox" ${f.cursed ? 'checked' : ''} onchange="forgeItemSet('cursed', this.checked)"> Cursed</label>
-        </div>
-        <label class="arc-field"><span class="eyebrow">Notes</span><input type="text" class="stat-input arc-input" value="${escapeHtml(f.notes)}" placeholder="Command word, appearance, how it works..." onchange="forgeItemSet('notes', this.value)"></label>
+        <label class="arc-field"><span class="eyebrow">Notes</span><input type="text" class="stat-input arc-input" value="${escapeHtml(f.notes)}" placeholder="Command word, appearance, rare component found..." data-on-change="forgeItemSet('notes', this.value)"></label>
         <div class="arc-panel">
-            <div class="arc-fields"><label class="arc-field"><span class="eyebrow">Name</span><input type="text" class="stat-input arc-input" value="${escapeHtml(f.name || '')}" placeholder="${escapeHtml(r.autoName)}" onchange="forgeItemSet('name', this.value)"></label></div>
+            <div class="arc-fields"><label class="arc-field"><span class="eyebrow">Name</span><input type="text" class="stat-input arc-input" value="${escapeHtml(f.name || '')}" placeholder="${escapeHtml(r.autoName)}" data-on-change="forgeItemSet('name', this.value)"></label></div>
             <div class="tally" style="margin: 6px 0;">
-                <span title="1,000 gp per spell level">Initial cost <strong>${r.initial.toLocaleString('en-US')} gp</strong></span>
-                <span title="${escapeHtml(r.useText)}">Total cost <strong>${r.total.toLocaleString('en-US')} gp</strong></span>
+                <span title="1,000 gp per spell level of every power">Initial cost <strong>${r.initial.toLocaleString('en-US')} gp</strong></span>
+                <span title="Each power priced with its own use: charges 10% of its initial cost each, permanent 5 times it, limited uses 30 charges plus one per use after the discount">Total cost <strong>${r.total.toLocaleString('en-US')} gp</strong></span>
                 <span>Time <strong>${r.days} days</strong></span>
                 <span>Market price about <strong>${(r.total * 2).toLocaleString('en-US')} gp</strong></span>
             </div>
-            ${r.chances.length ? `<p class="sub-caption" style="margin: 2px 0;">Chance of success for you (Int ${r.intScore}, level ${r.lvl}): ${r.chances.map(c => `${escapeHtml(c.name)} ${c.pct}%`).join(' · ')}. If the first roll fails the item is ruined; a later failure loses that power and stops further enchantment.</p>` : '<p class="sub-caption">Add at least one spell effect to price the item, or leave it empty for a found item.</p>'}
+            ${r.powers.length ? forgeChancesHtml(r.powers.map(x => ({ name: x.p.name.trim(), pct: x.chance })), r.maker) : '<p class="sub-caption">Add at least one power (with a name) to price the item.</p>'}
             <p class="sub-caption" style="margin: 4px 0;">${escapeHtml(r.desc)}</p>
-            <div class="arc-actions"><button type="button" class="btn btn-sm btn-accent" onclick="addForgedItem()">Add to inventory</button>${!['potion', 'scroll'].includes(f.type) && f.slot ? '<button type="button" class="btn btn-sm" onclick="catalogueEquip(\'forge\')">Add &amp; equip</button>' : ''}</div>
+            <div class="arc-actions"><button type="button" class="btn btn-sm btn-accent" data-on-click="forgeAddAndSetUp()">Add and set it up</button></div>
+            <p class="sub-caption" style="margin: 4px 0 0;">The item goes into your inventory and opens in the item window, where you choose where it is worn and what it does on the sheet (AC, saving throws, ability scores).</p>
         </div>
-        <details class="arc-rules"><summary>Making magical items</summary><p class="sub-caption">Only a magic-user or cleric of 9th level or more can make magic items, and each needs a rare component found by adventure. Initial cost: 1,000 gp per spell level of all the spell effects. Charges cost 10% of the initial cost each; a permanent item costs 5 times the initial cost more (as 50 charges). Items usable a number of times an hour, day, week or month cut the initial cost by 20%, 25%, 30% or 35% and then pay for 30 charges plus one per use. Chance of success, rolled for each spell: (Intelligence + level) × 2 − 3 × spell level. Time: one week plus one day per 1,000 gp, working 8 hours a day.</p><div class="arc-source">Rules Cyclopedia, Chapter 16: Making Magical Items</div></details>
+        <details class="arc-rules"><summary>Making magical items</summary><p class="sub-caption">Only a magic-user or cleric of 9th level or more can make magic items, and each spell effect needs a rare component found by adventure. The maker must know a spell for each effect. Initial cost: 1,000 gp per spell level. Charges cost 10% of the initial cost each; a non-rechargeable charged item costs 20% less. A permanent effect costs 5 times the initial cost more (as 50 charges). Effects usable a number of times an hour, day, week or month cut the initial cost by 20%, 25%, 30% or 35% and then pay for 30 charges plus one per use. Powers only against a class, species or named creature cost 10% less per restriction. Chance of success, rolled for each power in order: (Intelligence, or Wisdom for a cleric, + level) × 2 − 3 × spell level. Time: one week plus one day per 1,000 gp. Wands do at most 6 dice of damage, staves 8; rings and most miscellaneous items cannot hold damaging spells.</p><div class="arc-source">Rules Cyclopedia, Chapter 16: Making Magical Items</div></details>
     </div>`;
 }
-function addForgedMiscItem() {
+export function addForgedMiscItem() {
     const f = forgeState, r = forgeItemResult();
     const group = f.type;
     const item = {
@@ -815,21 +914,38 @@ function addForgedMiscItem() {
         weight: Math.max(0, Number(f.weight) || 0), desc: r.desc, isCursed: Boolean(f.cursed),
         cost: r.total * 2, enchantCost: r.total, source: 'Rules Cyclopedia (magic forge)',
     };
-    const slot = f.slot === 'held' ? '' : f.slot;
-    if (slot) item.slot = slot;
-    if (f.slot === 'held' && !['wand', 'staff', 'rod'].includes(group)) item.techWeapon = true;   // held in the main hand
-    if (f.use === 'charges') item.charges = Math.max(1, Number(f.charges) || 1);
-    if (Number(f.acBonus)) item.acBonus = Number(f.acBonus);
-    if (Number(f.saveBonus)) item.saveBonus = Number(f.saveBonus);
-    if (f.ability) item.abilityMods = [{ ability: f.ability, mode: f.abilityMode === 'set' ? 'set' : 'add', value: Number(f.abilityValue) || 0 }];
-    if (f.carried) item.activeWhileCarried = true;
-    const idx = addCatalogueItemToInventory(item, { place: catPlace() });
-    if ((item.abilityMods || item.acBonus || item.saveBonus) && f.carried && typeof afterEquipChange === 'function') afterEquipChange();
-    return idx;
+    if (group === 'ring') item.slot = 'ring';
+    // One charged power: the item's charges (wands, staves). With several powers each keeps its own use in the text.
+    const charged = r.powers.filter(x => x.p.use === 'charges');
+    if (charged.length === 1 && r.powers.length === 1) item.charges = Math.max(1, Number(charged[0].p.charges) || 1);
+    if (r.powers.length) item.powers = forgeItemPowers(r.powers);
+    return addCatalogueItemToInventory(item, { place: catPlace() });
+}
+// Powers as kept on the item: the text for people, the numbers for the Daily Uses card.
+export function forgeItemPowers(list) {
+    return list.map(x => ({ name: x.p.name.trim(), level: Number(x.p.level), use: x.c.useText, text: (x.p.text || '').trim(),
+        kind: x.p.use, uses: x.p.use === 'perday' ? Math.max(1, Number(x.p.uses) || 1) : undefined, period: x.p.use === 'perday' ? (x.p.period || 'day') : undefined,
+        charges: x.p.use === 'charges' ? Math.max(1, Number(x.p.charges) || 1) : undefined }));
+}
+// The forge works out what the item costs; the item window then says what it does on the sheet.
+export function forgeAddAndSetUp() {
+    if (!currentCharacter) return;
+    const type = forgeState && forgeState.type;
+    const idx = addForgedMiscItem();
+    if (!(idx >= 0)) return;
+    closeCatalogue();
+    if (typeof editInventoryItem !== 'function') return;
+    editInventoryItem(idx);
+    if (typeof itemForm !== 'undefined' && itemForm) {
+        if (type === 'misc') itemForm.kind = 'worn';      // cloak, boots, amulet...: choose where it is worn
+        itemForm.magic = true;
+        itemForm.note = 'Made in the Magic forge and added to your inventory. Choose what it is and where it is worn, and set what it does on the sheet (protection, ability scores...), then save.';
+        if (typeof renderItemForm === 'function') renderItemForm();
+    }
 }
 
 // Add from the catalogue (or forge) and equip at once.
-async function catalogueEquip(kind, id) {
+export async function catalogueEquip(kind, id) {
     if (!currentCharacter) return;
     if (!Array.isArray(currentCharacter.inventory)) currentCharacter.inventory = [];
     const quiet = { quiet: true };
@@ -845,10 +961,20 @@ async function catalogueEquip(kind, id) {
     catalogueToast(ok ? `Equipped ${name}` : `Added ${name} to ${catPlaceName(inv[idx]?.location || 'Backpack')} (not equipped)`);
 }
 
-Object.assign(window, {
-    catalogueEquip, catalogueAdd, setCataloguePlace,
-    openCatalogue, closeCatalogue, setCatalogueTab, setCatalogueQuery, setCatalogueGroup, toggleCatalogueRow,
-    addGearFromCatalogue, addWeaponFromCatalogue, addArmourFromCatalogue, addMountFromCatalogue, addMagicFromCatalogue,
-    openForgeFor, openForgeNamed, forgeSet, forgeToggle, addForgedItem, parseCostGp, fmtCost,
-    forgeItemSet, forgeSpell, forgeSpellAdd, forgeSpellRemove,
+
+// The functions the page's controls may call (js/actions.js).
+registerActions({
+    parseCostGp, fmtCost, fmtWeight, weaponWeight, catalogueMatches, newItemId,
+    addCatalogueItemToInventory, catalogueToast, catPlaceName, catQtyBox, catReadQty, catPlace,
+    setCataloguePlace, renderCataloguePlace, catalogueAdd, openCatalogue, closeCatalogue,
+    setCatalogueTab, setCatalogueQuery, setCatalogueGroup, toggleCatalogueRow, renderCatalogue, catRow,
+    renderCatalogueBody, renderGearTab, addGearFromCatalogue, renderWeaponsTab, addWeaponFromCatalogue,
+    renderArmourTab, armourItem, addArmourFromCatalogue, renderMountsTab, addMountFromCatalogue,
+    magicUsableNote, renderMagicTab, addMagicFromCatalogue, defaultForge, openForgeFor,
+    forgeBaseForNamed, openForgeNamed, forgeSet, forgeToggle, forgeBase, forgeIsSword, forgeIsThrowable,
+    forgeResult, renderForge, addForgedItem, blankForgePower, defaultForgeItem, forgeEffectNames,
+    forgeMakerScore, forgeChance, forgePowerValid, forgePowerCost, forgePowersSummary, forgePowerDesc,
+    forgePower, forgePowerAdd, forgePowerRemove, forgePowersHtml, forgeItemResult, forgeItemSet,
+    forgeChancesHtml, renderForgeItem, addForgedMiscItem, forgeItemPowers, forgeAddAndSetUp,
+    catalogueEquip
 });
