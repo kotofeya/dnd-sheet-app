@@ -11,6 +11,7 @@ import { inventoryLocationName, syncInventoryUI } from './inventory.js';
 import { addChronicleEntry } from './chronicle.js';
 import { notesFormModal } from './notes.js';
 import { patchHtml } from './morph.js';
+import { renderArtifacts } from './artifacts.js';
 
 
 // ---------------------------------------------------------------------------
@@ -202,6 +203,7 @@ export function renderDailyUses() {
         </div>
         ${awayCount || hiddenCount ? `<div class="sub-caption du-foot">${awayCount ? `${awayCount} item use${awayCount > 1 ? 's' : ''} not shown: the item is in the Vault, at home or on a mount.` : ''}${hiddenCount ? ` <button type="button" class="link-btn" data-on-click="showHiddenItemUses()">Show ${hiddenCount} hidden item use${hiddenCount > 1 ? 's' : ''}</button>` : ''}</div>` : ''}
         ${rows || '<div class="ledger-note">Abilities you can use only so often (charm three times a day, a roar twice a day, a power once a week...). Tick a box when you use one; they refill by themselves when days, weeks or months pass on the calendar.</div>'}`);
+    renderArtifacts();
 }
 
 export function toggleDailyUse(id, i) {

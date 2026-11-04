@@ -43,7 +43,7 @@ export function renderGemsLists() {
 
         const row = document.createElement('div');
         row.className = 'inv-gem-row';
-        row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: var(--inset); border: 1px solid color-mix(in srgb, var(--text-main) 5%, transparent); padding: 4px 6px; border-radius: 2px; font-size: 0.75rem; gap: 6px;';
+        row.style.cssText = 'display: flex; justify-content: space-between; align-items: center; background: var(--inset); border: 1px solid color-mix(in srgb, var(--text-main) 5%, transparent); padding: 4px 6px; border-radius: 2px; font-size: var(--fs-xs); gap: 6px;';
 
         const transferBtn = isPouch
             ? `<button type="button" class="btn btn-sm" data-on-click="initiateValuableTransfer(${originalIndex})" title="Put it in the Vault">${getIcon('arrowRight', 14)} Vault</button>`
@@ -56,7 +56,7 @@ export function renderGemsLists() {
         row.innerHTML = `
             <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;" title="${escapeHtml(item.name)} (${valText})">
                 ${qtyBadge}<span style="color: ${isPouch ? 'var(--accent-gold)' : 'var(--text-main)'}; display: inline-flex; align-items: center; gap: 4px;">${getIcon('gem', 14)} ${escapeHtml(item.name)}</span>
-                <span style="color: var(--text-muted); font-size: 0.65rem;">(${valText})</span> ${placeTag}
+                <span style="color: var(--text-muted); font-size: var(--fs-xs);">(${valText})</span> ${placeTag}
             </div>
             <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
                 ${spendOneBtn}
@@ -75,8 +75,8 @@ export function renderGemsLists() {
         }
     });
 
-    if (pouchCount === 0) pouchContainer.innerHTML = '<div style="color: var(--text-muted); font-size: 0.7rem;">No gems or valuables with you.</div>';
-    if (vaultCount === 0) vaultContainer.innerHTML = '<div style="color: var(--text-muted); font-size: 0.7rem;">No gems or valuables stored.</div>';
+    if (pouchCount === 0) pouchContainer.innerHTML = '<div style="color: var(--text-muted); font-size: var(--fs-xs);">No gems or valuables with you.</div>';
+    if (vaultCount === 0) vaultContainer.innerHTML = '<div style="color: var(--text-muted); font-size: var(--fs-xs);">No gems or valuables stored.</div>';
 }
 
 // "+ Add gem / valuable": a gem, jewellery or art object with its value (1 cn each, as a gem).

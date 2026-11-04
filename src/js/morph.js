@@ -10,7 +10,9 @@
 //     it a different value than last time;
 //   - a <details> section you opened or closed stays that way unless the markup changes its own
 //     `open` from what it said before;
-//   - elements are matched by id (or data-key) first, then by position and tag.
+//   - elements are matched by id (or data-key) first, then by position and tag;
+//   - the page's own controls added on top of the markup are left alone: elements marked
+//     data-ui (such as a card's fold button) and classes starting with "ui-" (ui-folded).
 // Elements are kept, so code that adds event listeners to the new markup after drawing it must
 // not use patchHtml (it would add them twice); the sheet's controls use data-on-* actions instead.
 
@@ -80,12 +82,16 @@ function sameKind(a, b) {
     return true;
 }
 
+// Controls the page added itself (data-ui) are not part of the markup: they are stepped over.
+const isUi = n => n && n.nodeType === 1 && n.hasAttribute('data-ui');
+const skipUi = n => { while (isUi(n)) n = n.nextSibling; return n; };
+
 function patchChildren(parent, fresh) {
     const wanted = [...fresh.childNodes];
     // Keyed elements on the page, so they can be found wherever they now stand.
     const keyed = new Map();
     for (const c of parent.childNodes) { const k = keyOf(c); if (k && !keyed.has(k)) keyed.set(k, c); }
-    let cursor = parent.firstChild;
+    let cursor = skipUi(parent.firstChild);
     for (const want of wanted) {
         const k = keyOf(want);
         let match = null;
@@ -97,7 +103,7 @@ function patchChildren(parent, fresh) {
         }
         if (match) {
             if (match !== cursor) parent.insertBefore(match, cursor);
-            else cursor = cursor.nextSibling;
+            else cursor = skipUi(cursor.nextSibling);
             if (k) keyed.delete(k);
             patchNode(match, want);
         } else {
@@ -107,7 +113,7 @@ function patchChildren(parent, fresh) {
         }
     }
     // Whatever is left over is no longer wanted.
-    while (cursor) { const next = cursor.nextSibling; parent.removeChild(cursor); cursor = next; }
+    while (cursor) { const next = skipUi(cursor.nextSibling); parent.removeChild(cursor); cursor = next; }
 }
 
 // New elements remember what their markup said, so later patches can tell a user's change apart.
@@ -131,14 +137,18 @@ function patchNode(a, b) {
         const oldValue = tag === 'INPUT' ? (a.getAttribute('value') ?? '') : a.defaultValue;
         keepTyping = focused && oldValue === newValue;
     }
-    // Attributes.
+    // Attributes (the page's own "ui-" classes are kept).
+    const uiClasses = [...a.classList].filter(c => c.startsWith('ui-'));
     for (const { name } of [...a.attributes]) {
-        if (!b.hasAttribute(name) && !(tag === 'DETAILS' && name === 'open')) a.removeAttribute(name);
+        if (!b.hasAttribute(name) && !(tag === 'DETAILS' && name === 'open') && !(name === 'class' && uiClasses.length)) a.removeAttribute(name);
     }
     for (const { name, value } of [...b.attributes]) {
         if (tag === 'DETAILS' && name === 'open') continue;
+        if (name === 'class') continue;
         if (a.getAttribute(name) !== value) a.setAttribute(name, value);
     }
+    const cls = [...new Set([...(b.getAttribute('class') || '').split(/\s+/).filter(Boolean), ...uiClasses])].join(' ');
+    if ((a.getAttribute('class') || '') !== cls) { if (cls) a.setAttribute('class', cls); else a.removeAttribute('class'); }
     if (tag === 'DETAILS') {
         const want = b.hasAttribute('open');
         if (a.__tplOpen === undefined || a.__tplOpen !== want) a.open = want;

@@ -23,6 +23,8 @@ cp "$ROOT"/dist/*.js "$APP/dist/"
 cp "$ROOT"/dist/data/*.js "$APP/dist/data/"
 cp "$ROOT/src/index.html" "$ROOT/src/style.css" "$APP/src/"
 cp -r "$ROOT/src/js" "$APP/src/js"
+# The bundled fonts (Cinzel, EB Garamond, Uncial Antiqua), so the sheet looks the same offline.
+cp -r "$ROOT/src/fonts" "$APP/src/fonts"
 # Maps every player gets (the Known World and its gazetteer); the app copies them into the
 # player's maps folder on first start (main.ts, installBundledMaps).
 if [ -d "$ROOT/maps" ]; then cp -r "$ROOT/maps" "$APP/maps"; fi

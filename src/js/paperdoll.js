@@ -18,6 +18,8 @@ import { openAddItemModal } from './item-editor.js';
 import { inventoryLocationName, syncInventoryUI } from './inventory.js';
 import { applyConDrain, updateClassStats } from './app.js';
 import { drawingFor, patchHtml } from './morph.js';
+import { searchList } from './search.js';
+import { artifactAbilityEffects, artifactTakeOffOk } from './artifacts.js';
 
 
 export const STANDARD_ARMORS = [
@@ -134,6 +136,7 @@ export async function equipInventoryItem(index, wantSlot = null) {
     const current = pd[slot];
     if (current) {
         if (current.isCursed) { await sheetAlert(`${current.name} is cursed and cannot be removed from your ${SLOT_LABELS[slot]} without remove curse.`); return false; }
+        if (current.artifact && !(await artifactTakeOffOk(current))) return false;
         if (!(await sheetConfirm(`Swap ${current.name} for ${item.name}? ${current.name} goes back to the backpack.`, 'Swap'))) return false;
         const { id: _id, uid: _uid, ...back } = current;
         currentCharacter.inventory.push({ ...back, location: 'Backpack', qty: 1 });
@@ -179,8 +182,8 @@ export let paperdollModalAnyClassOnly = false;
 export function renderSlotCatalogue() {
     const list = document.getElementById('paperdoll-catalogue-list');
     if (!list || !activeSelectingSlot) return;
-    const q = (document.getElementById('paperdoll-catalogue-search')?.value || '').trim().toLowerCase();
-    const items = catalogueChoicesForSlot(activeSelectingSlot).filter(c => (!q || c.name.toLowerCase().includes(q)) && (!paperdollModalAnyClassOnly || c.anyClass));
+    const q = document.getElementById('paperdoll-catalogue-search')?.value || '';
+    const items = searchList(catalogueChoicesForSlot(activeSelectingSlot).filter(c => !paperdollModalAnyClassOnly || c.anyClass), c => c.name, c => [c.name], q);
     patchHtml(list, items.length ? items.map(c => `
         <button type="button" class="pd-cat-item" ${c.barred ? `disabled title="${escapeHtml(c.barred)}" style="opacity: .5; cursor: not-allowed;"` : `data-on-click="equipFromCatalogue('${jsStr(c.kind)}', '${jsStr(c.id)}')"`}>
             <span>${escapeHtml(c.name)}${c.cursed ? ' <span class="tag" style="color: var(--danger);">Cursed</span>' : ''}${c.barred ? ` <span class="tag" style="color: var(--danger);">${escapeHtml(c.barred)}</span>` : ''}${!c.barred && c.unusable ? ` <span class="tag pd-unusable" style="color: var(--warn-strong);" title="Your class cannot normally use this">${escapeHtml(c.unusable)}</span>` : ''}</span>
@@ -229,6 +232,8 @@ export function abilityEffectsFor(character, key) {
     const pd = character?.paperdoll || {};
     PAPERDOLL_SLOTS.forEach(slot => { if (pd[slot]) push(pd[slot], 'worn'); });
     carriedActiveItems(character).forEach(it => push(it, 'carried'));
+    // Changes left by artifact powers (a drain until the full moon...) and artifacts' constant ones.
+    out.push(...artifactAbilityEffects(character, key));
     return out;
 }
 // "Becomes N" effects take the highest such value; "changes by" effects are then added.
@@ -464,6 +469,9 @@ export async function unequipSlot(slotKey) {
         if (!override) return;
     }
 
+    // An artifact that cannot be taken off, or that does something when it is (js/artifacts.js).
+    if (item.artifact && !(await artifactTakeOffOk(item))) return;
+
     // Back into the inventory
     if (!Array.isArray(currentCharacter.inventory)) currentCharacter.inventory = [];
     const { id: _id, uid: _uid, ...back } = item;
@@ -523,7 +531,7 @@ export function syncPaperdollUI() {
     if (countBadge) countBadge.innerText = `${activeItems.length} active`;
 
     if (activeItems.length === 0) {
-        list.innerHTML = '<div style="color: var(--text-muted); font-size: 0.8rem; padding: 8px; text-align: center; border: 1px dashed color-mix(in srgb, var(--text-main) 5%, transparent); border-radius: 2px;">No active magical items equipped. Equip enchanted rings, cloaks, weapons, or armor to see effects.</div>';
+        list.innerHTML = '<div style="color: var(--text-muted); font-size: var(--fs-sm); padding: 8px; text-align: center; border: 1px dashed color-mix(in srgb, var(--text-main) 5%, transparent); border-radius: 2px;">No active magical items equipped. Equip enchanted rings, cloaks, weapons, or armor to see effects.</div>';
         return;
     }
 
@@ -532,20 +540,20 @@ export function syncPaperdollUI() {
         row.style.cssText = 'border: 1px solid var(--border-color); border-radius: 2px; padding: 8px 10px; background: var(--inset); display: flex; flex-direction: column; gap: 4px;';
         
         const bonusBadge = item.magicBonus && item.magicBonus !== 0
-            ? `<span style="font-size: 0.65rem; color: ${item.magicBonus > 0 ? 'var(--info)' : 'var(--danger)'}; font-weight: bold; border: 1px solid currentColor; padding: 0 4px; border-radius: 2px;">${item.magicBonus > 0 ? '+' : ''}${item.magicBonus}</span>`
+            ? `<span style="font-size: var(--fs-xs); color: ${item.magicBonus > 0 ? 'var(--info)' : 'var(--danger)'}; font-weight: bold; border: 1px solid currentColor; padding: 0 4px; border-radius: 2px;">${item.magicBonus > 0 ? '+' : ''}${item.magicBonus}</span>`
             : '';
 
         const cursedBadge = item.isCursed
-            ? `<span style="font-size: 0.65rem; color: var(--danger); font-weight: bold; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); padding: 0 4px; border-radius: 2px; display: inline-flex; align-items: center; gap: 3px;">${getIcon('skull', 13)} Cursed</span>`
+            ? `<span style="font-size: var(--fs-xs); color: var(--danger); font-weight: bold; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); padding: 0 4px; border-radius: 2px; display: inline-flex; align-items: center; gap: 3px;">${getIcon('skull', 13)} Cursed</span>`
             : '';
 
         const concBadge = item.concentration
-            ? `<span style="font-size: 0.65rem; color: var(--arcane); font-weight: bold; border: 1px solid var(--arcane); padding: 0 4px; border-radius: 2px; display: inline-flex; align-items: center; gap: 3px;" title="Requires concentration: cannot move or cast spells while using it">${getIcon('brain', 13)} Requires concentration</span>`
+            ? `<span style="font-size: var(--fs-xs); color: var(--arcane); font-weight: bold; border: 1px solid var(--arcane); padding: 0 4px; border-radius: 2px; display: inline-flex; align-items: center; gap: 3px;" title="Requires concentration: cannot move or cast spells while using it">${getIcon('brain', 13)} Requires concentration</span>`
             : '';
 
         const chargeBlock = item.charges !== undefined && item.charges !== null
             ? `<div style="display: flex; align-items: center; gap: 4px;">
-                 <span style="font-size: 0.75rem; color: var(--accent-gold); font-weight: bold; display: inline-flex; align-items: center; gap: 3px;">${getIcon('zap', 13)} ${item.charges} charges</span>
+                 <span style="font-size: var(--fs-xs); color: var(--accent-gold); font-weight: bold; display: inline-flex; align-items: center; gap: 3px;">${getIcon('zap', 13)} ${item.charges} charges</span>
                  <button type="button" class="btn btn-sm" data-on-click="spendItemCharge('${jsStr(slot)}')" title="Spend one charge of ${escapeHtml(item.name)}" ${Number(item.charges) <= 0 ? 'disabled' : ''}>Use charge</button>
                </div>`
             : '';
@@ -553,8 +561,8 @@ export function syncPaperdollUI() {
         row.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div style="display: flex; align-items: center; gap: 6px; overflow: hidden;">
-                    <span style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;">[${escapeHtml(SLOT_LABELS[slot] || slot)}]</span>
-                    <strong style="color: var(--accent-gold); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(item.name)}</strong>
+                    <span style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;">[${escapeHtml(SLOT_LABELS[slot] || slot)}]</span>
+                    <strong style="color: var(--accent-gold); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(item.name)}</strong>
                     ${bonusBadge}
                     ${cursedBadge}
                     ${concBadge}
@@ -628,7 +636,7 @@ export function syncPaperdollUI() {
             }
             const nameHtml = escapeHtml(displayTitle);
             const skullHtml = item.isCursed ? `${getIcon('skull', 12)} ` : '';
-            const chargesHtml = (item.charges !== undefined && item.charges !== null) ? ` (${item.charges} ${getIcon('zap', 11)})` : '';
+            const chargesHtml = (item.charges !== undefined && item.charges !== null) ? ` <span class="pd-charges">(${item.charges}&nbsp;${getIcon('zap', 11)})</span>` : '';
             if (item.isCursed) displayTitle = 'Cursed: ' + displayTitle;
             if (item.charges !== undefined && item.charges !== null) displayTitle += ` (${item.charges} charges)`;
 
@@ -718,9 +726,9 @@ export function openPaperdollModal(slotKey, opts = {}) {
             btn.innerHTML = `
                 <div style="display: flex; justify-content: space-between;">
                     <strong style="color: var(--accent-gold);">${arm.name} (AC ${arm.baseAC})</strong>
-                    <span style="font-size: 0.75rem; color: var(--text-muted);">${arm.weight} cn</span>
+                    <span style="font-size: var(--fs-xs); color: var(--text-muted);">${arm.weight} cn</span>
                 </div>
-                <div style="font-size: 0.7rem; color: var(--text-muted);">${isAllowed ? arm.desc : `Not usable by ${escapeHtml(cls)}. ${arm.desc}`}</div>
+                <div style="font-size: var(--fs-xs); color: var(--text-muted);">${isAllowed ? arm.desc : `Not usable by ${escapeHtml(cls)}. ${arm.desc}`}</div>
             `;
             if (isAllowed) btn.onclick = () => equipStandardArmor(arm);
             else btn.disabled = true;
@@ -736,9 +744,9 @@ export function openPaperdollModal(slotKey, opts = {}) {
             btn.innerHTML = `
                 <div style="display: flex; justify-content: space-between;">
                     <strong style="color: var(--accent-gold);">Shield (-1 AC bonus)</strong>
-                    <span style="font-size: 0.75rem; color: var(--text-muted);">${shield.weight} cn</span>
+                    <span style="font-size: var(--fs-xs); color: var(--text-muted);">${shield.weight} cn</span>
                 </div>
-                <div style="font-size: 0.7rem; color: var(--text-muted);">${shield.desc}</div>
+                <div style="font-size: var(--fs-xs); color: var(--text-muted);">${shield.desc}</div>
             `;
             btn.onclick = () => equipShieldItem(shield);
             container.appendChild(btn);
@@ -806,8 +814,8 @@ export function renderSlotInventory() {
         btn.type = 'button';
         btn.className = 'pd-opt pd-inv-opt';
         btn.innerHTML = `
-            <span style="color: ${fits ? 'var(--accent-gold)' : 'var(--text-main)'}; font-size: 0.85rem;">${escapeHtml(it.name)}${barred ? ' <span class="tag" style="color: var(--danger);">Not for mystics</span>' : ''}</span>
-            <span style="font-size: 0.72rem; color: var(--text-muted); white-space: nowrap;">${escapeHtml(where)} · ${it.weight || 0} cn</span>
+            <span style="color: ${fits ? 'var(--accent-gold)' : 'var(--text-main)'}; font-size: var(--fs-sm);">${escapeHtml(it.name)}${barred ? ' <span class="tag" style="color: var(--danger);">Not for mystics</span>' : ''}</span>
+            <span style="font-size: var(--fs-xs); color: var(--text-muted); white-space: nowrap;">${escapeHtml(where)} · ${it.weight || 0} cn</span>
         `;
         if (barred) { btn.disabled = true; btn.title = barred; btn.style.opacity = '0.5'; btn.style.cursor = 'not-allowed'; }
         else btn.onclick = () => equipFromInventory(idx);
@@ -894,6 +902,64 @@ document.addEventListener('pointerdown', e => {
 }, true);
 window.addEventListener('resize', closeSlotMenu);
 document.addEventListener('scroll', closeSlotMenu, true);
+
+// A name too long for its slot is shown whole, in a small label under the slot, while the slot is
+// pointed at or has the keyboard. Names that fit get no label. The slot's own tooltip is held back
+// meanwhile, so the name does not show twice.
+/** @param {Element} slot */
+export function slotNameCut(slot) {
+    const c = /** @type {HTMLElement | null} */ (slot.querySelector('.slot-content'));
+    return Boolean(c && (c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1));
+}
+/** @param {HTMLElement} slot */
+export function showSlotNameTip(slot) {
+    const key = slot.id.replace(/^slot-/, '');
+    const item = currentCharacter && currentCharacter.paperdoll && currentCharacter.paperdoll[key];
+    hideSlotNameTip();                        // another slot's label (and its tooltip given back)
+    if (!item || !slotNameCut(slot) || document.getElementById('pd-slot-menu')) return;
+    let tip = document.getElementById('pd-name-tip');
+    if (!tip) {
+        tip = document.createElement('div');
+        tip.id = 'pd-name-tip';
+        tip.className = 'pd-name-tip';
+        tip.setAttribute('role', 'tooltip');
+        document.body.appendChild(tip);
+    }
+    const content = slot.querySelector('.slot-content');
+    const name = (content && content.getAttribute('title')) || (content && content.textContent) || '';
+    tip.innerHTML = `${escapeHtml(name)}<span class="pd-tip-hint">${escapeHtml(SLOT_LABELS[key] || key)}</span>`;
+    tip.hidden = false;
+    if (slot.title) { slot.dataset.tipTitle = slot.title; slot.removeAttribute('title'); }
+    slot.setAttribute('aria-describedby', 'pd-name-tip');
+    const r = slot.getBoundingClientRect(), t = tip.getBoundingClientRect();
+    const left = Math.min(Math.max(6, r.left + r.width / 2 - t.width / 2), window.innerWidth - t.width - 6);
+    const below = r.bottom + 6 + t.height <= window.innerHeight - 4;
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(below ? r.bottom + 6 : Math.max(4, r.top - t.height - 6))}px`;
+}
+export function hideSlotNameTip() {
+    const tip = document.getElementById('pd-name-tip');
+    if (tip) tip.hidden = true;
+    document.querySelectorAll('.paperdoll-slot[data-tip-title]').forEach(s => {
+        const el = /** @type {HTMLElement} */ (s);
+        el.title = el.dataset.tipTitle || '';
+        delete el.dataset.tipTitle;
+        el.removeAttribute('aria-describedby');
+    });
+}
+document.addEventListener('pointerover', e => {
+    const slot = e.target instanceof Element ? e.target.closest('.paperdoll-slot') : null;
+    const tip = document.getElementById('pd-name-tip');
+    if (slot && !(slot.dataset.tipTitle !== undefined && tip && !tip.hidden)) showSlotNameTip(/** @type {HTMLElement} */ (slot));
+    else if (!slot) hideSlotNameTip();
+});
+document.addEventListener('focusin', e => {
+    const slot = e.target instanceof Element && e.target.classList.contains('paperdoll-slot') ? e.target : null;
+    if (slot) showSlotNameTip(/** @type {HTMLElement} */ (slot)); else hideSlotNameTip();
+});
+document.addEventListener('focusout', e => { if (e.target instanceof Element && e.target.classList.contains('paperdoll-slot')) hideSlotNameTip(); });
+document.addEventListener('pointerdown', hideSlotNameTip, true);
+document.addEventListener('scroll', hideSlotNameTip, true);
 
 // The worn item goes back to the backpack when something else is put in its slot.
 export function pdStowCurrent(slotKey) {

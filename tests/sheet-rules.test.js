@@ -196,3 +196,24 @@ test('spells in battle: scale, categories and effects (BATTLESYSTEM [14.2], [14.
     assert.match(fn('bmEffect')({ name: 'Fireball' }, 6, 'artillery'), /^6 HD of damage to every creature/);
     assert.match(fn('bmEffect')({ name: 'Cure Serious Wounds', level: 4 }, 9, 'healing'), /^4 HD healed/);
 });
+
+test('a day passing makes the spells cast ready again (owner\'s ruling, 2026-11-04)', async () => {
+    // + Day, + Week, Pass time and Rest a day all pass whole days: a night's sleep, then study or prayer.
+    const quietErrors = console.error; console.error = () => {};      // the page's drawing code has no page here
+    try {
+        const caster = () => {
+            const ch = makeCharacter({ characterClass: 'Magic-User', level: 5 });
+            ch.spellbook = { knownSpellIds: ['arcane_sleep', 'arcane_magic_missile'], customSpells: [], preparedSpells: { arcane_sleep: 1, arcane_magic_missile: 1 }, castSpells: { arcane_sleep: 1, arcane_magic_missile: 1 } };
+            return sheet.setCharacter(ch);
+        };
+        const a = caster();
+        await sheet.call('advanceTime', 86400, { quiet: true });
+        assert.deepEqual(JSON.parse(JSON.stringify(a.spellbook.castSpells)), {}, 'one day');
+        const b = caster();
+        await sheet.call('advanceTime', 7 * 86400, { quiet: true, rest: true });
+        assert.deepEqual(JSON.parse(JSON.stringify(b.spellbook.castSpells)), {}, 'a week of rest');
+        const c = caster();
+        await sheet.call('advanceTime', 86400, { quiet: true, recoverSpells: false });
+        assert.equal(c.spellbook.castSpells.arcane_sleep, 1, 'kept when asked not to recover');
+    } finally { console.error = quietErrors; }
+});

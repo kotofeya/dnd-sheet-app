@@ -337,7 +337,7 @@ export function renderVessels() {
                 <button type="button" class="btn btn-sm btn-accent" data-on-click="openSkyshipDesigner()">Design a skyship</button>
             </div>
         </div>
-        <p class="sub-caption">Flying ships and other craft the character owns, captured or found. Design a new skyship to work out her size, lift, speed, cost and building time, or record one you already have from its record sheet.</p>
+        <p class="sub-caption" data-help="vessels-intro">Flying ships and other craft the character owns, captured or found. Design a new skyship to work out her size, lift, speed, cost and building time, or record one you already have from its record sheet.</p>
         <div class="tally"><span>Vessels <strong>${active.length}</strong></span>${vesselsMonthlyBills().length ? `<span>Upkeep <strong>${fmtVGp(vesselsMonthlyBills().reduce((s, b) => s + b.amount, 0))}</strong> / month (paid with household costs)</span>` : ''}</div>
     </div>
     ${list.length ? list.map(vesselCard).join('') : '<div class="card"><div class="ledger-note">No vessels yet.</div></div>'}

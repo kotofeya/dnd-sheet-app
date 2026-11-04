@@ -13,6 +13,7 @@ import {
 } from './inventory-rules.js';
 import { inventoryLocationName, inventoryPlaces, syncInventoryUI } from './inventory.js';
 import { patchHtml } from './morph.js';
+import { openArtifactForItem } from './artifacts.js';
 
 
 // ----- The item window: one form for every kind of item --------------------------------------------
@@ -310,6 +311,7 @@ export function renderItemForm() {
                 ? `<div class="eyebrow eyebrow-strong">Magic</div>`
                 : `<label class="item-effects-check item-magic-toggle"><input type="checkbox" id="item-is-magic" ${f.magic ? 'checked' : ''} data-on-change="itemFormSet('magic', this.checked)"> Magical <span class="sub-caption">(shown under Magic Items)</span></label>`}
             ${magicHtml}
+            ${editingItemIndex !== null && currentCharacter?.inventory?.[editingItemIndex] ? `<div class="item-art-row"><button type="button" class="btn btn-sm" data-on-click="itemFormArtifact()" title="Artifact powers: what each costs (charges, a prepared spell, uses a day) and what it does to you. Saves the item first.">${currentCharacter.inventory[editingItemIndex].artifact ? 'Artifact powers…' : 'Make it an artifact…'}</button></div>` : ''}
         </section>
         <label class="arc-field"><span class="eyebrow">Description / what it does</span>
             <textarea id="item-desc-input" class="stat-input arc-input" placeholder="Rules text, command word, special powers…" style="min-height: 56px; resize: vertical;" data-on-input="itemFormSet('desc', this.value)">${esc(f.desc)}</textarea></label>
@@ -453,6 +455,13 @@ export async function saveInventoryItem() {
     if (equipSlot && typeof equipInventoryItem === 'function') await equipInventoryItem(index, equipSlot);
 }
 
+// The item window's "Make it an artifact" button: save the item, then open its artifact window.
+export async function itemFormArtifact() {
+    const idx = editingItemIndex;
+    await saveInventoryItem();
+    if (editingItemIndex === null && idx !== null) openArtifactForItem(idx);
+}
+
 export async function itemFormToForge() {
     if (!(await okToDiscard(document.querySelector('#item-modal .card')))) return;
     const kind = itemForm && itemForm.kind;
@@ -500,6 +509,7 @@ export function handleItemModalBackdrop(event) {
 
 // The functions the page's controls may call (js/actions.js).
 registerActions({
+    itemFormArtifact,
     itemFormBlank, itemFormFromItem, itemFormSet, itemFormKind, itemFormEffectsFromDom,
     itemFormAddEffect, itemFormRemoveEffect, itemEffectRowHtml, itemFormSummary, updateItemSummary,
     renderItemForm, setItemModalMode, showItemModal, openAddItemModal, editInventoryItem,

@@ -128,6 +128,7 @@ export function buildCharacterSummary() {
 
     return `<!doctype html><html><head><meta charset="utf-8"><title>${E(ch.name || 'Character')} — Summary</title>
 <style>
+${summaryFontFaces()}
 body { font-family: 'EB Garamond', 'Palatino Linotype', Georgia, serif; color: #2A1F14; background: #FBF5E6; max-width: 52rem; margin: 1.5rem auto; padding: 0 1.2rem; line-height: 1.45; font-size: 15px; }
 h1 { font-family: 'Cinzel', Georgia, serif; color: #9A2A1C; margin: 0; font-size: 1.9rem; }
 .sub { color: #6A5842; margin: .2rem 0 1rem; }
@@ -136,14 +137,14 @@ h3 { font-size: 1rem; margin: .8rem 0 .3rem; } h4 { margin: .4rem 0 .2rem; font-
 .k { color: #6A5842; font-size: .88em; }
 .abil { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .ab { border: 1px solid #B8954A; border-radius: 3px; text-align: center; padding: 4px; display: flex; flex-direction: column; }
-.ab span { font-size: .75rem; letter-spacing: .08em; color: #6A5842; } .ab strong { font-size: 1.4rem; } .ab em { font-style: normal; color: #9A2A1C; } .ab small { color: #6A5842; font-size: .7rem; }
+.ab span { font-size: .75rem; letter-spacing: .08em; color: #6A5842; } .ab strong { font-size: 1.4rem; } .ab em { font-style: normal; color: #9A2A1C; } .ab small { color: #6A5842; font-size: .75rem; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; }
 table { border-collapse: collapse; width: 100%; } td, th { padding: 2px 6px; border-bottom: 1px dotted #C9B488; text-align: left; vertical-align: top; } .n { text-align: right; white-space: nowrap; }
 th { font-weight: normal; color: #6A5842; font-size: .85rem; }
 ul { margin: .2rem 0; padding-left: 1.1rem; } li { margin: .1rem 0; }
-ul.cols { columns: 2; column-gap: 2rem; } ul.feat li { margin: .3rem 0; font-size: .93rem; }
+ul.cols { columns: 2; column-gap: 2rem; } ul.feat li { margin: .3rem 0; font-size: .95rem; }
 .places { columns: 2; column-gap: 2rem; } .place { break-inside: avoid; }
-footer { margin-top: 2rem; color: #6A5842; font-size: .8rem; border-top: 1px solid #B8954A; padding-top: .4rem; }
+footer { margin-top: 2rem; color: #6A5842; font-size: .85rem; border-top: 1px solid #B8954A; padding-top: .4rem; }
 @media print { body { background: #fff; margin: 0 auto; font-size: 12px; } h2 { break-after: avoid; } section { break-inside: auto; } }
 @media (max-width: 600px) { .abil { grid-template-columns: repeat(3, 1fr); } .two, .places { grid-template-columns: 1fr; columns: 1; } ul.cols { columns: 1; } }
 </style></head><body>
@@ -204,6 +205,13 @@ export function closeCharacterSummary() {
     document.getElementById('summary-modal')?.remove();
 }
 if (typeof registerModalCloser === 'function') registerModalCloser('summary-modal', closeCharacterSummary);
+// The bundled fonts for the summary page, by full address so they load in the frame and in a saved copy
+// opened on this computer (elsewhere the page falls back to Palatino or Georgia).
+function summaryFontFaces() {
+    const at = f => { try { return new URL(`fonts/${f}`, document.baseURI).href; } catch (e) { return `fonts/${f}`; } };
+    return [['Cinzel', 'Cinzel-Variable.ttf', '400 900', 'normal'], ['EB Garamond', 'EBGaramond-Variable.ttf', '400 800', 'normal'], ['EB Garamond', 'EBGaramond-Italic-Variable.ttf', '400 800', 'italic']]
+        .map(([fam, file, w, st]) => `@font-face { font-family: '${fam}'; src: url('${at(file)}') format('truetype'); font-weight: ${w}; font-style: ${st}; }`).join('\n');
+}
 export function printCharacterSummary() {
     const f = document.getElementById('summary-frame');
     try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { console.error(e); }

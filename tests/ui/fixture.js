@@ -68,7 +68,8 @@ function fixtureApi(data) {
     return {
         getCharactersList: async () => Object.entries(data.characters).map(([id, d]) => ({ id, name: d.name, class: d.characterClass, level: d.level })),
         loadCharacterData: async id => clone(data.characters[id]),
-        saveCharacter: async payload => ({ filename: (payload && payload.filename) || 'test.json', id: payload && payload.data && payload.data.id }),
+        // Like the app (src/main.ts): the file is named after the character's id, so the roster keeps it selected.
+        saveCharacter: async payload => ({ filename: (payload && payload.data && payload.data.id ? `${payload.data.id}.json` : 'test.json'), id: payload && payload.data && payload.data.id }),
         deleteCharacter: nothing, listCharacterVersions: async () => [], loadCharacterVersion: nothing,
         showConfirm: async () => false,
         getParties: async () => clone(data.parties), saveParties: nothing,

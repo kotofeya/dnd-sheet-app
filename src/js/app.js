@@ -7,8 +7,8 @@ import { getIcon } from './icons.js';
 import {
     calculateModifier, clampInt, debouncedSave, escapeHtml, getClassOption, getCreatureStage,
     getPrimeRequisiteBonus, getThac0TableFor, getXpBonusClass, getXpTableFor, lowestXpFor, readXp,
-    refreshOrnaments, registerModalCloser, safeSetText, safeSetVal, setSaveHandler, sheetAlert,
-    sheetConfirm, sheetToast, writeXp, xpAwardCap
+    refreshOrnaments, registerModalCloser, safeHtml, safeSetText, safeSetVal, setSaveHandler,
+    sheetAlert, sheetConfirm, sheetToast, writeXp, xpAwardCap
 } from './state.js';
 import {
     conDrainModifier, deityAlignmentWarning, getOverMaxScores, getUnmetMinScores, hasDivineCasting,
@@ -39,6 +39,7 @@ import { renderHoldings } from './holdings.js';
 import { renderAtlas } from './atlas.js';
 import { renderGameClock } from './calendar.js';
 import { syncNotesUI } from './notes.js';
+import { patchHtml } from './morph.js';
 
 export function switchTab(tabId) {
     try { if (document.getElementById(tabId)) localStorage.setItem('sheet-last-tab', tabId); } catch (e) { /* storage unavailable */ }
@@ -103,8 +104,8 @@ export function switchTab(tabId) {
             try { if (typeof syncNotesUI === 'function') syncNotesUI(); } catch (e) { console.error(e); }
         }
         if (tabId === 'tab-map' && typeof renderAtlas === 'function') {
-            // The map is the whole tab: bring it into view below the status strip.
-            try { Promise.resolve(renderAtlas()).then(() => { const card = document.querySelector('#atlas-root .atlas-card'); const strip = document.getElementById('status-strip'); if (card && document.getElementById('atlas-view')) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - (strip ? strip.offsetHeight : 0) - 8) }); }); } catch (e) { console.error(e); }
+            // The map is the whole tab: bring it into view below the tab bar and status strip.
+            try { Promise.resolve(renderAtlas()).then(() => { const card = document.querySelector('#atlas-root .atlas-card'); if (card && document.getElementById('atlas-view')) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - sheetNavHeight() - 8) }); }); } catch (e) { console.error(e); }
         }
         if (typeof renderTabJumps === 'function') setTimeout(renderTabJumps, 30);
     } catch (err) {
@@ -157,7 +158,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 // ---- File menu (Export, Import, History, Backups, Delete) ----------------------------------
 export function fileMenuEl() { return document.getElementById('file-menu'); }
-export function fileMenuItems() { return [...(fileMenuEl()?.querySelectorAll('[role="menuitem"]') || [])].filter(b => b.style.display !== 'none' && !b.disabled); }
+export function fileMenuItems() { return [...(fileMenuEl()?.querySelectorAll('[role="menuitem"]') || [])].filter(b => b.style.display !== 'none' && !b.hasAttribute('hidden') && !b.disabled); }
 export function openFileMenu(focusFirst = true) {
     const menu = fileMenuEl(), btn = document.getElementById('file-menu-btn');
     if (!menu || !btn) return;
@@ -517,6 +518,7 @@ export function updateClassStats() {
     if (typeof renderCombatManoeuvres === 'function') renderCombatManoeuvres();
     if (typeof renderArcana === 'function') { try { renderArcana(); } catch (e) { console.error(e); } }
     if (typeof renderStatusStrip === 'function') renderStatusStrip();   // THAC0 is set here
+    renderHeaderSummary();
 }
 
 export function saveChanges() {
@@ -610,7 +612,7 @@ export function showSaveError(message) {
     if (!el) {
         el = document.createElement('div');
         el.id = 'save-error-toast';
-        el.style.cssText = 'position: fixed; bottom: 16px; right: 16px; max-width: 360px; z-index: 9999; background: var(--danger); color: #FFF8EC; padding: 10px 14px; border-radius: 2px; font-size: 0.85rem; cursor: pointer;';
+        el.style.cssText = 'position: fixed; bottom: 16px; right: 16px; max-width: 360px; z-index: 9999; background: var(--danger); color: #FFF8EC; padding: 10px 14px; border-radius: 2px; font-size: var(--fs-sm); cursor: pointer;';
         el.title = 'Click to dismiss';
         el.onclick = () => el.remove();
         document.body.appendChild(el);
@@ -734,6 +736,7 @@ export function loadCharacterToUI(char) {
     // Class, level and XP start locked once the character has a class (a blank sheet unlocks itself).
     setLevelsLocked(Boolean(char.characterClass));
     if (typeof renderStatusStrip === 'function') renderStatusStrip();
+    renderHeaderSummary();
 }
 
 // The roster
@@ -782,6 +785,7 @@ export function createNewCharacterSheet() {
     };
     loadCharacterToUI(newChar);
     setLevelsLocked(false);                // a blank sheet: choose class and level freely
+    setHeaderFolded(false, false);         // and show the fields to choose them in
     saveChanges();
 }
 
@@ -1202,6 +1206,7 @@ export async function initApp() {
     populateDeitiesDropdown();
     await loadRoster();
     showAppVersion();
+    showGraphicsSetting();
     // Reopen the character (and tab) used last time.
     try {
         const last = localStorage.getItem('sheet-last-character');
@@ -1226,6 +1231,32 @@ export async function showAppVersion() {
     } catch (e) { /* older app: no version */ }
 }
 
+
+// Graphics acceleration (File menu). Some graphics drivers draw the sheet's text broken or blurred;
+// turning acceleration off fixes that. The app saves and restarts to apply it (src/main.ts).
+export async function showGraphicsSetting() {
+    const btn = document.getElementById('graphics-btn');
+    if (!btn || typeof window.api?.getGraphics !== 'function') return;
+    try {
+        const { on } = await window.api.getGraphics();
+        const text = document.getElementById('graphics-btn-text');
+        if (text) text.textContent = on ? 'Turn off graphics acceleration' : 'Turn graphics acceleration back on';
+        btn.dataset.on = on ? '1' : '0';
+        btn.hidden = false;
+    } catch (e) { /* older app: no setting */ }
+}
+export async function toggleGraphicsAcceleration() {
+    const btn = document.getElementById('graphics-btn');
+    if (!btn || typeof window.api?.setGraphics !== 'function') return;
+    const on = btn.dataset.on !== '0';
+    const ok = await sheetConfirm(on
+        ? 'Turn off graphics acceleration? Do this if the sheet\'s text looks blurred, broken or ragged: some graphics drivers draw it wrongly. Everything is saved and the app restarts. Scrolling may be a little less smooth.'
+        : 'Turn graphics acceleration back on? Everything is saved and the app restarts. If the text looks blurred or broken again, turn it off here.', 'Restart now');
+    if (!ok) return;
+    try { await saveChanges(); } catch (e) { /* the save shows its own error */ }
+    try { await saveQueue; } catch (e) { /* as above */ }
+    await window.api.setGraphics(!on);
+}
 
 // EXPORT TO A JSON FILE
 export function exportCharacterJSON() {
@@ -1299,10 +1330,85 @@ export function handleImportFile(event) {
 }
 
 
+// ---------------------------------------------------------------------------
+// The header folds to one line: the name, then class, level and alignment as text, and the
+// calendar. Folded is the usual state during play; the Details button opens the fields (a new
+// character opens them by itself). The choice is remembered on this computer.
+const HEADER_FOLD_KEY = 'sheet-header-folded';
+export function headerFoldedPreference() {
+    try { return localStorage.getItem(HEADER_FOLD_KEY) !== '0'; } catch (e) { return true; }
+}
+export function setHeaderFolded(folded, remember = true) {
+    const btn = document.getElementById('header-toggle');
+    document.documentElement.classList.toggle('header-folded', folded);
+    if (btn) {
+        btn.textContent = folded ? 'Details' : 'Hide details';
+        btn.setAttribute('aria-expanded', folded ? 'false' : 'true');
+    }
+    if (remember) { try { localStorage.setItem(HEADER_FOLD_KEY, folded ? '1' : '0'); } catch (e) { /* not kept */ } }
+    renderHeaderSummary();
+}
+// Text size for the whole sheet: 'normal', 'large' (112.5%) or 'larger' (125%), kept on this
+// computer for every character. js/theme-boot.js applies it before the page is drawn.
+export const TEXT_SIZES = ['normal', 'large', 'larger'];
+export function setTextSize(size, remember = true) {
+    const s = TEXT_SIZES.includes(size) ? size : 'normal';
+    if (s === 'normal') document.documentElement.removeAttribute('data-text-size');
+    else document.documentElement.setAttribute('data-text-size', s);
+    document.querySelectorAll('.text-size-btn').forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-size') === s ? 'true' : 'false'));
+    if (remember) { try { localStorage.setItem('sheet-text-size', s); } catch (e) { /* not kept */ } }
+}
+(function syncTextSize() {
+    const run = () => setTextSize(document.documentElement.getAttribute('data-text-size') || 'normal', false);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
+
+export function toggleHeaderDetails() {
+    setHeaderFolded(!document.documentElement.classList.contains('header-folded'));
+}
+// "Battlecaster 16 / Paladin 3 · Chaotic", read from the fields, so it is never behind them.
+export function renderHeaderSummary() {
+    const box = document.getElementById('header-summary');
+    if (!box) return;
+    const val = id => document.getElementById(id)?.value || '';
+    const shown = id => { const el = document.getElementById(id); return el && el.selectedIndex >= 0 ? el.options[el.selectedIndex].textContent.trim() : ''; };
+    if (!currentCharacter) { box.textContent = ''; return; }
+    const sub = val('char-subclass');
+    patchHtml(box, safeHtml`<span class="hs-class">${shown('char-class')}</span> <span class="hs-level">${val('char-level')}</span>${sub ? safeHtml` / ${shown('char-subclass')} <span class="hs-level">${val('char-sublevel')}</span>` : ''} · ${shown('char-alignment')}`);
+}
+
+// The tab bar and status strip stay at the top of the window (style.css .sheet-nav). Bars inside
+// a tab that also stay on screen sit below them (--nav-h), and a shadow shows when they are
+// over the page.
+export function sheetNavHeight() {
+    const nav = document.getElementById('sheet-nav');
+    return nav ? nav.offsetHeight : 0;
+}
+(function setupSheetNav() {
+    function start() {
+        const nav = document.getElementById('sheet-nav');
+        if (!nav) return;
+        const sync = () => {
+            document.documentElement.style.setProperty('--nav-h', `${nav.offsetHeight}px`);
+            nav.classList.toggle('is-stuck', nav.getBoundingClientRect().top <= 0.5 && window.scrollY > 0);
+        };
+        let pending = false;
+        const soon = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; sync(); }); };
+        window.addEventListener('scroll', soon, { passive: true });
+        window.addEventListener('resize', soon);
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(soon).observe(nav);
+        sync();
+        setHeaderFolded(headerFoldedPreference(), false);
+        document.getElementById('header-details')?.addEventListener('change', renderHeaderSummary);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
 setSaveHandler(saveChanges);
 
 // The functions the page's controls may call (js/actions.js).
 registerActions({
+    toggleHeaderDetails, setHeaderFolded, renderHeaderSummary, sheetNavHeight, setTextSize, showGraphicsSetting, toggleGraphicsAcceleration,
     switchTab, tabButtonTarget, syncTabAria, fileMenuEl, fileMenuItems, openFileMenu, closeFileMenu,
     toggleFileMenu, applyLevelsLock, setLevelsLocked, toggleLevelsLock, loadRoster,
     populateDeitiesDropdown, openDeityInfo, closeDeityInfo, updateDeityDisplay, updateSubclassOptions,

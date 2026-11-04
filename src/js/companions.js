@@ -313,6 +313,9 @@ export function companionRow(c) {
         </div>`;
 }
 
+// The sections whose opening words are only directions (help that folds, js/helpnotes.js); the
+// others carry the character's own numbers (retainer limit, familiar bonuses) and always show.
+const HELP_INTROS = ['mercenary', 'specialist', 'animal'];
 export function renderCompanionSection(kind, intro, extraHead = '', extraBody = '') {
     const list = companionsState().filter(c => c.kind === kind);
     const k = COMPANION_KINDS[kind];
@@ -323,7 +326,7 @@ export function renderCompanionSection(kind, intro, extraHead = '', extraBody = 
             <h2 style="display: inline-flex; align-items: center; gap: 8px;">${getIcon(k.icon, 18)} ${escapeHtml(k.plural)}</h2>
             <div class="panel-head-tools">${extraHead}<button type="button" class="btn btn-sm btn-accent" data-on-click="openCompanionEditor(null, '${jsStr(kind)}')">+ Add</button></div>
         </div>
-        <p class="sub-caption">${intro}</p>
+        <p class="sub-caption"${HELP_INTROS.includes(kind) ? ` data-help="companions-${kind}"` : ''}>${intro}</p>
         ${extraBody}
         <div class="comp-list">${list.length ? list.map(companionRow).join('') : '<div class="ledger-note">None yet.</div>'}</div>
     </div>`;

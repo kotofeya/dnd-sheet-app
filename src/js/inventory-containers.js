@@ -40,11 +40,11 @@ export function setTransferDirection(dir) {
     const depBtn = document.getElementById('transfer-dir-deposit');
     const witBtn = document.getElementById('transfer-dir-withdraw');
     if (dir === 'deposit') {
-        if (depBtn) { depBtn.style.background = 'var(--accent-gold)'; depBtn.style.color = 'var(--on-accent)'; }
-        if (witBtn) { witBtn.style.background = 'transparent'; witBtn.style.color = 'var(--text-muted)'; }
+        if (depBtn) { depBtn.classList.add('on'); depBtn.setAttribute('aria-pressed', 'true'); }
+        if (witBtn) { witBtn.classList.remove('on'); witBtn.setAttribute('aria-pressed', 'false'); }
     } else {
-        if (witBtn) { witBtn.style.background = 'var(--accent-gold)'; witBtn.style.color = 'var(--on-accent)'; }
-        if (depBtn) { depBtn.style.background = 'transparent'; depBtn.style.color = 'var(--text-muted)'; }
+        if (witBtn) { witBtn.classList.add('on'); witBtn.setAttribute('aria-pressed', 'true'); }
+        if (depBtn) { depBtn.classList.remove('on'); depBtn.setAttribute('aria-pressed', 'false'); }
     }
     updateTransferBalancePreview();
 }
@@ -164,7 +164,7 @@ export function renderBagsOfHolding() {
     const emptyCn = document.getElementById('boh-empty-cn');
     if (emptyCn) emptyCn.textContent = String(BAG_OF_HOLDING_EMPTY_CN);
     if (bags.length === 0) {
-        container.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem; grid-column: 1/-1;">No Bags of Holding owned. Click "+ Add Bag of Holding" if your character has found one.</div>';
+        container.innerHTML = '<div style="color: var(--text-muted); font-size: var(--fs-sm); grid-column: 1/-1;">No Bags of Holding owned. Click "+ Add Bag of Holding" if your character has found one.</div>';
         return;
     }
 
@@ -189,21 +189,21 @@ export function renderBagsOfHolding() {
         card.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div>
-                    <strong style="color: var(--accent-gold); font-size: 0.95rem; display: inline-flex; align-items: center; gap: 5px;">${getIcon('bag', 15)} ${escapeHtml(bag.name)}</strong>
-                    <div style="font-size: 0.7rem; color: var(--text-muted);">
+                    <strong style="color: var(--accent-gold); font-size: var(--fs-md); display: inline-flex; align-items: center; gap: 5px;">${getIcon('bag', 15)} ${escapeHtml(bag.name)}</strong>
+                    <div style="font-size: var(--fs-xs); color: var(--text-muted);">
                         Carried Weight: <span style="color: ${isCarried ? 'var(--text-main)' : 'var(--good)'}; font-weight: bold;">${effectiveWeight} cn</span> (${isCarried ? 'on person' : 'in Vault'})
                     </div>
                 </div>
                 <div style="display: flex; gap: 4px; align-items: center;">
-                    <button type="button" data-on-click="toggleBagLocation('${jsStr(bag.id)}')" style="background: transparent; border: 1px solid ${isCarried ? 'var(--info)' : 'var(--accent-gold)'}; color: ${isCarried ? 'var(--info)' : 'var(--accent-gold)'}; border-radius: 2px; padding: 2px 6px; font-size: 0.65rem; cursor: pointer;">
+                    <button type="button" data-on-click="toggleBagLocation('${jsStr(bag.id)}')" class="btn btn-xs ${isCarried ? 'btn-info' : 'btn-accent'}">
                         ${isCarried ? `${getIcon('arrowRight', 14)} Put in Vault` : `${getIcon('arrowLeft', 14)} Carry Bag`}
                     </button>
-                    <button type="button" data-on-click="removeBagOfHolding('${jsStr(bag.id)}')" style="background: transparent; border: none; color: var(--danger); cursor: pointer; font-size: 0.85rem; padding: 0 4px;" title="Delete empty bag" aria-label="Delete bag">${getIcon('close', 15)}</button>
+                    <button type="button" data-on-click="removeBagOfHolding('${jsStr(bag.id)}')" class="icon-btn danger" title="Delete empty bag" aria-label="Delete bag">${getIcon('close', 15)}</button>
                 </div>
             </div>
 
             <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 3px;">
+                <div style="display: flex; justify-content: space-between; font-size: var(--fs-xs); margin-bottom: 3px;">
                     <span style="color: var(--text-muted);">Inside: <strong style="color: ${isOverfilled ? 'var(--danger)' : 'var(--text-main)'};">${contentsWeight}</strong> / 10,000 cn</span>
                     <span style="color: ${isOverfilled ? 'var(--danger)' : 'var(--text-muted)'};">${pct}%</span>
                 </div>
@@ -213,13 +213,13 @@ export function renderBagsOfHolding() {
             </div>
 
             <div style="background: color-mix(in srgb, var(--text-main) 3%, transparent); border: 1px solid color-mix(in srgb, var(--text-main) 5%, transparent); border-radius: 2px; padding: 6px 8px; display: flex; justify-content: space-between; align-items: center;">
-                <div style="font-size: 0.75rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; display: flex; align-items: center; gap: 4px;">
+                <div style="font-size: var(--fs-xs); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; display: flex; align-items: center; gap: 4px;">
                     ${typeof getIcon === 'function' ? getIcon('coin', 14) : ''}
                     <span>${coinsDisplay}</span>
                 </div>
                 <span style="display: flex; gap: 4px; flex-shrink: 0;">
-                    <button type="button" data-on-click="openMoneyWindow({ tab: 'spend', mode: 'receive', where: 'bag:${jsStr(bag.id)}' })" style="background: transparent; border: 1px solid var(--good); color: var(--good); border-radius: 2px; padding: 2px 6px; font-size: 0.65rem; cursor: pointer;" title="Put coins or gems found on the way straight into the bag">+ Add</button>
-                    <button type="button" data-on-click="openMoneyWindow({ from: 'purse', to: 'bag:${jsStr(bag.id)}' })" style="background: transparent; border: 1px solid var(--accent-gold); color: var(--accent-gold); border-radius: 2px; padding: 2px 6px; font-size: 0.65rem; cursor: pointer;">Move…</button>
+                    <button type="button" data-on-click="openMoneyWindow({ tab: 'spend', mode: 'receive', where: 'bag:${jsStr(bag.id)}' })" class="btn btn-xs btn-good" title="Put coins or gems found on the way straight into the bag">+ Add</button>
+                    <button type="button" data-on-click="openMoneyWindow({ from: 'purse', to: 'bag:${jsStr(bag.id)}' })" class="btn btn-xs btn-accent">Move…</button>
                 </span>
             </div>
         `;
@@ -260,11 +260,11 @@ export function setBagCoinDirection(dir) {
     const inBtn = document.getElementById('bag-dir-in');
     const outBtn = document.getElementById('bag-dir-out');
     if (dir === 'in') {
-        if (inBtn) { inBtn.style.background = 'var(--accent-gold)'; inBtn.style.color = 'var(--on-accent)'; }
-        if (outBtn) { outBtn.style.background = 'transparent'; outBtn.style.color = 'var(--text-muted)'; }
+        if (inBtn) { inBtn.classList.add('on'); inBtn.setAttribute('aria-pressed', 'true'); }
+        if (outBtn) { outBtn.classList.remove('on'); outBtn.setAttribute('aria-pressed', 'false'); }
     } else {
-        if (outBtn) { outBtn.style.background = 'var(--accent-gold)'; outBtn.style.color = 'var(--on-accent)'; }
-        if (inBtn) { inBtn.style.background = 'transparent'; inBtn.style.color = 'var(--text-muted)'; }
+        if (outBtn) { outBtn.classList.add('on'); outBtn.setAttribute('aria-pressed', 'true'); }
+        if (inBtn) { inBtn.classList.remove('on'); inBtn.setAttribute('aria-pressed', 'false'); }
     }
     updateBagCoinPreview();
 }
@@ -325,7 +325,7 @@ export function renderMounts() {
     const items = currentCharacter.inventory || [];
 
     if (mounts.length === 0) {
-        container.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem; grid-column: 1/-1;">No mounts or transport assigned. Click "+ Add Mount / Cart" if the party bought mules or horses.</div>';
+        container.innerHTML = '<div style="color: var(--text-muted); font-size: var(--fs-sm); grid-column: 1/-1;">No mounts or transport assigned. Click "+ Add Mount / Cart" if the party bought mules or horses.</div>';
         return;
     }
 
@@ -366,20 +366,20 @@ export function renderMounts() {
                 <div style="display: flex; align-items: center; gap: 8px;">
                     ${typeof getIcon === 'function' ? getIcon(typeDef.icon, 20) : ''}
                     <div>
-                        <strong style="color: var(--accent-gold); font-size: 0.95rem;">${escapeHtml(mount.name)}</strong>
-                        <div style="font-size: 0.7rem; color: var(--text-muted);">${typeDef.name}</div>
+                        <strong style="color: var(--accent-gold); font-size: var(--fs-md);">${escapeHtml(mount.name)}</strong>
+                        <div style="font-size: var(--fs-xs); color: var(--text-muted);">${typeDef.name}</div>
                     </div>
                 </div>
                 <div style="display: flex; gap: 4px; align-items: center;">
-                    <div style="font-size: 0.68rem; font-weight: bold; padding: 2px 6px; border-radius: 2px; background: ${statusBg}; color: ${statusColor}; border: 1px solid ${statusColor};">${statusLabel}</div>
-                    <button type="button" data-on-click="removeMount('${jsStr(mount.id)}')" style="background: transparent; border: none; color: var(--danger); cursor: pointer; font-size: 0.85rem; padding: 0 4px;" title="Remove mount" aria-label="Remove mount">${getIcon('close', 15)}</button>
+                    <div style="font-size: var(--fs-xs); font-weight: bold; padding: 2px 6px; border-radius: 2px; background: ${statusBg}; color: ${statusColor}; border: 1px solid ${statusColor};">${statusLabel}</div>
+                    <button type="button" data-on-click="removeMount('${jsStr(mount.id)}')" class="icon-btn danger" title="Remove mount" aria-label="Remove mount">${getIcon('close', 15)}</button>
                 </div>
             </div>
 
             <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 3px;">
+                <div style="display: flex; justify-content: space-between; font-size: var(--fs-xs); margin-bottom: 3px;">
                     <span style="color: var(--text-muted);">Cargo: <strong style="color: ${statusColor};">${currentWeight}</strong> / ${maxWeight} cn</span>
-                    <span style="color: var(--text-muted); font-size: 0.7rem;">Normal: ≤${normalWeight} cn</span>
+                    <span style="color: var(--text-muted); font-size: var(--fs-xs);">Normal: ≤${normalWeight} cn</span>
                 </div>
                 <div style="background: var(--shadow); border: 1px solid var(--border-color); height: 6px; border-radius: 2px; overflow: hidden;">
                     <div style="width: ${pct}%; height: 100%; background: ${statusColor}; transition: width 0.3s;"></div>
@@ -387,13 +387,13 @@ export function renderMounts() {
             </div>
 
             <div style="background: color-mix(in srgb, var(--text-main) 3%, transparent); border: 1px solid color-mix(in srgb, var(--text-main) 5%, transparent); border-radius: 2px; padding: 6px 8px; display: flex; justify-content: space-between; align-items: center;">
-                <div style="font-size: 0.75rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; display: flex; align-items: center; gap: 4px;">
+                <div style="font-size: var(--fs-xs); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; display: flex; align-items: center; gap: 4px;">
                     ${typeof getIcon === 'function' ? getIcon('coin', 14) : ''}
                     <span>${coinsDisplay}</span>
                 </div>
                 <span style="display: flex; gap: 4px; flex-shrink: 0;">
-                    <button type="button" data-on-click="openMoneyWindow({ tab: 'spend', mode: 'receive', where: 'mount:${jsStr(mount.id)}' })" style="background: transparent; border: 1px solid var(--good); color: var(--good); border-radius: 2px; padding: 2px 6px; font-size: 0.65rem; cursor: pointer;" title="Put coins or gems straight into its packs">+ Add</button>
-                    <button type="button" data-on-click="openMoneyWindow({ from: 'purse', to: 'mount:${jsStr(mount.id)}' })" style="background: transparent; border: 1px solid var(--accent-gold); color: var(--accent-gold); border-radius: 2px; padding: 2px 6px; font-size: 0.65rem; cursor: pointer;">Move…</button>
+                    <button type="button" data-on-click="openMoneyWindow({ tab: 'spend', mode: 'receive', where: 'mount:${jsStr(mount.id)}' })" class="btn btn-xs btn-good" title="Put coins or gems straight into its packs">+ Add</button>
+                    <button type="button" data-on-click="openMoneyWindow({ from: 'purse', to: 'mount:${jsStr(mount.id)}' })" class="btn btn-xs btn-accent">Move…</button>
                 </span>
             </div>
         `;
@@ -525,11 +525,11 @@ export function setMountCoinDirection(dir) {
     const inBtn = document.getElementById('mount-dir-in');
     const outBtn = document.getElementById('mount-dir-out');
     if (dir === 'in') {
-        if (inBtn) { inBtn.style.background = 'var(--accent-gold)'; inBtn.style.color = 'var(--on-accent)'; }
-        if (outBtn) { outBtn.style.background = 'transparent'; outBtn.style.color = 'var(--text-muted)'; }
+        if (inBtn) { inBtn.classList.add('on'); inBtn.setAttribute('aria-pressed', 'true'); }
+        if (outBtn) { outBtn.classList.remove('on'); outBtn.setAttribute('aria-pressed', 'false'); }
     } else {
-        if (outBtn) { outBtn.style.background = 'var(--accent-gold)'; outBtn.style.color = 'var(--on-accent)'; }
-        if (inBtn) { inBtn.style.background = 'transparent'; inBtn.style.color = 'var(--text-muted)'; }
+        if (outBtn) { outBtn.classList.add('on'); outBtn.setAttribute('aria-pressed', 'true'); }
+        if (inBtn) { inBtn.classList.remove('on'); inBtn.setAttribute('aria-pressed', 'false'); }
     }
     updateMountCoinPreview();
 }

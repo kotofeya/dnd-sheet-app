@@ -31,6 +31,8 @@ import {
 import { renderDailyUses, renderSupplies } from './everyday.js';
 import { notesFormModal } from './notes.js';
 import { drawingFor, patchHtml } from './morph.js';
+import { findSnippetHtml, matchesWords, nameHasWords } from './search.js';
+import { ARTIFACT_CLASSES } from './artifacts.js';
 
 
 // Icons this module needs that the shared set may not have yet (added only if missing).
@@ -159,6 +161,66 @@ export function transferAllCoins(direction) {
 
 // Item descriptions are folded away; the ids of the open ones are remembered while the sheet is open.
 export const invOpenDesc = new Set();
+// ---------------------------------------------------------------------------
+// The "⋯" menu on an item row: the actions used now and then (description, trade, edit, remove), so the
+// row keeps only its main action and the quantity.
+export function closeInvRowMenu(returnFocus = false) {
+    const m = document.getElementById('inv-row-menu');
+    if (!m) return;
+    const btn = document.querySelector(`.inv-more-btn[aria-expanded="true"]`);
+    m.remove();
+    if (btn) { btn.setAttribute('aria-expanded', 'false'); if (returnFocus) btn.focus(); }
+}
+export function openInvRowMenu(index, btn) {
+    const item = currentCharacter?.inventory?.[index];
+    if (!item || !btn) return;
+    const was = document.getElementById('inv-row-menu');
+    const sameBtn = was && btn.getAttribute('aria-expanded') === 'true';
+    closeInvRowMenu();
+    if (sameBtn) return;                                  // a second click on ⋯ closes it
+    const hasDesc = Boolean(item.desc && String(item.desc).trim());
+    const descOpen = hasDesc && invOpenDesc.has(item.id);
+    const E = escapeHtml;
+    const m = document.createElement('div');
+    m.id = 'inv-row-menu';
+    m.className = 'row-menu';
+    m.setAttribute('role', 'menu');
+    m.setAttribute('aria-label', `${item.name}: more`);
+    m.innerHTML = `
+        <div class="row-menu-title" title="${E(item.name)}">${E(item.name)}</div>
+        ${hasDesc ? `<button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); toggleInvItemDesc(${index})">${getIcon(descOpen ? 'up' : 'down', 13)} ${descOpen ? 'Hide description' : 'Show description'}</button>` : ''}
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); toggleItemForTrade(${index})" title="${item.forTrade ? 'Take it off the For trade list' : 'Put it on the For trade list with its value'}">${getIcon('coin', 13)} ${item.forTrade ? 'Not for trade' : 'Mark for trade'}</button>
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); editInventoryItem(${index})">${getIcon('edit', 13)} Edit item</button>
+        <button type="button" role="menuitem" class="btn btn-sm btn-danger" data-on-click="closeInvRowMenu(); removeInventoryItem(${index})">${getIcon('close', 13)} Remove item</button>`;
+    document.body.appendChild(m);
+    btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect();
+    const w = m.offsetWidth, h = m.offsetHeight;
+    const left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+    let top = r.bottom + 4;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+    m.style.left = `${left}px`;
+    m.style.top = `${top}px`;
+    const items = () => [...m.querySelectorAll('[role="menuitem"]')];
+    items()[0]?.focus();
+    // Up and down move through the menu; Tab leaves it.
+    m.addEventListener('keydown', e => {
+        const list = items(), i = list.indexOf(/** @type {HTMLElement} */ (document.activeElement));
+        if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length]?.focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length]?.focus(); }
+        else if (e.key === 'Tab') closeInvRowMenu();
+    });
+}
+registerModalCloser('inv-row-menu', () => closeInvRowMenu(true));      // Escape closes it
+// A click anywhere else, or the page scrolling, closes it.
+document.addEventListener('pointerdown', e => {
+    const m = document.getElementById('inv-row-menu');
+    const t = /** @type {Element} */ (e.target);
+    if (!m || m.contains(t) || (t && t.closest && t.closest('.inv-more-btn[aria-expanded="true"]'))) return;
+    closeInvRowMenu();
+}, true);
+window.addEventListener('scroll', () => closeInvRowMenu(), true);
+
 export function toggleInvItemDesc(index) {
     const item = currentCharacter?.inventory?.[index];
     const el = document.getElementById(`inv-desc-${index}`);
@@ -208,7 +270,7 @@ export function renderWeaponsList() {
     const weapons = items.filter(i => !(i.isValuable || i.valueGP > 0) && isWeaponOrAmmo(i));
 
     if (weapons.length === 0) {
-        list.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem;">No weapons or ammunition yet. Use the Catalogue or "+ Add Weapon / Ammo" to record them.</div>';
+        list.innerHTML = '<div style="color: var(--text-muted); font-size: var(--fs-sm);">No weapons or ammunition yet. Use the Catalogue or "+ Add Weapon / Ammo" to record them.</div>';
         return;
     }
 
@@ -229,7 +291,7 @@ export function renderMagicItemsList() {
         count.title = 'Carried: with the character (backpack, belt, a bag of holding they carry). Stored: in the Vault, at a home or on a mount.';
     }
     if (items.length === 0) {
-        list.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem;">No magic items yet. Use the Catalogue to add potions, scrolls, wands, rings and more.</div>';
+        list.innerHTML = '<div style="color: var(--text-muted); font-size: var(--fs-sm);">No magic items yet. Use the Catalogue to add potions, scrolls, wands, rings and more.</div>';
         return;
     }
     renderCustomItemList(items, list, false);
@@ -244,7 +306,7 @@ export function renderEquipmentList() {
     const gear = items.filter(i => !(i.isValuable || i.valueGP > 0) && !isWeaponOrAmmo(i) && !isMagicItem(i));
 
     if (gear.length === 0) {
-        list.innerHTML = '<div style="color: var(--text-muted); font-size: 0.85rem;">No adventuring gear logged yet. Click "+ Add Gear" to record packs, ropes, and torches.</div>';
+        list.innerHTML = '<div style="color: var(--text-muted); font-size: var(--fs-sm);">No adventuring gear logged yet. Click "+ Add Gear" to record packs, ropes, and torches.</div>';
         return;
     }
 
@@ -348,11 +410,11 @@ export async function moveShownItems(place, selectEl) {
 export let invSearchText = '';
 export const invSelected = new Set();
 export let invSelectedOwner = null;
+// The sheet's search (js/search.js): every word somewhere in the item's name, description or place.
 export function invSearchMatch(item) {
-    const q = invSearchText.trim().toLowerCase();
-    if (!q) return true;
+    if (!invSearchText.trim()) return true;
     const where = typeof inventoryLocationName === 'function' ? inventoryLocationName(item) : (item.location || '');
-    return `${item.name || ''} ${item.desc || ''} ${where}`.toLowerCase().includes(q);
+    return matchesWords([item.name, item.desc, where], invSearchText);
 }
 export function setInventorySearch(text) {
     invSearchText = String(text || '');
@@ -430,6 +492,8 @@ export function sortInventorySubset(subset) {
     const cmp = INV_SORTS[mode];
     // Stable sort, ties keep the order the items were added; names break ties for the other sorts.
     if (cmp) list = list.map((it, i) => ({ it, i })).sort((x, y) => cmp(x.it, y.it) || (mode !== 'name' ? INV_SORTS.name(x.it, y.it) : 0) || x.i - y.i).map(x => x.it);
+    // While searching, items with every word in the name come first (each part in the chosen order).
+    if (invSearchText.trim()) list = [...list.filter(i => nameHasWords(i.name, invSearchText)), ...list.filter(i => !nameHasWords(i.name, invSearchText))];
     return list;
 }
 export function setInventorySort(mode) {
@@ -505,7 +569,7 @@ export function renderInventoryToolbar() {
                <button type="button" class="btn btn-sm btn-danger" data-on-click="deleteSelectedItems()">Delete</button>
                <button type="button" class="btn btn-sm" data-on-click="selectShownItems(true)">Tick all shown</button>
                <button type="button" class="btn btn-sm" data-on-click="selectShownItems(false)">Untick all</button>`
-            : `<span class="ledger-note">Tick items to move, mark or delete several at once.</span> <button type="button" class="btn btn-sm" data-on-click="selectShownItems(true)">Tick all shown</button>`);
+            : `<span class="ledger-note" data-help="inv-tick">Tick items to move, mark or delete several at once.</span> <button type="button" class="btn btn-sm" data-on-click="selectShownItems(true)">Tick all shown</button>`);
         bar.classList.toggle('on', n > 0);
     }
     const srch = document.getElementById('inv-search');
@@ -519,7 +583,7 @@ export function renderInventoryToolbar() {
         const pieces = trade.reduce((t, i) => t + Math.max(1, Number(i.qty) || 0), 0);
         patchHtml(sum, trade.length
             ? `${getIcon('coin', 13)} For trade: <strong>${pieces}</strong> item${pieces === 1 ? '' : 's'}${value ? ` · list price <strong>${typeof fmtCost === 'function' ? fmtCost(value) : value + ' gp'}</strong>` : ''}`
-            : '<span class="ledger-note">Mark items with their “Trade” button to put them up for trade.</span>');
+            : '<span class="ledger-note" data-help="inv-trade">To put an item up for trade, use “Mark for trade” in its ⋯ menu (or tick several and mark them together).</span>');
     }
 }
 
@@ -559,11 +623,11 @@ export function renderCustomItemList(subset, container, isWeaponSection) {
         const isOutsidePC = Boolean(containerMap[item.location]);
 
         const magicBadge = item.magicBonus && item.magicBonus !== 0
-            ? `<span style="font-size: 0.65rem; color: ${item.magicBonus > 0 ? 'var(--info)' : 'var(--danger)'}; font-weight: bold; border: 1px solid currentColor; padding: 0 4px; border-radius: 2px;">${item.magicBonus > 0 ? '+' : ''}${item.magicBonus}</span>`
+            ? `<span style="font-size: var(--fs-xs); color: ${item.magicBonus > 0 ? 'var(--info)' : 'var(--danger)'}; font-weight: bold; border: 1px solid currentColor; padding: 0 4px; border-radius: 2px;">${item.magicBonus > 0 ? '+' : ''}${item.magicBonus}</span>`
             : '';
 
         const cursedBadge = item.isCursed
-            ? `<span style="font-size: 0.65rem; color: var(--danger); font-weight: bold; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); padding: 0 4px; border-radius: 2px; display: inline-flex; align-items: center; gap: 3px;">${getIcon('skull', 12)} Cursed</span>`
+            ? `<span style="font-size: var(--fs-xs); color: var(--danger); font-weight: bold; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); padding: 0 4px; border-radius: 2px; display: inline-flex; align-items: center; gap: 3px;">${getIcon('skull', 12)} Cursed</span>`
             : '';
 
         const hasDesc = Boolean(item.desc && item.desc.trim());
@@ -574,6 +638,7 @@ export function renderCustomItemList(subset, container, isWeaponSection) {
         if (item.acBonus && !item.isShield) extraBadges.push(`<span class="tag" style="color: var(--info);">AC -${Number(item.acBonus)}</span>`);
         if (item.saveBonus) extraBadges.push(`<span class="tag" style="color: var(--info);">Saves +${Number(item.saveBonus)}</span>`);
         if (typeof saveBonusByTag === 'function') { const t = saveBonusByTag(item); if (t) extraBadges.push(t); }
+        if (item.artifact) extraBadges.push(`<button type="button" class="tag art-tag" data-on-click="openArtifactEditor('${jsStr(String(item.artifact.id || ''))}')" title="Artifact: its powers, charges and effects (also on the Class Abilities tab)">${escapeHtml((ARTIFACT_CLASSES.find(c => c[0] === item.artifact.cls) || ['', 'Minor'])[1])} artifact</button>`);
         extraBadges.push(...abilityEffectTags(item));
         if (item.armourAC != null && item.armourAC !== '') extraBadges.push(`<span class="tag" style="color: var(--info);" title="Only with no armour and no shield">AC ${Number(item.armourAC)} unarmoured</span>`);
         if (item.isArmor && item.baseAC !== undefined) extraBadges.push(`<span class="tag">AC ${Number(item.baseAC) - (Number(item.magicBonus) || 0)}</span>`);
@@ -605,12 +670,11 @@ export function renderCustomItemList(subset, container, isWeaponSection) {
         const nameHtml = hasDesc
             ? `<button type="button" class="ledger-name inv-name-btn" data-desc-for="${originalIndex}" data-on-click="toggleInvItemDesc(${originalIndex})" aria-expanded="${descOpen}" aria-controls="inv-desc-${originalIndex}" title="Show or hide the description" style="color: ${isDepleted ? 'var(--danger)' : 'var(--text-main)'};">${escapeHtml(item.name)}</button>`
             : `<strong class="ledger-name" style="color: ${isDepleted ? 'var(--danger)' : 'var(--text-main)'}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(item.name)}</strong>`;
-        const tradeTitle = item.forTrade ? 'Marked for trade (counted in the For trade total). Click to keep it.' : 'Mark for trade: puts it on the For trade list with its value';
         row.innerHTML = `
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                <div style="display: flex; align-items: center; gap: 8px; overflow: hidden; flex: 1; min-width: 0;">
+            <div class="inv-line">
+                <div class="inv-line-main">
                     <input type="checkbox" class="inv-pick" ${picked ? 'checked' : ''} data-on-change="toggleInvPick('${jsStr(String(item.id))}', this.checked)" title="Tick to move, mark or delete several items at once" aria-label="Select ${escapeHtml(item.name)}">
-                    <span style="font-size: 0.75rem; color: ${isDepleted ? 'var(--danger)' : 'var(--accent-gold)'}; font-weight: bold; background: ${isDepleted ? 'color-mix(in srgb, var(--danger) 20%, transparent)' : 'var(--accent-gold-dim)'}; padding: 1px 6px; border-radius: 2px;">
+                    <span style="font-size: var(--fs-xs); color: ${isDepleted ? 'var(--danger)' : 'var(--accent-gold)'}; font-weight: bold; background: ${isDepleted ? 'color-mix(in srgb, var(--danger) 20%, transparent)' : 'var(--accent-gold-dim)'}; padding: 1px 6px; border-radius: 2px;">
                         ${isDepleted ? 'Used up' : `x${qty}`}
                     </span>
                     ${nameHtml}
@@ -621,8 +685,8 @@ export function renderCustomItemList(subset, container, isWeaponSection) {
                     <select class="inv-loc-select" data-on-change="moveInventoryItem(${originalIndex}, this.value, this)" title="Where it is kept: choose another place to move it" aria-label="Move ${escapeHtml(item.name)}">${inventoryPlaces(item.location || 'Backpack').map(([v, l]) => `<option value="${escapeHtml(v)}" ${v === (item.location || 'Backpack') ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('')}</select>
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                    <span style="font-size: 0.8rem; color: ${isOutsidePC ? 'var(--good)' : 'var(--text-muted)'}; font-family: var(--font-headings);">
+                <div class="inv-line-acts">
+                    <span style="font-size: var(--fs-sm); color: ${isOutsidePC ? 'var(--good)' : 'var(--text-muted)'}; font-family: var(--font-headings);">
                         ${isOutsidePC ? '0 cn' : `${totalItemWeight} cn`}${costHtml}
                     </span>
                     ${chargeHtml}
@@ -630,15 +694,12 @@ export function renderCustomItemList(subset, container, isWeaponSection) {
                     <div style="display: flex; gap: 3px; align-items: center;">
                         ${hasQuickUse ? '' : `<button type="button" data-on-click="adjustItemQty(${originalIndex}, -1)" class="icon-btn" title="One fewer" aria-label="One fewer ${escapeHtml(item.name)}">-</button>`}
                         <button type="button" data-on-click="adjustItemQty(${originalIndex}, 1)" class="icon-btn" title="One more" aria-label="One more ${escapeHtml(item.name)}">+</button>
-                        ${hasDesc ? `<button type="button" id="inv-desc-toggle-${originalIndex}" class="icon-btn inv-desc-toggle" data-desc-for="${originalIndex}" data-on-click="toggleInvItemDesc(${originalIndex})" aria-expanded="${descOpen}" aria-controls="inv-desc-${originalIndex}" title="${descOpen ? 'Hide the description' : 'Show the description'}" aria-label="Description of ${escapeHtml(item.name)}">${getIcon(descOpen ? 'up' : 'down', 15)}</button>` : ''}
                         ${typeof slotsForItem === 'function' && slotsForItem(item).length ? `<button type="button" data-on-click="equipInventoryItem(${originalIndex})" class="btn btn-sm" title="Put on or wield (${slotsForItem(item).map(s => SLOT_LABELS[s]).join(' or ')})">Equip</button>` : ''}
-                        <button type="button" data-on-click="toggleItemForTrade(${originalIndex})" class="icon-btn inv-trade-btn${item.forTrade ? ' on' : ''}" title="${tradeTitle}" aria-pressed="${item.forTrade ? 'true' : 'false'}" aria-label="For trade: ${escapeHtml(item.name)}">${getIcon('coin', 14)}<span class="inv-trade-lbl">Trade</span></button>
-                        <button type="button" data-on-click="editInventoryItem(${originalIndex})" class="icon-btn" title="Edit item" aria-label="Edit ${escapeHtml(item.name)}">${getIcon('edit', 14)}</button>
-                        <button type="button" data-on-click="removeInventoryItem(${originalIndex})" class="icon-btn danger" title="Remove item" aria-label="Remove ${escapeHtml(item.name)}">${getIcon('close', 15)}</button>
+                        <button type="button" class="icon-btn inv-more-btn" data-on-click="openInvRowMenu(${originalIndex}, this)" aria-haspopup="menu" aria-expanded="false" title="More: ${hasDesc ? 'description, ' : ''}trade, edit, remove" aria-label="More for ${escapeHtml(item.name)}">⋯</button>
                     </div>
                 </div>
             </div>
-
+            ${invSearchText.trim() && !descOpen ? findSnippetHtml(item.name, [item.desc], invSearchText, { cls: 'inv-find', title: "Found in the item's description" }) : ''}
             ${hasDesc ? `
                 <div id="inv-desc-${originalIndex}" class="ledger-note inv-item-desc" style="word-break: break-word;" ${descOpen ? '' : 'hidden'}>
                     ${escapeHtml(item.desc)}
@@ -738,6 +799,7 @@ if (typeof registerModalCloser === 'function') {
 
 // The functions the page's controls may call (js/actions.js).
 registerActions({
+    openInvRowMenu, closeInvRowMenu,
     getEncumbranceTier, encumbranceBarMax, syncMovementLoadOptions, syncInventoryUI, transferAllCoins,
     toggleInvItemDesc, consumeAmmunition, refillAmmunition, renderWeaponsList, renderMagicItemsList,
     renderEquipmentList, inventoryShowState, inventoryShowMode, inventoryPlaces, moveInventoryItem,

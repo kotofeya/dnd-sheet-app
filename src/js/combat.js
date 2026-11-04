@@ -1,13 +1,16 @@
 import { registerActions } from './actions.js';
 import {
     clampInt, debouncedSave, escapeHtml, getClassOption, getCreatureStage, safeSetText, safeSetVal,
-    sheetToast
+    sheetConfirm, sheetToast
 } from './state.js';
 import { spellsLeftToday } from './magic.js';
 import { getEffectiveScore, getNaturalArmourClass, isShieldItem } from './paperdoll.js';
 import { calculateCarriedWeight } from './inventory-rules.js';
 import { getEncumbranceTier, syncMovementLoadOptions } from './inventory.js';
 import { drawingFor, patchHtml } from './morph.js';
+import { headingWords, unfoldCard } from './folds.js';
+import { getIcon } from './icons.js';
+import { artifactsBlocking } from './artifacts.js';
 
 export function getHpFormula(character) {
     if (!character) return '';
@@ -184,7 +187,10 @@ export function statusStripBuild(strip) {
         <span class="ss-item" title="Roll needed to hit AC 0"><span class="ss-label">THAC0</span><span class="ss-value" id="ss-thac0">19</span></span>
         <span class="ss-item" id="ss-spells-wrap" style="display: none;" title="Spell slots not yet cast today">
             <span class="ss-sep" aria-hidden="true"></span><span class="ss-label">Spells left today</span><span class="ss-value" id="ss-spells">0</span>
-        </span>`;
+        </span>
+        <span class="ss-end" id="ss-end"><button type="button" id="ss-table-btn" class="btn btn-sm ss-table-btn" data-on-click="toggleTableView()" aria-controls="table-view"
+            aria-expanded="${document.documentElement.classList.contains('table-open') ? 'true' : 'false'}"
+            title="Attacks, saves, movement, spells, daily uses, charges, ammunition and skill targets in one panel beside the sheet, for play">${getIcon('sword', 15)} At the table</button></span>`;
     strip.dataset.built = '1';
 }
 
@@ -223,17 +229,21 @@ export function renderStatusStrip() {
 }
 document.addEventListener('sheet:spells-changed', () => renderStatusStrip());
 
-// Long tabs (Inventory, Companions...): "Jump to" links in the status strip, which stays on screen.
+// Long tabs: "Jump to" links in the status strip, which stays on screen, one for each card (or
+// group of cards side by side) with a heading. Shown when the tab is longer than about one and a
+// half windows and has three or more parts.
 export const TAB_JUMP_SHORT = { 'Equipped Items': 'Equipped', 'Encumbrance': 'Load', 'Supplies': 'Supplies', 'Bags of Holding': 'Bags', 'Mounts': 'Mounts',
     'Weapons': 'Weapons', 'Adventuring Gear': 'Gear', 'Armour': 'Armour', 'Magic Items': 'Magic items', 'Retainers': 'Retainers' };
 export function tabJumpTargets(tab) {
     const out = [];
-    [...tab.children].forEach(el => {
+    // The tab's cards (not cards inside cards); the purse and vault pair counts as one, "Money".
+    const parts = [...tab.querySelectorAll('.card, .wealth-grid')].filter(el => !el.parentElement.closest('.card, .wealth-grid'));
+    parts.forEach(el => {
         if (!el.offsetParent || el.offsetHeight < 40) return;
         if (el.classList.contains('wealth-grid')) { out.push(['Money', el]); return; }
         const h = el.querySelector('h2');
         if (!h) return;
-        let label = h.textContent.replace(/\s+/g, ' ').trim();
+        let label = headingWords(h);
         label = label.split(/ & | \(|:/)[0].trim();
         const short = Object.entries(TAB_JUMP_SHORT).find(([k]) => label.toLowerCase().startsWith(k.toLowerCase()));
         label = short ? short[1] : label.charAt(0) + label.slice(1).toLowerCase();
@@ -245,16 +255,18 @@ export function renderTabJumps() {
     const strip = document.getElementById('status-strip');
     if (!strip || strip.style.display === 'none') return;
     let j = document.getElementById('ss-jump');
-    if (!j) { j = document.createElement('span'); j.id = 'ss-jump'; j.className = 'ss-jump'; strip.appendChild(j); }
+    if (!j) { j = document.createElement('span'); j.id = 'ss-jump'; j.className = 'ss-jump'; const end = document.getElementById('ss-end') || strip; end.insertBefore(j, document.getElementById('ss-table-btn')); }
     const tab = document.querySelector('.tab-content.active-tab');
     const targets = tab ? tabJumpTargets(tab) : [];
-    if (targets.length < 5) { j.innerHTML = ''; j.style.display = 'none'; return; }
+    const long = tab && tab.offsetHeight > window.innerHeight * 1.5;
+    if (!long || targets.length < 3) { j.innerHTML = ''; j.style.display = 'none'; return; }
     j.style.display = '';
     j.innerHTML = `<span class="ss-label">Jump to</span>${targets.map(([label], i) => `<button type="button" class="link-btn ss-jump-btn" data-jump="${i}">${escapeHtml(label)}</button>`).join('')}`;
     j.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => {
         const el = targets[Number(b.dataset.jump)]?.[1]; if (!el) return;
+        unfoldCard(el);
         // Other bars that stay on screen above the target (the item list toolbar) also cover it.
-        let cover = strip.offsetHeight;
+        let cover = document.getElementById('sheet-nav')?.offsetHeight || strip.offsetHeight;
         tab.querySelectorAll('*').forEach(x => {
             if (x === el || getComputedStyle(x).position !== 'sticky') return;
             if (x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && !x.contains(el)) cover += x.offsetHeight;
@@ -265,7 +277,7 @@ export function renderTabJumps() {
 }
 
 // Damage takes temporary hit points first, then current hit points; healing stops at the maximum.
-export function hpApplyAmount(kind, inputId) {
+export async function hpApplyAmount(kind, inputId, force = false) {
     const char = window.currentCharacter;
     const input = document.getElementById(inputId);
     if (!char || !input) return;
@@ -275,6 +287,9 @@ export function hpApplyAmount(kind, inputId) {
         if (typeof sheetToast === 'function') sheetToast('Type how many hit points first.', { ms: 3000 });
         return;
     }
+    // An artifact may forbid healing by potions and spells (js/artifacts.js): ask first.
+    const blocking = kind === 'heal' && !force ? artifactsBlocking('noMagicHeal') : [];
+    if (blocking.length && !(await sheetConfirm(`While you wear ${blocking.join(' and ')}, healing potions and spells do not work on you.\n\nHeal anyway (healing that is not from a potion or spell)?`, 'Heal anyway'))) return;
     const curEl = document.getElementById('hp-current'), tempEl = document.getElementById('hp-temp');
     const max = Number(document.getElementById('hp-max')?.value) || 0;
     const before = { cur: Number(curEl?.value) || 0, temp: Math.max(0, Number(tempEl?.value) || 0) };

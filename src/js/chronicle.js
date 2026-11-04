@@ -39,6 +39,7 @@ export const CHRONICLE_KINDS = {
     companion: { label: 'Companions', icon: 'party' },
     holding:  { label: 'Holdings',    icon: 'vault' },
     time:     { label: 'Time',        icon: 'hourglass' },
+    artifact: { label: 'Artifacts',   icon: 'star' },
 };
 export let chronicleFilter = 'all';
 

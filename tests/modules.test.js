@@ -33,7 +33,7 @@ test('modules import only files that exist', () => {
 });
 
 test('the base modules import nothing but each other', () => {
-    const BASE = ['actions.js', 'morph.js', 'icons.js', 'state.js', 'items-data.js', 'arcana-data.js'];
+    const BASE = ['actions.js', 'morph.js', 'icons.js', 'state.js', 'search.js', 'items-data.js', 'arcana-data.js'];
     assert.deepEqual(importsOf('actions.js'), [], 'actions.js must import nothing');
     for (const f of BASE) {
         const outside = importsOf(f).filter(dep => !BASE.includes(dep));

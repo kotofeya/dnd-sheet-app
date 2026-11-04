@@ -169,7 +169,7 @@ export function renderHoldings() {
             <h2 style="display: inline-flex; align-items: center; gap: 8px;">${getIcon('vault', 18)} Homes &amp; Holdings</h2>
             <div class="panel-head-tools"><button type="button" class="btn btn-sm btn-accent" data-on-click="openHoldingEditor()">+ Add a home</button></div>
         </div>
-        <p class="sub-caption">Houses, towers, shops and hideouts the character owns or rents, outside any dominion. Keep the household staff, rooms, stored goods and monthly costs of each. Rule a land? That goes on the Dominion tab.</p>
+        <p class="sub-caption" data-help="holdings-intro">Houses, towers, shops and hideouts the character owns or rents, outside any dominion. Keep the household staff, rooms, stored goods and monthly costs of each. Rule a land? That goes on the Dominion tab.</p>
         <div class="tally">
             <span>Holdings <strong>${list.filter(holdingActive).length}</strong></span>
             <span>Staff <strong>${staffCount}</strong></span>

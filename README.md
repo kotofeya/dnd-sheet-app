@@ -39,10 +39,11 @@ Characters are saved in `%APPDATA%\Mystara Character Sheet` (one `.json` file pe
 
 ## Testing
 
-- `npm test` builds the project and runs the rules tests (`tests/*.test.js`, Node's own test runner, no extra packages). They check the class tables and the rules the sheet works out (ability modifiers, the calendar, striking and wrestling, BATTLESYSTEM ratings and army morale, enchanting prices, spells in battle) against the numbers in the books. `tests/helpers/sheet.js` loads the sheet's modules into Node so their functions can be called directly.
+- `npm test` builds the project and runs the rules tests (`tests/*.test.js`, Node's own test runner, no extra packages). They check the class tables and the rules the sheet works out (ability modifiers, the calendar, striking and wrestling, BATTLESYSTEM ratings and army morale, enchanting prices, spells in battle) against the numbers in the books. `tests/readers.test.js` checks what the sheet reads out of text: spell numbers worked out per level (Fireball 20d6 at 20th, Magic Missile's 3 missiles at 6th), the tags and area under each spell, the spellbook search, and artifact powers pasted in the Rules Cyclopedia notation (with the Artifacts Table, RC p. 249). `tests/helpers/sheet.js` loads the sheet's modules into Node so their functions can be called directly.
 - `npm run typecheck` has TypeScript check the page scripts (`src/js/*.js`) without changing them: misspelt functions and fields, wrong arguments, numbers where text is expected. The globals the scripts share are described in `src/page-types/sheet-globals.d.ts`; where TypeScript cannot work a type out, a JSDoc comment (`/** @type {...} */`) gives it. `npm test` runs it too.
 - `npm run test:ui` opens the sheet in a hidden Electron window with your own characters, read only (nothing is saved), opens each character and every tab, and fails on any script error, console error or empty panel. Options: `-- --only Lily` (one character), `-- --data "D:\Folder"` (another data folder), `-- --show` (watch it run).
-- `npm run test:all` runs both. Run it before building a release.
+- `npm run test:layout` checks the layout the same way (hidden window, your characters, read only): every character, every tab and the sheet's windows, at 1366 × 800, 1000 × 700 and 700 × 500 (the smallest window), each with normal, large and larger text. It fails on text cut off or running out of its box, controls sticking out of their card or past the window's edge, sideways scrolling, text under 11.5 px, and windows that run off the screen or whose last button cannot be reached; the report says where, and at which sizes. A full run takes a few minutes. Options: `-- --quick` (one size, normal text), `-- --only Lily`, `-- --no-windows`, `-- --data "D:\Folder"`, `-- --show`. The check itself is `tests/ui/layout.js` (its list of windows to open is `WINDOWS` there).
+- `npm run test:all` runs all three. Run it before building a release.
 
 ## Writing markup safely
 
@@ -71,7 +72,7 @@ src/js/                     one module per part of the sheet (combat, magic, inv
                             *-rules.js hold rules with no drawing
 src/page-types/             the page scripts' shared globals, for npm run typecheck
 src/data/                   classes, spells, Immortals and weapons
-tests/                      rules tests (npm test) and the UI smoke test (npm run test:ui)
+tests/                      rules tests (npm test), the UI smoke test (npm run test:ui) and the layout check (npm run test:layout)
 _build/                     the Windows build script and icon
 ```
 

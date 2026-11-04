@@ -20,6 +20,7 @@ import { inventoryLocationName, inventoryPlaces, syncInventoryUI } from './inven
 import { addChronicleEntry } from './chronicle.js';
 import { isArcaneWarrior } from './arcana-rules.js';
 import { patchHtml } from './morph.js';
+import { findSnippetHtml, matchesWords, searchList } from './search.js';
 
 
 // House-rule items converted from AD&D. Their AC comes from a BECMI armour (Dark Dungeons Table 8-2).
@@ -155,9 +156,12 @@ export function weaponWeight(w) {
     const n = w.name || '';
     return DD_WEAPON_WEIGHTS[n] ?? DD_WEAPON_WEIGHTS[n.replace(/s$/, '')] ?? 0;
 }
+// The sheet's search (js/search.js): every word somewhere in the entry, names that match first.
 export function catalogueMatches(text) {
-    const q = catalogueState.query.trim().toLowerCase();
-    return !q || String(text).toLowerCase().includes(q);
+    return matchesWords([text], catalogueState.query);
+}
+export function catSearch(list, textsOf, nameOf = x => x.name) {
+    return searchList(list, nameOf, textsOf, catalogueState.query);
 }
 export function newItemId() {
     return `itm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -274,7 +278,7 @@ export function renderCatalogue() {
     renderCatalogueBody();
 }
 
-export function catRow({ id, name, meta, desc, actions, warn = '', tagHtml = '' }) {
+export function catRow({ id, name, meta, desc, actions, warn = '', tagHtml = '', find = '' }) {
     const open = catalogueState.open === id;
     return `
     <div class="cat-row${open ? ' open' : ''}">
@@ -285,6 +289,7 @@ export function catRow({ id, name, meta, desc, actions, warn = '', tagHtml = '' 
             <span class="cat-actions">${actions}</span>
         </div>
         ${warn ? `<div class="cat-warn">${escapeHtml(warn)}</div>` : ''}
+        ${!open && find && catalogueState.query.trim() ? findSnippetHtml(name, [find], catalogueState.query, { cls: 'cat-find' }) : ''}
         ${open ? `<div class="cat-desc">${desc}</div>` : ''}
     </div>`;
 }
@@ -305,7 +310,8 @@ export function renderCatalogueBody() {
 
 // ----- Gear -----
 export function renderGearTab() {
-    return DD_GEAR.filter(g => catalogueMatches(g.name + ' ' + g.desc)).map(g => catRow({
+    return catSearch(DD_GEAR, g => [g.name, g.desc]).map(g => catRow({
+        find: g.desc,
         id: g.id, name: g.pack > 1 ? `${g.name} (${g.pack})` : g.name,
         meta: `${fmtWeight(g.weight * g.pack)} · ${escapeHtml(g.costText)}`,
         desc: `${escapeHtml(g.desc)}<div class="arc-source">${escapeHtml(g.source)}</div>`,
@@ -343,7 +349,7 @@ export function addWeaponFromCatalogue(weaponId, opts = {}) {
 
 // ----- Armour -----
 export function renderArmourTab() {
-    return DD_ARMOUR.filter(a => catalogueMatches(a.name + ' ' + a.desc)).map(a => {
+    return catSearch(DD_ARMOUR, a => [a.name, a.desc]).map(a => {
         const isCentaur = currentCharacter && currentCharacter.characterClass === 'Centaur';
         const isPegataur = currentCharacter && currentCharacter.characterClass === 'Pegataur';
         const allowed = a.isShield ? (typeof getArmourRule === 'function' ? getArmourRule(currentCharacter).shields : true)
@@ -353,7 +359,7 @@ export function renderArmourTab() {
             : isPegataur ? false                                  // PC2: so does a pegataur
             : (typeof isArmourAllowed === 'function' ? isArmourAllowed(currentCharacter, a.baseAC) : true);
         return catRow({
-            id: a.id, name: a.name,
+            id: a.id, name: a.name, find: a.desc,
             meta: `${a.isShield ? 'AC -1' : `AC ${a.baseAC}`} · ${fmtWeight(a.weight)} · ${fmtCost(a.cost)}`,
             tagHtml: allowed ? '' : `<span class="tag" style="color: var(--danger);">Not usable by ${escapeHtml(currentCharacter?.characterClass || 'your class')}</span>`,
             desc: `${escapeHtml(a.desc)}<div class="arc-source">${escapeHtml(a.source)}${a.centaurOnly || a.pegataurOnly ? '' : ', Table 8-3'}</div>`,
@@ -374,7 +380,8 @@ export function addArmourFromCatalogue(id, opts = {}) {
 
 // ----- Animals and vehicles -----
 export function renderMountsTab() {
-    return Object.entries(DD_MOUNTS).filter(([, m]) => catalogueMatches(m.name + ' ' + m.note)).map(([key, m]) => catRow({
+    return catSearch(Object.entries(DD_MOUNTS), ([, m]) => [m.name, m.note], ([, m]) => m.name).map(([key, m]) => catRow({
+        find: m.note,
         id: 'm_' + key, name: m.name,
         meta: `${m.normal.toLocaleString('en-US')} cn${m.speed ? ` · ${m.speed}'/round` : ''} · ${fmtCost(m.cost)}`,
         desc: `${escapeHtml(m.note)} Carries ${m.normal.toLocaleString('en-US')} cn at full speed and up to ${(m.normal * 2).toLocaleString('en-US')} cn at half speed.<div class="arc-source">Dark Dungeons Tables 8-4 and 8-5</div>`,
@@ -409,7 +416,7 @@ export function renderMagicTab() {
     const g = catalogueState.group;
     let html = '';
     if (g !== 'arms') {
-        const list = RC_MAGIC_ITEMS.filter(x => (!g || x.group === g) && catalogueMatches(x.name + ' ' + x.desc));
+        const list = catSearch(RC_MAGIC_ITEMS.filter(x => !g || x.group === g), x => [x.name, x.desc]);
         if (g && RC_ITEM_RULES[`${g === 'staff' || g === 'rod' ? 'wand' : g}_rules`]) {
             const r = RC_ITEM_RULES[`${g === 'staff' || g === 'rod' ? 'wand' : g}_rules`];
             html += `<details class="arc-rules" style="margin: 6px 4px 10px;"><summary>${escapeHtml(r.name)}</summary><p class="sub-caption">${escapeHtml(r.desc)}</p></details>`;
@@ -422,7 +429,7 @@ export function renderMagicTab() {
             if (x.anyClass) tags.push(`<span class="tag" style="color: var(--info);" title="Not metal armour: any class may wear it on this sheet">Any class</span>`);
             const facts = [x.charges ? `Charges ${escapeHtml(x.charges)}` : '', x.duration ? `Duration ${escapeHtml(x.duration)}` : '', x.usableBy ? `Usable by ${escapeHtml(x.usableBy)}` : '', x.slot ? `Worn: ${escapeHtml(x.slot)}` : ''].filter(Boolean).join(' · ');
             return catRow({
-                id: x.id, name: x.name, tagHtml: tags.join(''),
+                id: x.id, name: x.name, tagHtml: tags.join(''), find: x.desc,
                 meta: `${fmtWeight(x.weight)}${x.cost ? ` · ${fmtCost(x.cost)}` : ''}`,
                 warn: magicUsableNote(x),
                 desc: `${facts ? `<div class="cat-facts">${facts}</div>` : ''}${escapeHtml(x.desc)}${Array.isArray(x.variants) && x.variants.some(v => v.note) ? `<ul class="cat-variant-notes">${x.variants.map(v => `<li><strong>${escapeHtml(v.suffix)}</strong> ${escapeHtml(v.note || '')}</li>`).join('')}</ul>` : ''}<div class="arc-source">${x.houseRule || (x.source && x.source !== 'Rules Cyclopedia') ? escapeHtml(x.source) : `Rules Cyclopedia p. ${x.page || ''}`}</div>`,
@@ -431,15 +438,15 @@ export function renderMagicTab() {
         }).join('');
     }
     if (!g || g === 'arms') {
-        const arms = [...RC_ARMS.namedWeapons.map(w => ({ ...w, kind: 'weapon' })), ...RC_ARMS.namedArmour.map(a => ({ ...a, kind: 'armour' }))]
-            .filter(x => catalogueMatches(x.name + ' ' + x.desc));
+        const arms = [...RC_ARMS.namedWeapons.map(w => ({ ...w, kind: 'weapon' })), ...RC_ARMS.namedArmour.map(a => ({ ...a, kind: 'armour' }))];
+        const armsFound = catSearch(arms, x => [x.name, x.desc]);
         if (g === 'arms') html += `<p class="sub-caption" style="padding: 4px;">The Rules Cyclopedia's magic weapons and armour. To enchant any other weapon (Dark Dungeons and Compendium weapons too) use the Magic forge.</p>`;
-        html += arms.map(x => {
+        html += armsFound.map(x => {
             const base = forgeBaseForNamed(x);
             const tags = [`<span class="tag">${x.kind === 'weapon' ? 'Weapon' : 'Armour'}</span>`];
             if (x.cursed) tags.push(`<span class="tag" style="color: var(--danger);">Cursed</span>`);
             return catRow({
-                id: 'rc_' + x.id, name: x.name, tagHtml: tags.join(''), meta: '',
+                id: 'rc_' + x.id, name: x.name, tagHtml: tags.join(''), meta: '', find: x.desc,
                 desc: `${escapeHtml(x.desc)}<div class="arc-source">Rules Cyclopedia p. ${x.page || ''}</div>`,
                 actions: base ? `<button type="button" class="btn btn-sm" data-on-click="openForgeNamed('${jsStr(x.id)}')">Forge</button>` : '',
             });

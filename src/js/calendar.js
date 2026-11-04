@@ -9,7 +9,7 @@ import { registerActions } from './actions.js';
 import { getIcon } from './icons.js';
 import {
     clampInt, debouncedSave, escapeHtml, jsStr, registerModalCloser, safeSetVal, sheetAlert,
-    sheetConfirm, sheetDialog, sheetToast
+    sheetConfirm, sheetToast
 } from './state.js';
 import { getCasterProfiles, restSpellbook } from './magic.js';
 import { addChronicleEntry } from './chronicle.js';
@@ -27,6 +27,7 @@ import { everydayTimePassed } from './everyday.js';
 import { loadCharacterToUI, saveChanges } from './app.js';
 import { birthdayOf, notesFormModal, renderBirthday, syncBirthdayAge } from './notes.js';
 import { patchHtml } from './morph.js';
+import { artifactsBlocking, artifactsTimePassed } from './artifacts.js';
 
 
 export const CAL_MONTHS = ['Nuwmont', 'Vatermont', 'Thaumont', 'Flaurmont', 'Yarthmont', 'Klarmont', 'Felmont', 'Fyrmont', 'Ambyrmont', 'Sviftmont', 'Eirmont', 'Kaldmont'];
@@ -132,6 +133,12 @@ export function holidaysOn(month, day, year) {
     return [...bday, ...fixed, ...own];
 }
 export function formatDuration(secs) {
+    // Less than a day: hours and turns (artifact powers, lights...).
+    if (secs > 0 && secs < CAL.DAY) {
+        const h = Math.floor(secs / CAL.HOUR), t = Math.round((secs % CAL.HOUR) / CAL.TURN);
+        const parts = [h ? `${h} hour${h === 1 ? '' : 's'}` : '', t ? `${t} turn${t === 1 ? '' : 's'}` : ''].filter(Boolean);
+        return parts.join(' and ') || `${Math.round(secs / CAL.ROUND)} rounds`;
+    }
     const d = Math.max(0, Math.round(secs / CAL.DAY));
     if (d >= 28 && d % 28 === 0) { const m = d / 28; return `${m} month${m === 1 ? '' : 's'}`; }
     if (d >= 7 && d % 7 === 0) { const w = d / 7; return `${w} week${w === 1 ? '' : 's'}`; }
@@ -203,7 +210,9 @@ export async function advanceTime(secs, opts = {}) {
 
     // Natural healing for each day that passes: 1 hp a day, 2 if resting (Dark Dungeons p. 143).
     const mornings = after.dayAbs - before.dayAbs;
-    if (c.settings.heal && mornings > 0 && ch.hitPoints) {
+    const noHeal = mornings > 0 ? artifactsBlocking('noNaturalHeal') : [];
+    if (noHeal.length && c.settings.heal && ch.hitPoints && (Number(ch.hitPoints.current) || 0) < (Number(ch.hitPoints.maximum) || 0)) notes.push(`no natural healing (${noHeal.join(', ')})`);
+    if (c.settings.heal && mornings > 0 && ch.hitPoints && !noHeal.length) {
         const max = Number(ch.hitPoints.maximum) || 0, cur = Number(ch.hitPoints.current) || 0;
         if (cur < max && cur > 0) {
             const heal = Math.min(max - cur, mornings * (opts.rest ? 2 : 1));
@@ -250,6 +259,8 @@ export async function advanceTime(secs, opts = {}) {
     if (typeof renderBirthday === 'function') { try { renderBirthday(); } catch (e) { console.error(e); } }
     // Daily uses refill, rations are eaten and lights burn down (js/everyday.js).
     if (typeof everydayTimePassed === 'function') { try { notes.push(...everydayTimePassed(before, after, secs)); } catch (e) { console.error(e); } }
+    // Artifacts recharge, and changes they left end when their time is up (js/artifacts.js).
+    try { notes.push(...artifactsTimePassed(before, after, secs)); } catch (e) { console.error(e); }
     // Arcana (research, crafting...) follows the days that passed (js/arcana.js, optional hook).
     if (typeof arcanaTimePassed === 'function') {
         try { const r = arcanaTimePassed(mornings); if (Array.isArray(r)) notes.push(...r.filter(x => typeof x === 'string' && x)); } catch (e) { console.error(e); }
@@ -257,9 +268,13 @@ export async function advanceTime(secs, opts = {}) {
     // Monthly bills paid by themselves (option): one charge for each month that began.
     const autoPaid = c.settings.autoPay ? autoPayMonthly(after) : [];
     notes.push(...autoPaid);
-    if (opts.recoverSpells && typeof getCasterProfiles === 'function' && typeof restSpellbook === 'function') {
+    // Spells: each new day brings a night's sleep and the morning's study or prayer, so the spells cast
+    // are ready again (owner's decision 2026-11-04: + Day, + Week, Pass time and Rest a day all recover them).
+    if (mornings > 0 && opts.recoverSpells !== false && typeof getCasterProfiles === 'function' && typeof restSpellbook === 'function') {
         const profiles = getCasterProfiles(ch) || [];
-        if (profiles.length) { profiles.forEach(pr => { try { restSpellbook(pr.key); } catch (e) { console.error(e); } }); notes.push('spells recovered'); }
+        const castBefore = Object.values((ch.spellbook && ch.spellbook.castSpells) || {}).reduce((s, n) => s + (Number(n) || 0), 0);
+        profiles.forEach(pr => { try { restSpellbook(pr.key); } catch (e) { console.error(e); } });
+        if (profiles.length && castBefore > 0) notes.push('spells recovered');
     }
 
     const label = opts.label || `${formatDuration(secs)} passed`;
@@ -357,43 +372,142 @@ export function autoPayMonthly(now) {
 export async function quickAdvance(kind) {
     if (kind === 'day') return advanceTime(CAL.DAY, { label: 'A day passed' });
     if (kind === 'week') return advanceTime(CAL.WEEK, { label: 'A week passed' });
-    if (kind === 'rest') {
-        const casters = typeof getCasterProfiles === 'function' ? (getCasterProfiles(currentCharacter) || []).length : 0;
-        const recover = casters ? await sheetDialog('Rest for a day (heals 2 hp). Recover spells as well (a full night\'s sleep, then study or prayer)?', { confirm: true, okText: 'Recover spells', cancelText: 'Just rest' }) : false;
-        return advanceTime(CAL.DAY, { label: 'Rested a day', rest: true, recoverSpells: recover });
-    }
+    if (kind === 'rest') return advanceTime(CAL.DAY, { label: 'Rested a day', rest: true });   // heals 2 hp; spells come back as every day
 }
 
-export async function openPassTime() {
+// Pass time: for a length of time, or until a chosen date (both are lived through: healing, spells,
+// studies, bills, drains that end). `preset.until` (a calendar time) opens it at a date.
+export async function openPassTime(preset = {}) {
+    if (!currentCharacter) return;
+    const c = calendarState();
     const studies = activeStudies();
     window.__calStudyPick = studies.filter(s => s.auto).map(s => s.key);
-    const res = await notesFormModal({
+    const until = calParts(Number.isFinite(Number(preset.until)) && Number(preset.until) > c.t ? Number(preset.until) : c.t + CAL.DAY);
+    const dayOpts = Array.from({ length: 28 }, (_, i) => ({ value: i + 1, label: `${i + 1}` }));
+    const formP = notesFormModal({
         title: 'Pass time', okText: 'Pass time',
         fields: [
+            { key: 'how', label: 'How', type: 'select', options: [{ value: 'for', label: 'For a length of time' }, { value: 'until', label: 'Until a date' }] },
             { key: 'amount', label: 'How much', placeholder: 'e.g. 3' },
             { key: 'unit', label: 'Unit', type: 'select', options: [
                 { value: CAL.DAY, label: 'days' }, { value: CAL.WEEK, label: 'weeks' }, { value: CAL.MONTH, label: 'months (28 days)' }] },
+            { key: 'uday', label: 'Day', type: 'select', options: dayOpts },
+            { key: 'umonth', label: 'Month', type: 'select', options: CAL_MONTHS.map((n, i) => ({ value: i, label: n })) },
+            { key: 'uyear', label: 'Year (AC)', placeholder: String(until.year) },
             { key: 'rest', label: 'Activity', type: 'select', options: [{ value: '', label: 'Active' }, { value: '1', label: 'Complete rest' }],
-                hint: 'Active (travel, work, adventure) heals 1 hp a day; complete rest heals 2.' },
+                hint: 'Active (travel, work, adventure) heals 1 hp a day; complete rest heals 2. Spells are ready again each new day either way.' },
             { key: 'why', label: 'What happened (for the log)', placeholder: 'e.g. Travelled to Specularum', wide: true },
         ],
-        values: { amount: '1', unit: CAL.DAY },
-        extraHtml: studies.length ? `<div class="cal-studies"><span class="eyebrow">Count the days toward</span>${studies.map(s => `<label class="arc-check"><input type="checkbox" class="cal-study" value="${escapeHtml(s.key)}" ${s.auto ? 'checked' : ''}> ${escapeHtml(s.label)}</label>`).join('')}</div>` : '',
+        values: { how: preset.until ? 'until' : 'for', amount: '1', unit: CAL.DAY, uday: until.day, umonth: until.month, uyear: String(until.year) },
+        extraHtml: `<p class="cal-pass-preview" id="cal-pass-preview" aria-live="polite"></p>${studies.length ? `<div class="cal-studies"><span class="eyebrow">Count the days toward</span>${studies.map(s => `<label class="arc-check"><input type="checkbox" class="cal-study" value="${escapeHtml(s.key)}" ${s.auto ? 'checked' : ''}> ${escapeHtml(s.label)}</label>`).join('')}</div>` : ''}`,
     });
+    calPassFormUpdate();
+    const res = await formP;
     // notesFormModal removes its DOM before resolving, so read the study boxes from a snapshot taken on click.
     if (!res) return;
-    const secs = Math.round((Number(res.amount) || 0) * Number(res.unit) / CAL.DAY) * CAL.DAY;   // whole days
+    let secs, label;
+    if (res.how === 'until') {
+        const target = calPassTarget(res);
+        if (target === null) { await sheetAlert('That date is not a real date. Days are 1-28 and the year a number.'); return; }
+        if (target <= c.t) { await sheetAlert('That date is not in the future. To go back, set the date in the Calendar (no time is lived through).'); return; }
+        secs = target - c.t;
+        const d = formatDuration(secs);
+        label = res.why ? `${res.why} (${d})` : `${d.charAt(0).toUpperCase()}${d.slice(1)} passed`;
+    } else {
+        secs = Math.round((Number(res.amount) || 0) * Number(res.unit) / CAL.DAY) * CAL.DAY;   // whole days
+        label = res.why ? `${res.why} (${formatDuration(secs)})` : undefined;
+    }
     if (!(secs > 0)) return;
     const picked = window.__calStudyPick || [];
-    await advanceTime(secs, { rest: res.rest === '1', studies: picked, skipStudies: studies.filter(s => s.auto && !picked.includes(s.key)).map(s => s.key), label: res.why ? `${res.why} (${formatDuration(secs)})` : undefined });
+    await advanceTime(secs, { rest: res.rest === '1', studies: picked, skipStudies: studies.filter(s => s.auto && !picked.includes(s.key)).map(s => s.key), label, toastLabel: res.how === 'until' ? `${formatDuration(secs)} passed` : undefined });
     window.__calStudyPick = [];
 }
+// The date chosen in the Pass time window, as a calendar time (null if not a real date).
+function calPassTarget(v) {
+    const d = Number(v.uday), m = Number(v.umonth), y = Number(String(v.uyear).trim());
+    if (!Number.isInteger(d) || d < 1 || d > 28 || !Number.isInteger(m) || m < 0 || m > 11 || !Number.isInteger(y) || String(v.uyear).trim() === '') return null;
+    return y * CAL.YEAR + (m * 28 + d - 1) * CAL.DAY;
+}
+// Show the fields for the chosen way, and what will happen ("12 days, until Moldain 14 Thaumont 1000 AC").
+function calPassFormUpdate() {
+    const form = document.getElementById('notes-form-modal');
+    if (!form || !document.getElementById('cal-pass-preview') || !currentCharacter) return;
+    const val = k => document.getElementById(`nf-${k}`)?.value ?? '';
+    const until = val('how') === 'until';
+    ['amount', 'unit'].forEach(k => { const f = /** @type {HTMLElement|null} */ (document.getElementById(`nf-${k}`)?.closest('.arc-field')); if (f) f.hidden = until; });
+    ['uday', 'umonth', 'uyear'].forEach(k => { const f = /** @type {HTMLElement|null} */ (document.getElementById(`nf-${k}`)?.closest('.arc-field')); if (f) f.hidden = !until; });
+    const now = calendarState().t;
+    let target = null;
+    if (until) target = calPassTarget({ uday: val('uday'), umonth: val('umonth'), uyear: val('uyear') });
+    else { const secs = Math.round((Number(val('amount')) || 0) * Number(val('unit')) / CAL.DAY) * CAL.DAY; target = secs > 0 ? now + secs : null; }
+    const out = document.getElementById('cal-pass-preview');
+    if (target === null) out.textContent = until ? 'Choose a day, a month and a year.' : 'How much time?';
+    else if (target <= now) out.textContent = target === now ? 'That is today.' : 'That date is in the past: time cannot pass backwards. To go back, set the date in the Calendar.';
+    else out.textContent = `${formatDuration(target - now)} will pass: from ${calDateText(calParts(now))} to ${calDateText(calParts(target))}.`;
+    out.classList.toggle('bad', target === null || target <= now);
+}
+document.addEventListener('input', e => { if (e.target && e.target.closest && e.target.closest('#notes-form-modal') && document.getElementById('cal-pass-preview')) calPassFormUpdate(); }, true);
+document.addEventListener('change', e => { if (e.target && e.target.closest && e.target.closest('#notes-form-modal') && document.getElementById('cal-pass-preview')) calPassFormUpdate(); }, true);
 // Remember which study boxes were ticked before the dialog closes.
 document.addEventListener('change', e => {
     if (e.target && e.target.classList && e.target.classList.contains('cal-study')) {
         window.__calStudyPick = [...document.querySelectorAll('.cal-study:checked')].map(x => x.value);
     }
 }, true);
+
+// ---------------------------------------------------------------------------
+// The compact calendar bar (this computer's choice, for tables that keep time elsewhere, e.g. Roll20):
+// only "Rest a day" shows; Calendar, + Day, + Week and Pass time are under "Time ▾".
+const CLOCK_COMPACT_KEY = 'sheet-clock-compact';
+export function clockCompact() { try { return localStorage.getItem(CLOCK_COMPACT_KEY) === '1'; } catch (e) { return false; } }
+export function setClockCompact(on) {
+    try { localStorage.setItem(CLOCK_COMPACT_KEY, on ? '1' : '0'); } catch (e) { /* storage unavailable */ }
+    renderGameClock();
+    if (document.getElementById('calendar-modal')) renderCalendarModal();
+}
+export function closeClockMenu(returnFocus = false) {
+    const m = document.getElementById('clock-menu');
+    if (!m) return;
+    const btn = document.querySelector('.clock-more-btn[aria-expanded="true"]');
+    m.remove();
+    if (btn) { btn.setAttribute('aria-expanded', 'false'); if (returnFocus) btn.focus(); }
+}
+export function openClockMenu(btn) {
+    const open = document.getElementById('clock-menu');
+    closeClockMenu();
+    if (open || !btn) return;                               // a second click closes it
+    const m = document.createElement('div');
+    m.id = 'clock-menu';
+    m.className = 'row-menu';
+    m.setAttribute('role', 'menu');
+    m.setAttribute('aria-label', 'Time');
+    m.innerHTML = `
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeClockMenu(); openCalendar()">${getIcon('hourglass', 13)} Calendar…</button>
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeClockMenu(); quickAdvance('day')">+ Day</button>
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeClockMenu(); quickAdvance('week')">+ Week</button>
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeClockMenu(); openPassTime()">Pass time…</button>`;
+    document.body.appendChild(m);
+    btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = `${Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8)}px`;
+    m.style.top = `${r.bottom + 4 + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 4) : r.bottom + 4}px`;
+    const items = () => [...m.querySelectorAll('[role="menuitem"]')];
+    items()[0]?.focus();
+    m.addEventListener('keydown', e => {
+        const list = items(), i = list.indexOf(/** @type {HTMLElement} */ (document.activeElement));
+        if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length]?.focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length]?.focus(); }
+        else if (e.key === 'Tab') closeClockMenu();
+    });
+}
+registerModalCloser('clock-menu', () => closeClockMenu(true));
+document.addEventListener('pointerdown', e => {
+    const m = document.getElementById('clock-menu');
+    const t = /** @type {Element} */ (e.target);
+    if (!m || m.contains(t) || (t && t.closest && t.closest('.clock-more-btn[aria-expanded="true"]'))) return;
+    closeClockMenu();
+}, true);
+window.addEventListener('scroll', () => closeClockMenu(), true);
 
 // ---------------------------------------------------------------------------
 // The clock bar under the character's name
@@ -415,13 +529,16 @@ export function renderGameClock() {
             ${nextTimer ? `<span class="gc-timer" title="Next timer">${getIcon('hourglass', 12)} ${escapeHtml(nextTimer.name)}: ${formatDuration(nextTimer.ends - c.t)}</span>` : ''}
             ${due.length ? `<span class="gc-due" title="${escapeHtml(due.map(d => d.text).join('\n'))}">${due.length} due</span>` : ''}
         </button>
-        <span class="game-clock-btns" role="group" aria-label="Pass time">
+        ${clockCompact() ? `<span class="game-clock-btns" role="group" aria-label="Pass time">
+            <button type="button" class="btn btn-sm" data-on-click="quickAdvance('rest')" title="A full day of rest: heals 2 hp; prepared spells are ready again (as with every day that passes)">Rest a day</button>
+            <button type="button" class="btn btn-sm clock-more-btn" data-on-click="openClockMenu(this)" aria-haspopup="menu" aria-expanded="false" title="Calendar, + Day, + Week, Pass time">${getIcon('hourglass', 13)} Time ▾</button>
+        </span>` : `<span class="game-clock-btns" role="group" aria-label="Pass time">
             <button type="button" class="btn btn-sm" data-on-click="openCalendar()" title="Calendar, timers, events and options">${getIcon('hourglass', 13)} Calendar</button>
             <button type="button" class="btn btn-sm" data-on-click="quickAdvance('day')">+ Day</button>
             <button type="button" class="btn btn-sm" data-on-click="quickAdvance('week')">+ Week</button>
-            <button type="button" class="btn btn-sm" data-on-click="quickAdvance('rest')" title="A full day of rest: heals 2 hp; casters may recover spells">Rest a day</button>
+            <button type="button" class="btn btn-sm" data-on-click="quickAdvance('rest')" title="A full day of rest: heals 2 hp; prepared spells are ready again (as with every day that passes)">Rest a day</button>
             <button type="button" class="btn btn-sm btn-accent" data-on-click="openPassTime()">Pass time…</button>
-        </span>`);
+        </span>`}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -467,6 +584,7 @@ export function renderCalendarModal() {
     if (!m || !currentCharacter) return;
     const c = calendarState();
     const now = calParts(c.t);
+    if (!calView) calView = { year: now.year, month: now.month };      // not opened through openCalendar
     const { year, month } = calView;
     const cells = [];
     for (let d = 1; d <= 28; d++) {
@@ -506,14 +624,17 @@ export function renderCalendarModal() {
                 <div class="cal-list"><span class="eyebrow eyebrow-strong">Due</span>${due.length ? due.map(d => `<div class="cal-due-row">${escapeHtml(d.text)} ${d.tab ? `<button type="button" class="link-btn" data-on-click="closeCalendar(); switchTab('${jsStr(d.tab)}')">open</button>` : ''}${d.timer ? `<button type="button" class="link-btn" data-on-click="removeCalendarTimer('${jsStr(d.timer)}')">clear</button>` : ''}</div>`).join('') : '<div class="ledger-note">Nothing due.</div>'}</div>
                 <div class="cal-list"><span class="arc-row-head"><span class="eyebrow eyebrow-strong">Timers</span><button type="button" class="btn btn-sm" data-on-click="addCalendarTimer()">+ Timer</button></span>
                     ${timers.length ? timers.map(x => `<div class="cal-timer${x.ends <= c.t ? ' done' : ''}"><span>${escapeHtml(x.name)}</span><span class="eyebrow">${x.ends <= c.t ? 'done' : formatDuration(x.ends - c.t) + ' left'}</span><button type="button" class="icon-btn danger" data-on-click="removeCalendarTimer('${jsStr(x.id)}')" aria-label="Remove timer">${getIcon('close', 11)}</button></div>`).join('') : '<div class="ledger-note">No timers. Count down the days to anything: a ship sailing, a debt falling due, a wand recharging.</div>'}</div>
-                <div class="cal-list"><span class="eyebrow eyebrow-strong">Set the date</span>
+                <div class="cal-list"><span class="eyebrow eyebrow-strong">Go to a date</span>
                     <div class="cal-set">
                         <input type="number" id="cal-set-day" class="stat-input arc-input" min="1" max="28" value="${now.day}" aria-label="Day">
                         <select id="cal-set-month" class="stat-input arc-input" aria-label="Month">${CAL_MONTHS.map((n, i) => `<option value="${i}" ${i === now.month ? 'selected' : ''}>${n}</option>`).join('')}</select>
                         <input type="number" id="cal-set-year" class="stat-input arc-input" value="${now.year}" aria-label="Year (AC)">
-                        <button type="button" class="btn btn-sm" data-on-click="setCalendarFromForm()">Set</button>
                     </div>
-                    <p class="sub-caption">Setting the date moves the calendar without healing, wages or log entries; use “Pass time” for time that the characters live through.</p>
+                    <div class="cal-set-btns">
+                        <button type="button" class="btn btn-sm btn-accent" data-on-click="passTimeToFormDate()" title="Lived through, like + Day: healing, spells, studies, bills and effects that end">Pass time until then…</button>
+                        <button type="button" class="btn btn-sm" data-on-click="setCalendarFromForm()" title="Only moves the calendar: no healing, bills or log entry. Also goes back in time.">Just set the date</button>
+                    </div>
+                    <p class="sub-caption"><strong>Pass time until then</strong> lives through the days, as + Day does (into the future only). <strong>Just set the date</strong> only moves the calendar, forwards or back.</p>
                 </div>
                 <div class="cal-list" id="cal-options"><span class="eyebrow eyebrow-strong">Options</span>
                     <label class="arc-check"><input type="checkbox" ${c.settings.heal ? 'checked' : ''} data-on-change="setCalendarSetting('heal', this.checked)"> Heal naturally each day (1 hp, 2 if resting)</label>
@@ -522,6 +643,7 @@ export function renderCalendarModal() {
                     ${typeof paySourceSelect === 'function' ? paySourceSelect() : ''}
                     <label class="arc-check"><input type="checkbox" ${c.settings.autoPay ? 'checked' : ''} data-on-change="setCalendarSetting('autoPay', this.checked)"> Pay them automatically when a new month begins</label></div>
                     <label class="arc-check"><input type="checkbox" ${c.settings.shadowElf ? 'checked' : ''} data-on-change="setCalendarSetting('shadowElf', this.checked)"> Show the shadow elf date on the calendar bar</label>
+                    <label class="arc-check" title="For tables that keep time elsewhere (e.g. Roll20). Saved on this computer, for every character."><input type="checkbox" ${clockCompact() ? 'checked' : ''} data-on-change="setClockCompact(this.checked)"> Compact calendar bar: only “Rest a day”; Calendar, + Day, + Week and Pass time under “Time ▾”</label>
                     ${typeof activeParty === 'function' ? '<button type="button" class="btn btn-sm" data-on-click="shareDateWithParty()" title="Set every party member\'s calendar to this date and time">Share this date with the party</button>' : ''}
                 </div>
             </div>
@@ -544,13 +666,14 @@ export async function calPickDay(d) {
                 { value: 'yearly', label: 'Add a yearly event (birthday, festival...)' }] },
             { key: 'name', label: 'Event name (for events)', placeholder: 'e.g. Meeting with the Duke', wide: true },
         ],
-        values: { action: 'event' },
+        values: { action: calView.year * CAL.YEAR + (calView.month * 28 + d - 1) * CAL.DAY > c.t ? 'pass' : 'event' },
     });
     if (!res) return;
     const target = calView.year * CAL.YEAR + (calView.month * 28 + d - 1) * CAL.DAY;
     if (res.action === 'pass') {
         if (target <= c.t) { await sheetAlert('That day is not in the future. Use “Set the calendar” to go back.'); return; }
-        await advanceTime(target - c.t, { label: `Time passed until ${label}`, toastLabel: `${formatDuration(target - c.t)} passed` });
+        closeCalendar();
+        await openPassTime({ until: target });
     } else if (res.action === 'set') {
         c.t = target;
         rebaseCalendarBills(c);
@@ -568,6 +691,17 @@ export function removeCalendarEvent(id) {
     c.events = c.events.filter(e => e.id !== id);
     if (typeof debouncedSave === 'function') debouncedSave();
     renderCalendarModal(); renderGameClock();
+}
+// The date in the calendar window's "Go to a date" box, lived through (opens Pass time at that date).
+export async function passTimeToFormDate() {
+    const c = calendarState();
+    const d = clampInt(document.getElementById('cal-set-day')?.value, 1, 28, 1);
+    const mo = clampInt(document.getElementById('cal-set-month')?.value, 0, 11, 0);
+    const y = clampInt(document.getElementById('cal-set-year')?.value, -5000, 20000, 1000);
+    const target = y * CAL.YEAR + (mo * 28 + d - 1) * CAL.DAY;
+    if (target <= c.t) { await sheetAlert('That date is not in the future: time cannot pass backwards. Use “Just set the date” to go back.'); return; }
+    closeCalendar();
+    await openPassTime({ until: target });
 }
 export function setCalendarFromForm() {
     const c = calendarState();
@@ -646,6 +780,7 @@ export async function shareDateWithParty() {
 
 // The functions the page's controls may call (js/actions.js).
 registerActions({
+    passTimeToFormDate, clockCompact, setClockCompact, openClockMenu, closeClockMenu,
     zodiacOf, zodiacText, calendarState, rebaseCalendarBills, calParts, calMoon, calDateText,
     shadowElfDateText, gameDateText, holidaysOn, formatDuration, calendarDue, activeStudies,
     advanceTime, calTimeToast, calUndoTime, autoPayMonthly, quickAdvance, openPassTime, renderGameClock,

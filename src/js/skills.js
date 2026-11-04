@@ -9,6 +9,7 @@ import {
 import { getEffectiveScore } from './paperdoll.js';
 import { notesFormModal } from './notes.js';
 import { drawingFor, patchHtml } from './morph.js';
+import { findSnippetHtml, searchList } from './search.js';
 
 
 // Descriptions follow the Rules Cyclopedia, Chapter 5 (General Skills), where it has the skill; the others come from
@@ -431,13 +432,13 @@ export function setSkillModalMode(mode) {
     clearSkillError();
 
     if (mode === 'standard') {
-        if (stdBtn) { stdBtn.style.background = 'var(--accent-gold)'; stdBtn.style.color = 'var(--on-accent)'; }
-        if (cstBtn) { cstBtn.style.background = 'transparent'; cstBtn.style.color = 'var(--text-muted)'; }
+        if (stdBtn) { stdBtn.classList.add('on'); stdBtn.setAttribute('aria-pressed', 'true'); }
+        if (cstBtn) { cstBtn.classList.remove('on'); cstBtn.setAttribute('aria-pressed', 'false'); }
         if (stdFields) stdFields.style.display = 'flex';
         if (cstFields) cstFields.style.display = 'none';
     } else {
-        if (cstBtn) { cstBtn.style.background = 'var(--accent-gold)'; cstBtn.style.color = 'var(--on-accent)'; }
-        if (stdBtn) { stdBtn.style.background = 'transparent'; stdBtn.style.color = 'var(--text-muted)'; }
+        if (cstBtn) { cstBtn.classList.add('on'); cstBtn.setAttribute('aria-pressed', 'true'); }
+        if (stdBtn) { stdBtn.classList.remove('on'); stdBtn.setAttribute('aria-pressed', 'false'); }
         if (cstFields) cstFields.style.display = 'flex';
         if (stdFields) stdFields.style.display = 'none';
     }
@@ -580,13 +581,11 @@ export function renderSkillsGrid() {
         return;
     }
 
-    const q = skillSearchText.trim().toLowerCase();
-    const order = skillSortOrder(skills, sortMode).filter(index => {
-        if (!q) return true;
-        const it = skills[index];
-        const def = GENERAL_SKILLS_DATABASE[it.skillId];
-        return `${it.name} ${it.subType || ''} ${it.ability || ''} ${(!it.isCustom && def ? def.desc : it.desc) || ''}`.toLowerCase().includes(q);
-    });
+    // The sheet's search (js/search.js): every word somewhere in the skill, names that match first.
+    const q = skillSearchText.trim();
+    const skillText = it => { const def = GENERAL_SKILLS_DATABASE[it.skillId]; return (!it.isCustom && def ? def.desc : it.desc) || ''; };
+    const skillName = it => it.subType ? `${it.name} (${it.subType})` : it.name;
+    const order = searchList(skillSortOrder(skills, sortMode), i => skillName(skills[i]), i => [skillName(skills[i]), skills[i].ability, skillText(skills[i])], q);
     if (!order.length) { grid.innerHTML = `<div class="ledger-note" style="padding: 12px 0;">No skill matches “${escapeHtml(skillSearchText.trim())}”.</div>`; return; }
     const slotsLeft = getTotalSkillSlots(currentCharacter) - getSpentSkillSlots(currentCharacter);
     order.forEach(index => {
@@ -614,8 +613,9 @@ export function renderSkillsGrid() {
             <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0;">
                 <span class="ledger-name">${escapeHtml(displayName)}</span>
                 ${item.isCustom || freeRanks || srcLabel ? `<span class="ledger-tags">${srcLabel ? `<span class="tag skill-src" title="${escapeHtml(skillSourceTitle(item.skillId))}">${escapeHtml(srcLabel)}</span> ` : ''}${item.isCustom ? '<span class="tag" style="color: var(--info);">Homebrew</span> ' : ''}${freeRanks ? `<span class="tag" style="color: var(--good);" title="${freeRanks} rank${freeRanks > 1 ? 's' : ''} granted free: no slot used">${freeRanks >= slotsSpent ? 'Granted' : `${freeRanks} granted`}${item.freeSource ? ' · ' + escapeHtml(item.freeSource) : ''}</span>` : ''}</span>` : ''}
+                ${q ? findSnippetHtml(displayName, [descText, item.ability], q, { title: "Found in the skill's description" }) : ''}
             </div>
-            <span class="rank-seal" style="width: 40px; font-size: 0.7rem;" title="${escapeHtml(abilityKey)}">${abilityAbbr}</span>
+            <span class="rank-seal" style="width: 40px; font-size: var(--fs-xs);" title="${escapeHtml(abilityKey)}">${abilityAbbr}</span>
             ${thiefChance ? `<span class="ledger-num rubric" title="Percentile roll: as a level ${thiefChance.level} thief (GAZ13)">${thiefChance.value}%</span>`
                 : `<span class="ledger-num rubric" title="${rawTarget > 19 ? `Score ${rawTarget}, but a natural 20 always fails` : 'A natural 1 always succeeds, a 20 always fails'}">≤ ${targetScore}</span>`}
             <div class="rank-cell">

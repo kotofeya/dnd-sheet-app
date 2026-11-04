@@ -66,6 +66,13 @@ function createWindow() {
     });
     mainWindow.webContents.on('render-process-gone', (_e: any, details: any) => writeLog(`RENDERER GONE ${JSON.stringify(details)}`));
     writeLog(`Started (version ${APP_VERSION || app.getVersion()})`);
+    // What the screen and graphics card are doing, to make sense of a blurred or broken display.
+    try {
+        const d = screen.getPrimaryDisplay();
+        const gpu = app.getGPUFeatureStatus() as unknown as Record<string, string>;
+        writeLog(`Display ${d.size.width}x${d.size.height} at ${Math.round(d.scaleFactor * 100)}% scaling; graphics acceleration ${GRAPHICS_ON ? 'on' : 'off'}; `
+            + `gpu ${['gpu_compositing', 'rasterization', 'webgl'].map(k => `${k}=${gpu[k]}`).join(' ')}`);
+    } catch { /* logging must never break the app */ }
 }
 
 // One data folder for every way of starting the app. "npm start" (electron ./dist/main.js) has no
@@ -126,7 +133,7 @@ for (const old of ['Electron', 'dnd-sheet-app']) {
 // characters follow them between computers; the choice is kept in settings.json. Backups, logs
 // and settings always stay on this computer.
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
-type Settings = { dataFolder?: string; window?: { x: number; y: number; width: number; height: number; maximized?: boolean } };
+type Settings = { dataFolder?: string; window?: { x: number; y: number; width: number; height: number; maximized?: boolean }; graphicsAcceleration?: boolean };
 function readSettings(): Settings {
     try { const s = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')); return s && typeof s === 'object' ? s : {}; } catch { return {}; }
 }
@@ -134,6 +141,22 @@ function writeSettings(s: Settings): void {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(SETTINGS_FILE, JSON.stringify(s, null, 2), 'utf8');
 }
+// Graphics acceleration: on unless the player turned it off (File menu), or the app was started
+// with --disable-gpu. Some graphics drivers draw the sheet's text broken or blurred with it on.
+// It has to be decided before the app is ready, so a change takes effect at the next start.
+const GRAPHICS_ON = readSettings().graphicsAcceleration !== false && !process.argv.includes('--disable-gpu');
+if (!GRAPHICS_ON) app.disableHardwareAcceleration();
+ipcMain.handle('get-graphics', () => ({ on: GRAPHICS_ON }));
+ipcMain.handle('set-graphics', (_e: IpcMainInvokeEvent, on: unknown) => {
+    const s = readSettings();
+    if (on === false) s.graphicsAcceleration = false; else delete s.graphicsAcceleration;
+    writeSettings(s);
+    // Start again with the new setting: closing the window saves its place, then the app quits
+    // and the relaunch begins.
+    app.relaunch();
+    BrowserWindow.getAllWindows().forEach(w => w.close());
+    return true;
+});
 let DATA_ROOT = DATA_DIR;
 let CHAR_DIR = path.resolve(DATA_DIR, 'characters');
 let HISTORY_DIR = path.join(CHAR_DIR, 'history');

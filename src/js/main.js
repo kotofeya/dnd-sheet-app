@@ -2,12 +2,16 @@
 // imports what it uses itself), then starts the app.
 import './actions.js';
 import './morph.js';
+import './folds.js';
+import './helpnotes.js';
 import './icons.js';
 import './state.js';
+import './search.js';
 import './character-rules.js';
 import './combat.js';
 import './weapons.js';
 import './training.js';
+import './spell-facts.js';
 import './magic.js';
 import './skills.js';
 import './paperdoll.js';
@@ -35,7 +39,9 @@ import './battlemagic.js';
 import './holdings.js';
 import './vessels.js';
 import './everyday.js';
+import './artifacts.js';
 import './summary.js';
+import './table-view.js';
 import './backups.js';
 import './atlas.js';
 import './datafolder.js';

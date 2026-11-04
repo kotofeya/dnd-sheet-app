@@ -25,6 +25,9 @@ contextBridge.exposeInMainWorld('api', {
     setDataFolder: (folder: string | null, bring: boolean) => ipcRenderer.invoke('set-data-folder', folder, bring),
     openDataFolder: () => ipcRenderer.invoke('open-data-folder'),
     appVersion: () => ipcRenderer.invoke('app-version'),
+    // Graphics acceleration ({ on }), and turning it on or off (the app restarts).
+    getGraphics: () => ipcRenderer.invoke('get-graphics'),
+    setGraphics: (on: boolean) => ipcRenderer.invoke('set-graphics', on),
     // World maps: a library of map images shared by all characters (maps folder beside the characters).
     listMaps: () => ipcRenderer.invoke('list-maps'),
     addMap: () => ipcRenderer.invoke('add-map'),

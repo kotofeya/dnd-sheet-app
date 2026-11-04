@@ -94,6 +94,58 @@ export function syncWeaponFeatsUI() {
     if (typeof renderCombatManoeuvres === 'function') renderCombatManoeuvres();
 }
 
+// One trained weapon's figures, as the Combat tab shows them: to-hit (mastery, Strength or Dexterity,
+// the magic bonus of the weapon in hand, the archer's bow bonus), THAC0 and damage. Also used by the
+// "at the table" view (js/table-view.js), so both always agree.
+export function weaponAttackFigures(item, character, mode = window.currentOpponentMode || 'armed') {
+    const weaponData = window.GlobalWeaponsDatabase[item.weaponId];
+    if (!weaponData) return null;
+    const strMod = Number(character.abilities?.strength?.modifier) || 0;
+    const dexMod = Number(character.abilities?.dexterity?.modifier) || 0;
+    const baseThac0 = Number(character.thac0) || 19;
+    const tierData = (weaponData[mode] && weaponData[mode][item.rank]) ? weaponData[mode][item.rank] : weaponData[mode]['B'];
+    const isMissile = weaponData.type === 'missile';
+
+    // Is the weapon held in a hand on the paperdoll?
+    const mainWeaponItem = character.paperdoll?.mainHand;
+    // Link the held item to this feat by weapon id; fall back to an exact name match
+    // for items saved before ids were stored (never a substring, which matched every sword).
+    const isHoldingThisWeapon = Boolean(mainWeaponItem) && (
+        mainWeaponItem.weaponId
+            ? mainWeaponItem.weaponId === item.weaponId
+            : weaponNameMatches(mainWeaponItem.name, weaponData.name)
+    );
+    const magicWeaponBonus = (isHoldingThisWeapon && Number(mainWeaponItem.magicBonus)) ? Number(mainWeaponItem.magicBonus) : 0;
+
+    // Archer (Compendium): missile bonus with bows unless wearing plate/suit armour,
+    // plus +1 when using a magic missile weapon.
+    let archerBonus = 0;
+    if (character.characterClass === 'Archer' && isMissile) {
+        const lvl = Number(character.level) || 1;
+        const armourAC = character.paperdoll?.armor?.baseAC;
+        const inPlate = armourAC !== undefined && Number(armourAC) <= 3;
+        if (!inPlate && ['bow_long', 'bow_short'].includes(item.weaponId)) {
+            archerBonus += lvl >= 13 ? 4 : lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0;
+        }
+        if (isHoldingThisWeapon && magicWeaponBonus > 0) archerBonus += 1;
+    }
+
+    const finalToHitBonus = tierData.toHit + (isMissile ? dexMod : strMod) + magicWeaponBonus + archerBonus;
+    const isWrestling = item.weaponId === 'wrestling' && typeof wrestlingRating === 'function';
+    const weaponThac0 = baseThac0 - finalToHitBonus;
+
+    let finalDamage = tierData.damage;
+    if (!isMissile && strMod !== 0) {
+        finalDamage += (strMod > 0 ? ` + ${strMod}` : ` - ${Math.abs(strMod)}`);
+    }
+    if (magicWeaponBonus !== 0) {
+        finalDamage += (magicWeaponBonus > 0 ? ` + ${magicWeaponBonus} (mag)` : ` - ${Math.abs(magicWeaponBonus)} (curse)`);
+    }
+    if (archerBonus > 0) finalDamage += ` + ${archerBonus} (archer)`;
+    return { weaponData, tierData, isMissile, mainWeaponItem, isHoldingThisWeapon, magicWeaponBonus, archerBonus,
+        toHit: finalToHitBonus, isWrestling, thac0: weaponThac0, damage: finalDamage, baseThac0, strMod };
+}
+
 export function renderWeaponFeatsGrid() {
     const grid = drawingFor(document.getElementById('weapon-feats-grid'));
     if (!grid || !window.currentCharacter) return;
@@ -128,53 +180,16 @@ export function renderWeaponFeatsGrid() {
             unknown.className = 'ledger-row';
             unknown.style.cssText = 'grid-template-columns: 1fr auto;';
             unknown.innerHTML = `
-                <div style="font-size: 0.85rem; color: var(--danger);">Unknown weapon <code>${escapeHtml(item.weaponId)}</code> (${escapeHtml(item.rank)}) — not in the weapons database</div>
-                <button data-on-click="removeWeaponFeat(${index})" style="background: transparent; border: none; color: var(--danger); cursor: pointer; font-size: 0.85rem;" title="Untrain Weapon" aria-label="Untrain weapon">${getIcon('close', 15)}</button>
+                <div style="font-size: var(--fs-sm); color: var(--danger);">Unknown weapon <code>${escapeHtml(item.weaponId)}</code> (${escapeHtml(item.rank)}) — not in the weapons database</div>
+                <button data-on-click="removeWeaponFeat(${index})" class="icon-btn danger" title="Untrain Weapon" aria-label="Untrain weapon">${getIcon('close', 15)}</button>
             `;
             grid.appendChild(unknown);
             return;
         }
 
         renderedCount++;
-        const tierData = (weaponData[mode] && weaponData[mode][item.rank]) ? weaponData[mode][item.rank] : weaponData[mode]['B'];
-        const isMissile = weaponData.type === 'missile';
-
-        // Is the weapon held in a hand on the paperdoll?
-        const mainWeaponItem = window.currentCharacter.paperdoll?.mainHand;
-        // Link the held item to this feat by weapon id; fall back to an exact name match
-        // for items saved before ids were stored (never a substring, which matched every sword).
-        const isHoldingThisWeapon = Boolean(mainWeaponItem) && (
-            mainWeaponItem.weaponId
-                ? mainWeaponItem.weaponId === item.weaponId
-                : weaponNameMatches(mainWeaponItem.name, weaponData.name)
-        );
-        const magicWeaponBonus = (isHoldingThisWeapon && Number(mainWeaponItem.magicBonus)) ? Number(mainWeaponItem.magicBonus) : 0;
-
-        // Archer (Compendium): missile bonus with bows unless wearing plate/suit armour,
-        // plus +1 when using a magic missile weapon.
-        let archerBonus = 0;
-        if (window.currentCharacter.characterClass === 'Archer' && isMissile) {
-            const lvl = Number(window.currentCharacter.level) || 1;
-            const armourAC = window.currentCharacter.paperdoll?.armor?.baseAC;
-            const inPlate = armourAC !== undefined && Number(armourAC) <= 3;
-            if (!inPlate && ['bow_long', 'bow_short'].includes(item.weaponId)) {
-                archerBonus += lvl >= 13 ? 4 : lvl >= 10 ? 3 : lvl >= 7 ? 2 : lvl >= 4 ? 1 : 0;
-            }
-            if (isHoldingThisWeapon && magicWeaponBonus > 0) archerBonus += 1;
-        }
-
-        const finalToHitBonus = tierData.toHit + (isMissile ? dexMod : strMod) + magicWeaponBonus + archerBonus;
-        const isWrestling = item.weaponId === 'wrestling' && typeof wrestlingRating === 'function';
-        const weaponThac0 = baseThac0 - finalToHitBonus;
-
-        let finalDamage = tierData.damage;
-        if (!isMissile && strMod !== 0) {
-            finalDamage += (strMod > 0 ? ` + ${strMod}` : ` - ${Math.abs(strMod)}`);
-        }
-        if (magicWeaponBonus !== 0) {
-            finalDamage += (magicWeaponBonus > 0 ? ` + ${magicWeaponBonus} (mag)` : ` - ${Math.abs(magicWeaponBonus)} (curse)`);
-        }
-        if (archerBonus > 0) finalDamage += ` + ${archerBonus} (archer)`;
+        const { tierData, isMissile, mainWeaponItem, isHoldingThisWeapon, magicWeaponBonus, archerBonus,
+            toHit: finalToHitBonus, isWrestling, thac0: weaponThac0, damage: finalDamage } = weaponAttackFigures(item, window.currentCharacter, mode);
 
         // Mystic: Unarmed Strikes can strike to stun (the feat's damage) or to kill (Table 4-8 damage,
         // Strength bonus, extra attacks, no knockout). Same to-hit bonus either way.

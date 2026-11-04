@@ -32,7 +32,7 @@ function loadDatabases() {
 // scripts that wire up their buttons when they load run to the end.
 function stubElement() {
     const el = {
-        style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+        style: { setProperty() {}, removeProperty() {}, getPropertyValue: () => '' }, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
         children: [], childNodes: [], options: [], value: '', innerHTML: '', innerText: '', textContent: '',
         appendChild: c => c, removeChild: c => c, insertBefore: c => c, append() {}, prepend() {}, remove() {},
         setAttribute() {}, getAttribute: () => null, removeAttribute() {}, hasAttribute: () => false,

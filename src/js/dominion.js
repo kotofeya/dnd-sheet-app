@@ -333,8 +333,8 @@ export function renderDominionCard() {
     const offRows = dm.officials.map(o => `
         <div class="arc-book-row">
             <span style="min-width: 120px;"><strong>${escapeHtml(o.role)}</strong></span>
-            <input type="text" class="stat-input arc-input" style="flex: 1;" value="${escapeHtml(o.name || '')}" placeholder="Name" data-on-change="updateOfficial('${jsStr(o.id)}', 'name', this.value)">
-            <input type="number" min="0" class="stat-input arc-input" style="max-width: 110px;" value="${domNum(o.pay)}" data-on-change="updateOfficial('${jsStr(o.id)}', 'pay', this.value)"><span class="eyebrow">gp / month</span>
+            <input type="text" class="stat-input arc-input" style="flex: 1;" value="${escapeHtml(o.name || '')}" placeholder="Name" aria-label="${escapeHtml(o.role)}: name" data-on-change="updateOfficial('${jsStr(o.id)}', 'name', this.value)">
+            <input type="number" min="0" class="stat-input arc-input" style="max-width: 110px;" value="${domNum(o.pay)}" aria-label="${escapeHtml(o.role)}: pay in gp a month" data-on-change="updateOfficial('${jsStr(o.id)}', 'pay', this.value)"><span class="eyebrow">gp / month</span>
             <button type="button" class="icon-btn danger" data-on-click="removeOfficial('${jsStr(o.id)}')" aria-label="Remove official">${getIcon('close', 13)}</button>
         </div>`).join('');
     const num = (field, label, val, attrs = '') => `<label class="arc-field arc-narrow"><span class="eyebrow">${label}</span><input type="number" class="stat-input arc-input" value="${escapeHtml(val ?? '')}" ${attrs} data-on-change="setDominionField('${jsStr(field)}', this.value)"></label>`;
@@ -374,7 +374,7 @@ export function renderDominionCard() {
         <p class="sub-caption arc-note"><strong>${band.name}.</strong> ${escapeHtml(band.text)}</p>
 
         <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">Officials</span>
-            <span class="arc-actions" style="margin: 0; flex-wrap: nowrap;"><select id="dom-official-role" class="stat-input arc-input" style="max-width: 200px;">${OFFICIAL_ROLES.map(r => `<option>${r.role}</option>`).join('')}</select><button type="button" class="btn btn-sm" data-on-click="addOfficial()">+ Official</button></span></div>
+            <span class="arc-actions" style="margin: 0; flex-wrap: nowrap; min-width: 0;"><select id="dom-official-role" class="stat-input arc-input" aria-label="Kind of official to hire" style="max-width: 200px; min-width: 0; flex: 1 1 auto;">${OFFICIAL_ROLES.map(r => `<option>${r.role}</option>`).join('')}</select><button type="button" class="btn btn-sm" data-on-click="addOfficial()">+ Official</button></span></div>
         <div class="arc-book">${offRows || '<div class="ledger-note">No officials hired.</div>'}</div>
 
         <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">Monthly accounts</span>${band.mult.std !== 1 || band.mult.tax !== 1 ? `<span class="eyebrow">adjusted for a ${band.name.toLowerCase()} dominion</span>` : ''}</div>
@@ -387,7 +387,7 @@ export function renderDominionCard() {
             <div><span><label class="arc-check"><input type="checkbox" ${dm.payLiege ? 'checked' : ''} data-on-change="setDominionField('payLiege', this.checked)"> 20% to the liege</label></span><strong>−${fmtGp(inc.liege)}</strong></div>
             <div><span><label class="arc-check"><input type="checkbox" ${dm.tithe ? 'checked' : ''} data-on-change="setDominionField('tithe', this.checked)"> 10% tithe</label></span><strong>−${fmtGp(inc.tithe)}</strong></div>
             <div><span>Officials</span><strong>−${fmtGp(inc.officials)}</strong></div>
-            <div><span>Other costs <input type="number" min="0" class="stat-input arc-input" style="max-width: 110px; display: inline-block;" value="${domNum(dm.otherCosts)}" data-on-change="setDominionField('otherCosts', this.value)"></span><strong>−${fmtGp(inc.other)}</strong></div>
+            <div><span>Other costs <input type="number" min="0" class="stat-input arc-input" style="max-width: 110px; display: inline-block;" value="${domNum(dm.otherCosts)}" aria-label="Other costs in gp" data-on-change="setDominionField('otherCosts', this.value)"></span><strong>−${fmtGp(inc.other)}</strong></div>
             <div class="dom-total"><span>Net to the treasury</span><strong style="color: var(--${inc.net >= 0 ? 'good' : 'danger'});">${inc.net >= 0 ? '+' : '−'}${fmtGp(Math.abs(inc.net))}</strong></div>
             <div><span>Experience (resource + tax)</span><strong>${inc.xp.toLocaleString('en-US')} XP</strong></div>
         </div>
@@ -405,7 +405,7 @@ export function renderDominionCard() {
                 <label class="arc-check"><input type="checkbox" ${dm.addXp ? 'checked' : ''} data-on-change="setDominionField('addXp', this.checked)"> Add the XP to the character</label>
                 <button type="button" class="btn btn-sm btn-accent" data-on-click="endDominionMonth()">End month</button>
             </div>
-            <p class="sub-caption" style="margin: 6px 0 0;">Adds the net income to the treasury, grows the population, applies the confidence change${dm.addXp ? ', credits the XP' : ''} and writes it to the Adventure Log.</p>
+            <p class="sub-caption" data-help="dominion-month" style="margin: 6px 0 0;">Adds the net income to the treasury, grows the population, applies the confidence change${dm.addXp ? ', credits the XP' : ''} and writes it to the Adventure Log.</p>
         </div>
         <details class="arc-rules"><summary>How dominions work</summary><ul>${DOMINION_RULES.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul></details>
         <div class="arc-source">${escapeHtml(RC_DOMINIONS)}, pp. 136-139</div>

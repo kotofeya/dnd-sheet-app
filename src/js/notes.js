@@ -721,7 +721,7 @@ body { font-family: 'EB Garamond', 'Palatino Linotype', Georgia, serif; color: #
 h1 { font-family: 'Cinzel', Georgia, serif; color: #9A2A1C; margin-bottom: 0; } .sub { color: #6A5842; margin-bottom: 2rem; }
 article { border-top: 1px solid #B8954A; padding-top: 1rem; margin-top: 1.6rem; page-break-inside: avoid; }
 h2 { font-family: 'Cinzel', Georgia, serif; font-size: 1.2rem; margin: 0; } h2 .s { color: #9A2A1C; }
-.meta { color: #6A5842; font-style: italic; font-size: .9rem; } .facts { color: #3F6B2A; font-size: .9rem; margin: .3rem 0 .6rem; }
+.meta { color: #6A5842; font-style: italic; font-size: .95rem; } .facts { color: #3F6B2A; font-size: .95rem; margin: .3rem 0 .6rem; }
 .link { color: #244A73; } h4, h5, h6 { margin: 1rem 0 .3rem; }
 @media print { body { background: #fff; margin: 0 auto; } }
 </style></head><body>

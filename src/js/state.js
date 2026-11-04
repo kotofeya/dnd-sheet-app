@@ -2,6 +2,7 @@
 // databases, saving, escaping text for markup (escapeHtml, safeHtml), and the sheet's own dialogs
 
 import { registerActions } from './actions.js';
+import { matchesWords } from './search.js';
 
 window.ClassesDatabase = {};
 window.GlobalDeitiesDatabase = {};
@@ -465,12 +466,15 @@ export function sheetDialog(message, { confirm = false, okText = 'OK', cancelTex
         wrap.style.cssText = 'position: fixed; inset: 0; background: var(--overlay); z-index: 2000; display: flex; justify-content: center; align-items: center; padding: 16px;';
         const box = document.createElement('div');
         box.className = 'card';
-        box.style.cssText = 'width: min(420px, 100%); display: flex; flex-direction: column; gap: 14px; margin: 0;';
+        // Long texts (an artifact's full write-up) get a wider box; the text scrolls and the buttons stay in view.
+        const long = String(message ?? '').length > 600;
+        box.style.cssText = `width: min(${long ? 560 : 420}px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 14px; margin: 0;`;
         const text = document.createElement('div');
-        text.style.cssText = 'white-space: pre-wrap; line-height: 1.45;';
+        text.style.cssText = 'white-space: pre-wrap; line-height: 1.45; overflow-y: auto; min-height: 0; overflow-wrap: anywhere;';
+        text.tabIndex = -1;
         text.textContent = String(message ?? '');
         const row = document.createElement('div');
-        row.style.cssText = 'display: flex; justify-content: flex-end; gap: 8px;';
+        row.style.cssText = 'display: flex; justify-content: flex-end; gap: 8px; flex-shrink: 0;';
         const done = value => { wrap.remove(); document.removeEventListener('keydown', onKey, true); resolve(value); };
         const onKey = e => {
             if (e.key === 'Escape') { e.preventDefault(); done(false); }
@@ -573,11 +577,11 @@ document.addEventListener('keydown', e => {
 export function filterSelectOptions(selectId, text) {
     const sel = document.getElementById(selectId);
     if (!sel) return;
-    const q = String(text || '').trim().toLowerCase();
+    // Every word typed somewhere in the option, in any order (as the sheet's other searches, js/search.js).
     /** @type {HTMLOptionElement | null} */
     let first = null;
     [...sel.options].forEach(o => {
-        const show = !q || o.textContent.toLowerCase().includes(q);
+        const show = matchesWords([o.textContent], text);
         o.hidden = !show;
         if (show && !first && o.value) first = o;
     });
@@ -617,15 +621,19 @@ export function filterSelectOptions(selectId, text) {
         bar.classList.remove('tabs-two-rows');
         // Natural width of every visible tab on a single line.
         const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+        let widest = 0;
         const needed = tabs.reduce((sum, t) => {
             const prev = t.style.flex; t.style.flex = '0 0 auto';
             const w = t.getBoundingClientRect().width;
             t.style.flex = prev;
+            widest = Math.max(widest, w);
             return sum + w + gap;
         }, -gap);
-        // Nine or more tabs are too crowded on one line even when they just fit.
+        // Nine or more tabs are too crowded on one line even when they just fit. In rows, as many
+        // columns as the widest tab allows (two rows on a wide sheet, three or four when narrow).
         if (tabs.length >= 9 || needed > bar.clientWidth + 1) {
-            bar.style.setProperty('--tab-cols', String(Math.ceil(tabs.length / 2)));
+            const fit = Math.max(2, Math.floor((bar.clientWidth + gap) / (widest + gap)));
+            bar.style.setProperty('--tab-cols', String(Math.min(Math.ceil(tabs.length / 2), fit)));
             bar.classList.add('tabs-two-rows');
         }
     }
@@ -637,6 +645,9 @@ export function filterSelectOptions(selectId, text) {
         let pending = false;
         const soon = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; layoutTabs(); }); };
         window.addEventListener('resize', soon);
+        // The bar also narrows without the window changing (the "at the table" panel opening).
+        let lastW = bar.clientWidth;
+        if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (bar.clientWidth !== lastW) { lastW = bar.clientWidth; soon(); } }).observe(bar);
         observer = new MutationObserver(soon);
         observer.observe(bar, { attributes: true, subtree: true, attributeFilter: ['style'] });
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);

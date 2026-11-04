@@ -46,7 +46,7 @@ export function removeLootItemRow(rowId) {
 // The places a share can go into: purse, vault, bags of holding, mounts and vehicles.
 export function lootPlaces() {
     const ch = currentCharacter || /** @type {Character} */ ({});
-    return [['purse', 'Purse (carried)'], ['vault', 'Vault'],
+    return [['purse', 'Purse (carried)'], ['vault', 'Vault'], ['none', 'Nowhere: already added (XP only)'],
         ...(ch.bagsOfHolding || []).map(b => [`bag:${b.id}`, `${b.name || 'Bag of holding'}${b.location === 'Vault' ? ' (in the vault)' : ''}`]),
         ...(ch.mounts || []).map(m => [`mount:${m.id}`, `On ${m.name || 'the mount'}`])];
 }
@@ -57,6 +57,8 @@ export function fillLootPlaces() {
     patchHtml(sel, places.map(([v, l]) => `<option value="${escapeHtml(v)}">${escapeHtml(l)}</option>`).join(''));
     sel.value = places.some(p => p[0] === keep) ? keep : 'purse';
 }
+// Which experience card the calculator fills: the class ('main') or the sub-class ('sub').
+let lootFor = 'main';
 // The coins object and the inventory location for a place id.
 export function lootTarget(id) {
     const ch = currentCharacter;
@@ -68,8 +70,16 @@ export function lootTarget(id) {
     return { coins: ch.coins, location: 'Pouch', label: 'the purse' };
 }
 
-export function openLootModal() {
+export function openLootModal(forWhich = 'main') {
+    lootFor = forWhich === 'sub' && currentCharacter?.subClass ? 'sub' : 'main';
     fillLootPlaces();
+    // For the sub-class the same treasure has usually gone through the class calculator already,
+    // so its coins are not added a second time unless a place is chosen.
+    const sel = /** @type {HTMLSelectElement|null} */ (document.getElementById('loot-place'));
+    if (sel) sel.value = lootFor === 'sub' ? 'none' : (sel.value === 'none' ? (window.__lootPlace && window.__lootPlace !== 'none' ? window.__lootPlace : 'purse') : sel.value);
+    if (sel && !sel.value) sel.value = 'purse';
+    const forEl = document.getElementById('loot-for');
+    if (forEl) forEl.textContent = lootFor === 'sub' ? ` For the sub-class experience (${currentCharacter.subClass}).` : '';
     const container = document.getElementById('loot-items-container');
     if (container && container.children.length === 0) {
         addLootItemRow(1, '', '');
@@ -140,15 +150,18 @@ export function calculateLootTotal() {
 
 export function applyLootCalculation() {
     const { myTotalGP, pcs } = calculateLootTotal();
-    const treasureInput = document.getElementById('calc-xp-treasure');
+    const treasureInput = /** @type {HTMLInputElement|null} */ (document.getElementById(lootFor === 'sub' ? 'sub-calc-xp-treasure' : 'calc-xp-treasure'));
     if (treasureInput) {
-        treasureInput.value = myTotalGP;
+        treasureInput.value = String(myTotalGP);
     }
 
     // The character's share of the coins goes into the chosen place
     if (currentCharacter) {
         const placeId = document.getElementById('loot-place')?.value || 'purse';
-        window.__lootPlace = placeId;
+        if (placeId !== 'none') window.__lootPlace = placeId;
+    }
+    if (currentCharacter && (document.getElementById('loot-place')?.value || 'purse') !== 'none') {
+        const placeId = document.getElementById('loot-place')?.value || 'purse';
         const target = lootTarget(placeId);
         const cp = Number(document.getElementById('loot-cp')?.value) || 0;
         const sp = Number(document.getElementById('loot-sp')?.value) || 0;
@@ -205,7 +218,7 @@ export function applyLootCalculation() {
     }
 
     resetLootCalculator();   // applying the same haul twice must not add it twice
-    updateXPPreview();
+    if (lootFor === 'sub') updateSubXPPreview(); else updateXPPreview();
     closeLootModal();
 }
 

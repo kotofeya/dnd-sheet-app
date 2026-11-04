@@ -182,7 +182,7 @@ export function atlasEmptyHtml() {
         <div class="panel-head"><h2>Map</h2></div>
         <div class="atlas-empty">
             <p>Add a map picture (the Known World, a Gazetteer region, a city plan…) and mark the places that matter to ${atlasEsc(currentCharacter.name || 'this character')}: domains and their borders, homes, where friends and enemies live, dungeons, goals.</p>
-            <p class="sub-caption">Any picture file works (JPG, PNG, WebP). The maps are kept beside your characters, so every character can use them; each character has their own pins.</p>
+            <p class="sub-caption" data-help="map-files">Any picture file works (JPG, PNG, WebP). The maps are kept beside your characters, so every character can use them; each character has their own pins.</p>
             <button type="button" class="btn btn-accent" data-on-click="atlasAddMap()">+ Add a map picture</button>
         </div>
     </div>`;

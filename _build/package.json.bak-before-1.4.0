@@ -1,0 +1,26 @@
+{
+  "name": "dnd-sheet-app",
+  "version": "1.3.0",
+  "description": "Mystara (BECMI) character sheet",
+  "scripts": {
+    "build": "tsc",
+    "start": "tsc && electron ./dist/main.js",
+    "test": "tsc && npm run typecheck && node --test",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test:rules": "node --test",
+    "test:ui": "electron tests/ui/run-ui.js",
+    "test:layout": "electron tests/ui/run-layout.js",
+    "test:all": "npm test && npm run test:ui && npm run test:layout"
+  },
+  "main": "./dist/main.js",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "electron": "^43.4.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^7.0.2"
+  }
+}

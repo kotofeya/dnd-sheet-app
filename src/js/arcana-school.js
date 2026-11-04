@@ -382,7 +382,7 @@ export function renderCraftCard() {
                 <button type="button" class="btn btn-sm" data-on-click="resetCraftUses('week')" title="Daily and weekly abilities are ready again; the calendar does not move">Daily and weekly</button>
                 <button type="button" class="btn btn-sm" data-on-click="resetCraftUses('month')" title="Every ability is ready again; the calendar does not move">All</button>
             </div>
-            <p class="sub-caption" style="margin: 4px 0 0;">Moving the calendar (+ Day, Rest a day) refills them by itself: daily each day, weekly at each new week, monthly at each new month.</p>
+            <p class="sub-caption" data-help="craft-refill" style="margin: 4px 0 0;">Moving the calendar (+ Day, Rest a day) refills them by itself: daily each day, weekly at each new week, monthly at each new month.</p>
             ${studyHtml}${masteryHtml}${runesHtml}
             ${circlesHtml}
             ${taughtHtml}

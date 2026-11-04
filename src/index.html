@@ -6,14 +6,11 @@
     <!-- Security policy: only the sheet's own script files run (no inline scripts, no eval); the
          controls' actions are carried out by js/actions.js. Styles may be inline; pictures may come
          from the maps and data folders (file:) or be stored in the character (data:). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' file: data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' file: data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
     <title>Mystara Character Sheet</title>
     <!-- Apply the saved light/dark choice before first paint (no flash). -->
     <script src="js/theme-boot.js"></script>
-    <!-- Cinzel, EB Garamond and Uncial Antiqua; offline, the Windows fallbacks in style.css are used. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Uncial+Antiqua&display=swap">
+    <!-- Cinzel, EB Garamond and Uncial Antiqua come with the app (fonts/, @font-face in style.css): no internet needed. -->
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -38,6 +35,7 @@
                         <button type="button" role="menuitem" id="history-btn" class="file-menu-item" data-on-click="openHistoryModal()" title="Earlier versions of this character"><span data-icon="hourglass" data-size="16"></span> History</button>
                         <button type="button" role="menuitem" id="backups-btn" class="file-menu-item" data-on-click="openBackupsModal()" title="Copies of every character: weekly, before each level-up, or now"><span data-icon="vault" data-size="16"></span> Backups</button>
                         <button type="button" role="menuitem" id="datafolder-btn" class="file-menu-item" data-on-click="openDataFolderModal()" title="Where the characters are kept: this computer, or a OneDrive, Dropbox or Google Drive folder to use them on several computers"><span data-icon="import" data-size="16"></span> Characters folder…</button>
+                        <button type="button" role="menuitem" id="graphics-btn" class="file-menu-item" data-on-click="toggleGraphicsAcceleration()" title="If the sheet's text looks blurred or broken, turn graphics acceleration off (the app restarts)" hidden><span data-icon="eye" data-size="16"></span> <span id="graphics-btn-text">Turn off graphics acceleration</span></button>
                         <div class="file-menu-version" id="app-version" aria-live="polite"></div>
                         <button type="button" role="menuitem" id="delete-char-btn" class="file-menu-item danger" style="display: none;"><span data-icon="close" data-size="16"></span> Delete character</button>
                     </div>
@@ -55,6 +53,11 @@
                 <input type="file" id="import-json-file" accept=".json" style="display: none;" data-on-change="handleImportFile(event)">
 
                 <button id="new-char-btn" type="button" class="btn btn-primary" style="margin-left: auto;">+ New character</button>
+                <span class="text-size" role="group" aria-label="Text size" title="Text size: makes all the writing on the sheet larger">
+                    <button type="button" class="text-size-btn" data-size="normal" data-on-click="setTextSize('normal')" aria-pressed="true" aria-label="Normal text">A</button>
+                    <button type="button" class="text-size-btn" data-size="large" data-on-click="setTextSize('large')" aria-pressed="false" aria-label="Large text">A</button>
+                    <button type="button" class="text-size-btn" data-size="larger" data-on-click="setTextSize('larger')" aria-pressed="false" aria-label="Larger text">A</button>
+                </span>
                 <button id="theme-toggle-btn" type="button" class="btn btn-icon" data-on-click="toggleTheme()" aria-label="Switch between light and dark mode" title="Switch between light and dark mode">
                     <span data-icon="candle" data-size="20"></span>
                 </button>
@@ -64,9 +67,14 @@
         <!-- HEADER -->
         <header class="card sheet-header">
             <div class="name-section">
-                <h1><input type="text" id="char-name" class="stat-input text-left" value="Name"></h1>
+                <div class="name-row">
+                    <h1><input type="text" id="char-name" class="stat-input text-left" value="Name" aria-label="Character name"></h1>
+                    <!-- Folded header: class, level and alignment in one line (js/app.js renderHeaderSummary) -->
+                    <span id="header-summary" class="header-summary"></span>
+                    <button type="button" id="header-toggle" class="btn btn-sm header-toggle" aria-expanded="true" aria-controls="header-details" data-on-click="toggleHeaderDetails()" title="Show or hide class, level, alignment and the other details">Hide details</button>
+                </div>
             </div>
-            <div class="meta-section">
+            <div class="meta-section" id="header-details">
                 <div class="meta-group">
                     <label>Class</label>
                     <select id="char-class" class="stat-input">
@@ -123,7 +131,7 @@
                             <option value="Tabi">Tabi</option>
                         </optgroup>
                     </select>
-                    <div id="class-req-warning" style="display: none; font-size: 0.7rem; color: var(--warn); margin-top: 2px; max-width: 220px; line-height: 1.3;"></div>
+                    <div id="class-req-warning" style="display: none; font-size: var(--fs-xs); color: var(--warn); margin-top: 2px; max-width: 220px; line-height: 1.3;"></div>
                 </div>
                 
                 <div class="meta-group">
@@ -163,7 +171,7 @@
                         <label>Hit Dice</label>
                     </div>
                     <input type="text" id="char-hd" class="stat-input" value="d4" readonly>
-                    <span id="header-hp-formula" style="font-size: 0.72rem; color: var(--accent-gold); font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="Total Hit Dice formula"></span>
+                    <span id="header-hp-formula" style="font-size: var(--fs-xs); color: var(--accent-gold); font-family: var(--font-ui); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="Total Hit Dice formula"></span>
                 </div>
                 <div class="meta-group">
                     <label>Alignment</label>
@@ -182,7 +190,8 @@
             <div id="game-clock" class="game-clock" style="display: none;"></div>
         </header>
 
-        <!-- TAB BAR -->
+        <!-- TAB BAR and STATUS STRIP: they stay at the top of the window while the page scrolls -->
+        <div class="sheet-nav" id="sheet-nav">
         <div class="tabs">
             <button type="button" class="tab-btn active" data-on-click="switchTab('tab-core')">Core & XP</button>
             <button type="button" class="tab-btn" data-on-click="switchTab('tab-combat')">Combat Stats</button>
@@ -200,6 +209,7 @@
 
         <!-- Status strip: hit points, damage/heal, AC, THAC0, spells left (js/combat.js) -->
         <div id="status-strip" class="status-strip" role="region" aria-label="Character status" style="display: none;"></div>
+        </div>
 
         <!-- TAB 1: CORE & XP -->
         <div id="tab-core" class="tab-content active-tab">
@@ -212,28 +222,28 @@
                             <span class="ability-name">Strength</span>
                             <span class="ability-desc">Melee/thrown damage, melee to-hit, opening doors.</span>
                         </div>
-                        <div class="ability-values"><input type="number" class="stat-input ability-score" id="str-score"><input type="text" class="stat-input ability-mod" id="str-mod" readonly aria-label="STR modifier"></div>
+                        <div class="ability-values"><input type="number" class="stat-input ability-score" id="str-score" aria-label="Strength score"><input type="text" class="stat-input ability-mod" id="str-mod" readonly aria-label="STR modifier"></div>
                     </div>
                     <div class="ability-row">
                         <div class="ability-info">
                             <span class="ability-name">Intelligence</span>
                             <span class="ability-desc">Number of languages the character can learn.</span>
                         </div>
-                        <div class="ability-values"><input type="number" class="stat-input ability-score" id="int-score"><input type="text" class="stat-input ability-mod" id="int-mod" readonly aria-label="INT modifier"></div>
+                        <div class="ability-values"><input type="number" class="stat-input ability-score" id="int-score" aria-label="Intelligence score"><input type="text" class="stat-input ability-mod" id="int-mod" readonly aria-label="INT modifier"></div>
                     </div>
                     <div class="ability-row">
                         <div class="ability-info">
                             <span class="ability-name">Wisdom</span>
                             <span class="ability-desc">Natural ability to resist magical spells.</span>
                         </div>
-                        <div class="ability-values"><input type="number" class="stat-input ability-score" id="wis-score"><input type="text" class="stat-input ability-mod" id="wis-mod" readonly aria-label="WIS modifier"></div>
+                        <div class="ability-values"><input type="number" class="stat-input ability-score" id="wis-score" aria-label="Wisdom score"><input type="text" class="stat-input ability-mod" id="wis-mod" readonly aria-label="WIS modifier"></div>
                     </div>
                     <div class="ability-row">
                         <div class="ability-info">
                             <span class="ability-name">Dexterity</span>
                             <span class="ability-desc">Missile/thrown weapons, armour class (harder to hit).</span>
                         </div>
-                        <div class="ability-values"><input type="number" class="stat-input ability-score" id="dex-score"><input type="text" class="stat-input ability-mod" id="dex-mod" readonly aria-label="DEX modifier"></div>
+                        <div class="ability-values"><input type="number" class="stat-input ability-score" id="dex-score" aria-label="Dexterity score"><input type="text" class="stat-input ability-mod" id="dex-mod" readonly aria-label="DEX modifier"></div>
                     </div>
                     <div class="ability-row">
                         <div class="ability-info">
@@ -242,14 +252,14 @@
                             <label class="ability-desc" title="Level drain removes Constitution instead of levels (Mystara Extra Rules Compendium). Recovers 1 point per week of full rest, or with Restore.">Drained: <input type="number" id="con-drain" class="stat-input" min="0" max="18" value="0" style="width: 42px; border: 1px solid var(--border-color); border-radius: 2px; padding: 0 2px; text-align: center;"></label>
                             <span id="con-drain-note" class="ability-desc" style="color: var(--danger); display: none;"></span>
                         </div>
-                        <div class="ability-values"><input type="number" class="stat-input ability-score" id="con-score"><input type="text" class="stat-input ability-mod" id="con-mod" readonly aria-label="CON modifier"></div>
+                        <div class="ability-values"><input type="number" class="stat-input ability-score" id="con-score" aria-label="Constitution score"><input type="text" class="stat-input ability-mod" id="con-mod" readonly aria-label="CON modifier"></div>
                     </div>
                     <div class="ability-row">
                         <div class="ability-info">
                             <span class="ability-name">Charisma</span>
                             <span class="ability-desc">NPC reactions, max retainers, retainer morale.</span>
                         </div>
-                        <div class="ability-values"><input type="number" class="stat-input ability-score" id="cha-score"><input type="text" class="stat-input ability-mod" id="cha-mod" readonly aria-label="CHA modifier"></div>
+                        <div class="ability-values"><input type="number" class="stat-input ability-score" id="cha-score" aria-label="Charisma score"><input type="text" class="stat-input ability-mod" id="cha-mod" readonly aria-label="CHA modifier"></div>
                     </div>
                 </div>
 
@@ -257,16 +267,16 @@
                 <div class="card saves-card">
                     <h2>Saving Throws</h2>
                     <div class="saves-list">
-                        <div class="save-row"><span class="save-name">Death Ray or Poison</span><input type="number" id="save-death" class="stat-input save-target"></div>
-                        <div class="save-row"><span class="save-name">Magic Wands</span><input type="number" id="save-wands" class="stat-input save-target"></div>
-                        <div class="save-row"><span class="save-name">Paralysis or Turn to Stone</span><input type="number" id="save-paralysis" class="stat-input save-target"></div>
-                        <div class="save-row"><span class="save-name">Dragon Breath</span><input type="number" id="save-breath" class="stat-input save-target"></div>
+                        <div class="save-row"><span class="save-name">Death Ray or Poison</span><input type="number" id="save-death" class="stat-input save-target" aria-label="Saving throw against death ray or poison"></div>
+                        <div class="save-row"><span class="save-name">Magic Wands</span><input type="number" id="save-wands" class="stat-input save-target" aria-label="Saving throw against magic wands"></div>
+                        <div class="save-row"><span class="save-name">Paralysis or Turn to Stone</span><input type="number" id="save-paralysis" class="stat-input save-target" aria-label="Saving throw against paralysis or turn to stone"></div>
+                        <div class="save-row"><span class="save-name">Dragon Breath</span><input type="number" id="save-breath" class="stat-input save-target" aria-label="Saving throw against dragon breath"></div>
                         <div class="save-row">
                             <div style="display: flex; flex-direction: column;">
                                 <span class="save-name">Rod, Staff, or Spell</span>
-                                <span style="font-size: 0.75rem; color: var(--accent-gold);">Modified by Wisdom</span>
+                                <span style="font-size: var(--fs-xs); color: var(--accent-gold);">Modified by Wisdom</span>
                             </div>
-                            <input type="number" id="save-spells" class="stat-input save-target">
+                            <input type="number" id="save-spells" class="stat-input save-target" aria-label="Saving throw against rod, staff or spell">
                         </div>
                     </div>
                     <div id="save-item-note" class="sub-caption" style="display: none; margin-top: 8px;"></div>
@@ -305,15 +315,15 @@
                         </div>
                         
                         <div style="display: flex; flex-direction: column; gap: 4px;">
-                            <label style="color: var(--text-muted); font-size: 0.85rem;">Innate Prime Bonus: <span id="prime-bonus-display" style="color: var(--accent-gold); font-weight: bold;">+0%</span></label>
+                            <label style="color: var(--text-muted); font-size: var(--fs-sm);">Innate Prime Bonus: <span id="prime-bonus-display" style="color: var(--accent-gold); font-weight: bold;">+0%</span></label>
                             <label><input type="checkbox" id="bonus-map"> Map Maker (+5%)</label>
                             <label><input type="checkbox" id="bonus-married"> Married (+5%)</label>
                         </div>
                         
-                        <div style="font-size: 0.85rem; color: var(--good); min-height: 1.2em;" id="xp-preview"></div>
+                        <div style="font-size: var(--fs-sm); color: var(--good); min-height: 1.2em;" id="xp-preview"></div>
 
                         <button type="button" id="add-xp-btn" class="btn btn-sm btn-accent xp-add-btn">Calculate &amp; add XP</button>
-                        <div style="font-size: 0.85rem; color: var(--text-muted); min-height: 1.2em;" id="xp-message"></div>
+                        <div style="font-size: var(--fs-sm); color: var(--text-muted); min-height: 1.2em;" id="xp-message"></div>
                     </div>
                 </div>
             </div>
@@ -340,20 +350,25 @@
                     <div style="display: flex; flex-direction: column; gap: 12px; border-left: 1px solid var(--border-color); padding-left: 24px; justify-content: flex-end;">
                         <input type="text" id="sub-calc-xp-source" class="stat-input" placeholder="Source or session (optional, for the log)" aria-label="Source or session" style="border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left;">
                         <div style="display: flex; gap: 10px;">
-                            <input type="number" id="sub-calc-xp-monster" class="stat-input" style="border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left;" placeholder="Monster XP">
-                            <input type="number" id="sub-calc-xp-treasure" class="stat-input" style="border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left;" placeholder="Treasure XP">
+                            <input type="number" id="sub-calc-xp-monster" class="stat-input" style="border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left; flex: 1;" placeholder="Monster XP" aria-label="Monster XP for the sub-class">
+                            <div style="display: flex; gap: 6px; align-items: center; flex: 1;">
+                                <input type="number" id="sub-calc-xp-treasure" class="stat-input" style="border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left; width: 100%;" placeholder="Treasure XP (GP)" aria-label="Treasure XP for the sub-class">
+                                <button type="button" class="icon-btn loot-open-btn" data-on-click="openLootModal('sub')" title="Open the coin and treasure calculator for the sub-class" aria-label="Open the coin and treasure calculator for the sub-class">
+                                <span data-icon="coin" data-size="16"></span>
+                            </button>
+                            </div>
                         </div>
                         
                         <div style="display: flex; flex-direction: column; gap: 4px;">
-                            <label style="color: var(--text-muted); font-size: 0.85rem;">Innate Prime Bonus: <span id="sub-prime-bonus-display" style="color: var(--accent-gold); font-weight: bold;">+0%</span></label>
+                            <label style="color: var(--text-muted); font-size: var(--fs-sm);">Innate Prime Bonus: <span id="sub-prime-bonus-display" style="color: var(--accent-gold); font-weight: bold;">+0%</span></label>
                             <label><input type="checkbox" id="sub-bonus-map"> Map Maker (+5%)</label>
                             <label><input type="checkbox" id="sub-bonus-married"> Married (+5%)</label>
                         </div>
                         
-                        <div style="font-size: 0.85rem; color: var(--good); min-height: 1.2em;" id="sub-xp-preview"></div>
+                        <div style="font-size: var(--fs-sm); color: var(--good); min-height: 1.2em;" id="sub-xp-preview"></div>
                         
                         <button type="button" id="sub-add-xp-btn" class="btn btn-sm btn-accent xp-add-btn">Calculate &amp; add sub-class XP</button>
-                        <div style="font-size: 0.85rem; color: var(--text-muted); min-height: 1.2em;" id="sub-xp-message"></div>
+                        <div style="font-size: var(--fs-sm); color: var(--text-muted); min-height: 1.2em;" id="sub-xp-message"></div>
                     </div>
                 </div>
             </div>
@@ -386,7 +401,7 @@
             <div class="card combat-card">
                 <div class="panel-head">
                     <h2>Vitals &amp; Defences</h2>
-                    <div id="hp-status-badge" class="tag" style="font-size: 0.72rem; padding: 5px 12px; color: var(--good); border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent);">Healthy</div>
+                    <div id="hp-status-badge" class="tag" style="font-size: var(--fs-xs); padding: 5px 12px; color: var(--good); border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent);">Healthy</div>
                 </div>
 
                 <div class="stat-grid">
@@ -524,6 +539,8 @@
 
             <!-- DAILY USES (js/everyday.js) -->
             <div class="card" id="daily-uses-card" style="display: none;"></div>
+            <!-- Artifacts: powers, charges and what they do to the character (js/artifacts.js) -->
+            <div class="card" id="artifacts-card" style="display: none;"></div>
 
             <div class="card" id="subclass-features-card" style="display: none;">
                 <div class="panel-head">
@@ -589,7 +606,7 @@
                         <button type="button" class="btn btn-sm btn-accent" data-on-click="openAddSkillModal()">+ Learn Skill</button>
                     </div>
                 </div>
-                <p class="sub-caption" style="margin-bottom: 10px;">Roll d20 equal to or under the target. A natural 1 always succeeds and a 20 always fails. Each extra slot spent on a skill raises its target by 1. The DM may add circumstance modifiers. Skills granted by race, class, background or the DM use no slots: tick “Granted free” when learning, or use a skill's pencil to change how many ranks are free. Click a description to read all of it.</p>
+                <p class="sub-caption" data-help="skills-intro" style="margin-bottom: 10px;">Roll d20 equal to or under the target. A natural 1 always succeeds and a 20 always fails. Each extra slot spent on a skill raises its target by 1. The DM may add circumstance modifiers. Skills granted by race, class, background or the DM use no slots: tick “Granted free” when learning, or use a skill's pencil to change how many ranks are free. Click a description to read all of it.</p>
                 <div class="ledger skill-ledger">
                     <div class="ledger-row ledger-headings" aria-hidden="true">
                         <span class="eyebrow">Skill</span><span class="eyebrow">Ability</span><span class="eyebrow">Target</span><span class="eyebrow">Slots</span><span class="eyebrow">What it does</span><span></span>
@@ -606,75 +623,75 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <h2 style="border: none; padding: 0; margin: 0;">Equipped Items & Attunement</h2>
-                        <span id="paperdoll-class-warning" style="display: none; font-size: 0.75rem; color: var(--danger); border: 1px solid var(--danger); background: color-mix(in srgb, var(--danger) 15%, transparent); padding: 2px 8px; border-radius: 2px;"></span>
+                        <span id="paperdoll-class-warning" style="display: none; font-size: var(--fs-xs); color: var(--danger); border: 1px solid var(--danger); background: color-mix(in srgb, var(--danger) 15%, transparent); padding: 2px 8px; border-radius: 2px;"></span>
                     </div>
-                    <span style="font-size: 0.75rem; color: var(--text-muted);">Click a slot to equip, inspect, or unequip</span>
+                    <span style="font-size: var(--fs-xs); color: var(--text-muted);">Click a slot to equip, inspect, or unequip</span>
                 </div>
 
                 <div class="pd-layout" style="display: grid; gap: 20px; align-items: start;">
                     
                     <!-- SECTION 1: THE PAPERDOLL SLOTS -->
                     <div style="display: flex; flex-direction: column; align-items: center; background: var(--inset); border: 1px solid var(--border-color); border-radius: 2px; padding: 14px 10px;">
-                        <div style="display: grid; grid-template-columns: repeat(3, 96px); grid-template-rows: repeat(4, 82px); gap: 8px; justify-content: center;">
+                        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 7.25rem)); max-width: 100%; grid-template-rows: repeat(4, minmax(5.75rem, auto)); gap: 8px; justify-content: center;">
                             
                             <!-- Row 1: Neck | Head | Cloak -->
-                        <div id="slot-neck" class="paperdoll-slot" data-on-click="handleSlotClick('neck')">
+                        <div id="slot-neck" class="paperdoll-slot" tabindex="0" role="button" data-on-click="handleSlotClick('neck')" data-on-keydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSlotClick('neck'); }">
                             <span class="slot-icon"><span data-icon="neck" data-size="22"></span></span>
                             <span class="slot-label">Neck / Brooch</span>
                             <div class="slot-content">Empty</div>
                         </div>
-                        <div id="slot-head" class="paperdoll-slot" data-on-click="handleSlotClick('head')">
+                        <div id="slot-head" class="paperdoll-slot" tabindex="0" role="button" data-on-click="handleSlotClick('head')" data-on-keydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSlotClick('head'); }">
                             <span class="slot-icon"><span data-icon="helm" data-size="22"></span></span>
                             <span class="slot-label">Head / Helm</span>
                             <div class="slot-content">Empty</div>
                         </div>
-                        <div id="slot-cloak" class="paperdoll-slot" data-on-click="handleSlotClick('cloak')">
+                        <div id="slot-cloak" class="paperdoll-slot" tabindex="0" role="button" data-on-click="handleSlotClick('cloak')" data-on-keydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSlotClick('cloak'); }">
                             <span class="slot-icon"><span data-icon="cloak" data-size="22"></span></span>
                             <span class="slot-label">Cloak / Robe</span>
                             <div class="slot-content">Empty</div>
                         </div>
 
                         <!-- Row 2: Main hand | Armour | Off hand / Shield -->
-                        <div id="slot-mainHand" class="paperdoll-slot" data-on-click="handleSlotClick('mainHand')">
+                        <div id="slot-mainHand" class="paperdoll-slot" tabindex="0" role="button" data-on-click="handleSlotClick('mainHand')" data-on-keydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSlotClick('mainHand'); }">
                             <span class="slot-icon"><span data-icon="sword" data-size="22"></span></span>
                             <span class="slot-label">Main Hand</span>
                             <div class="slot-content">Empty</div>
                         </div>
-                        <div id="slot-armor" class="paperdoll-slot" data-on-click="handleSlotClick('armor')">
+                        <div id="slot-armor" class="paperdoll-slot" tabindex="0" role="button" data-on-click="handleSlotClick('armor')" data-on-keydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSlotClick('armor'); }">
                             <span class="slot-icon"><span data-icon="armor" data-size="22"></span></span>
                             <span class="slot-label">Suit Armor</span>
                             <div class="slot-content">Empty</div>
                         </div>
-                        <div id="slot-offHand" class="paperdoll-slot" data-on-click="handleSlotClick('offHand')">
+                        <div id="slot-offHand" class="paperdoll-slot" tabindex="0" role="button" data-on-click="handleSlotClick('offHand')" data-on-keydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSlotClick('offHand'); }">
                             <span class="slot-icon"><span data-icon="shield" data-size="22"></span></span>
                             <span class="slot-label">Shield / Off</span>
                             <div class="slot-content">Empty</div>
                         </div>
 
                         <!-- Row 3: Left ring | Belt | Right ring -->
-                        <div id="slot-ringLeft" class="paperdoll-slot" data-on-click="handleSlotClick('ringLeft')">
+                        <div id="slot-ringLeft" class="paperdoll-slot" tabindex="0" role="button" data-on-click="handleSlotClick('ringLeft')" data-on-keydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSlotClick('ringLeft'); }">
                             <span class="slot-icon"><span data-icon="ring" data-size="22"></span></span>
                             <span class="slot-label">Ring (Left)</span>
                             <div class="slot-content">Empty</div>
                         </div>
-                        <div id="slot-belt" class="paperdoll-slot" data-on-click="handleSlotClick('belt')">
+                        <div id="slot-belt" class="paperdoll-slot" tabindex="0" role="button" data-on-click="handleSlotClick('belt')" data-on-keydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSlotClick('belt'); }">
                             <span class="slot-icon"><span data-icon="belt" data-size="22"></span></span>
                             <span class="slot-label">Waist / Belt</span>
                             <div class="slot-content">Empty</div>
                         </div>
-                        <div id="slot-ringRight" class="paperdoll-slot" data-on-click="handleSlotClick('ringRight')">
+                        <div id="slot-ringRight" class="paperdoll-slot" tabindex="0" role="button" data-on-click="handleSlotClick('ringRight')" data-on-keydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSlotClick('ringRight'); }">
                             <span class="slot-icon"><span data-icon="ring" data-size="22"></span></span>
                             <span class="slot-label">Ring (Right)</span>
                             <div class="slot-content">Empty</div>
                         </div>
 
                         <!-- Row 4: Hands | Boots | (empty) -->
-                        <div id="slot-hands" class="paperdoll-slot" data-on-click="handleSlotClick('hands')">
+                        <div id="slot-hands" class="paperdoll-slot" tabindex="0" role="button" data-on-click="handleSlotClick('hands')" data-on-keydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSlotClick('hands'); }">
                             <span class="slot-icon"><span data-icon="gauntlet" data-size="22"></span></span>
                             <span class="slot-label">Hands / Gloves</span>
                             <div class="slot-content">Empty</div>
                         </div>
-                        <div id="slot-boots" class="paperdoll-slot" data-on-click="handleSlotClick('boots')">
+                        <div id="slot-boots" class="paperdoll-slot" tabindex="0" role="button" data-on-click="handleSlotClick('boots')" data-on-keydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSlotClick('boots'); }">
                             <span class="slot-icon"><span data-icon="boots" data-size="22"></span></span>
                             <span class="slot-label">Boots / Feet</span>
                             <div class="slot-content">Empty</div>
@@ -682,14 +699,14 @@
                         <div></div>
 
                         </div>
-                        <div style="font-size: 0.65rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Max 1 ring per hand. Heavy armor includes matching helmet.</div>
+                        <div style="font-size: var(--fs-xs); color: var(--text-muted); margin-top: 8px; text-align: center;">Max 1 ring per hand. Heavy armor includes matching helmet.</div>
                     </div>
 
                     <!-- SECTION 2: MAGIC EFFECTS OF THE WORN ITEMS -->
                     <div style="display: flex; flex-direction: column; gap: 10px; height: 100%;">
                         <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid color-mix(in srgb, var(--text-main) 5%, transparent); padding-bottom: 4px;">
-                            <div style="font-size: 0.75rem; color: var(--accent-gold); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase; font-weight: bold;">Active Magical Properties & Effects</div>
-                            <span id="active-magic-count" style="font-size: 0.7rem; color: var(--text-muted);">0 active</span>
+                            <div style="font-size: var(--fs-xs); color: var(--accent-gold); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase; font-weight: bold;">Active Magical Properties & Effects</div>
+                            <span id="active-magic-count" style="font-size: var(--fs-xs); color: var(--text-muted);">0 active</span>
                         </div>
                         
                         <div id="paperdoll-effects-list" style="display: flex; flex-direction: column; gap: 8px;">
@@ -704,18 +721,18 @@
             <div class="card" style="display: flex; flex-direction: column; gap: 14px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
                     <h2 style="border: none; padding: 0; margin: 0;">Encumbrance & Movement</h2>
-                    <div id="encumbrance-badge" style="font-size: 0.75rem; font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase; font-weight: bold; padding: 4px 10px; border-radius: 2px; background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); border: 1px solid var(--good);">Unencumbered (120')</div>
+                    <div id="encumbrance-badge" style="font-size: var(--fs-xs); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase; font-weight: bold; padding: 4px 10px; border-radius: 2px; background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); border: 1px solid var(--good);">Unencumbered (120')</div>
                 </div>
 
                 <div>
-                    <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 6px;">
+                    <div style="display: flex; justify-content: space-between; font-size: var(--fs-sm); margin-bottom: 6px;">
                         <span style="color: var(--text-muted);">Carried Weight: <strong id="inv-total-weight" style="color: var(--accent-gold);">0</strong> cn</span>
                         <span style="color: var(--text-muted);">Max Capacity: <strong style="color: var(--text-main);">2400</strong> cn (0' move above 2400)</span>
                     </div>
                     <div style="background: var(--inset); border: 1px solid var(--border-color); height: 10px; border-radius: 2px; overflow: hidden;">
                         <div id="encumbrance-bar-fill" style="width: 0%; height: 100%; background: var(--good); transition: width 0.3s, background 0.3s;"></div>
                     </div>
-                    <div style="display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--text-muted); margin-top: 4px;">
+                    <div style="display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--text-muted); margin-top: 4px;">
                         <span>0–400: 120'</span>
                         <span>401–800: 90'</span>
                         <span>801–1200: 60'</span>
@@ -734,22 +751,22 @@
                 <div class="card" style="display: flex; flex-direction: column; gap: 12px; border-color: color-mix(in srgb, var(--accent-gold) 30%, transparent);">
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                         <div>
-                            <strong style="color: var(--accent-gold); font-size: 0.95rem; display: inline-flex; align-items: center; gap: 6px;"><span data-icon="pouch" data-size="18"></span> Carried Pouch</strong>
-                            <span style="font-size: 0.7rem; color: var(--text-muted); margin-left: 4px;">(weighs 1 cn/coin)</span>
+                            <strong style="color: var(--accent-gold); font-size: var(--fs-md); display: inline-flex; align-items: center; gap: 6px;"><span data-icon="pouch" data-size="18"></span> Carried Pouch</strong>
+                            <span style="font-size: var(--fs-xs); color: var(--text-muted); margin-left: 4px;">(weighs 1 cn/coin)</span>
                         </div>
                         <div style="display: flex; gap: 6px;">
-                            <button type="button" data-on-click="openMoneyWindow({ from: 'purse', to: 'vault' })" style="background: transparent; color: var(--accent-gold); border: 1px solid var(--accent-gold); padding: 2px 8px; border-radius: 2px; font-size: 0.7rem; cursor: pointer;" title="Move coins between the purse, the vault, bags of holding, mounts and the party treasury"><span data-icon="swap" data-size="14"></span> Move…</button>
-                            <button type="button" data-on-click="openMoneyWindow({ tab: 'spend', where: 'purse' })" style="background: transparent; color: var(--accent-gold); border: 1px solid var(--accent-gold); padding: 2px 8px; border-radius: 2px; font-size: 0.7rem; cursor: pointer;" title="Pay for something (change is given back) or add money you received; change coins"><span data-icon="coin" data-size="14"></span> Spend / receive</button>
-                            <button type="button" data-on-click="transferAllCoins('toVault')" style="background: transparent; color: var(--info); border: 1px solid var(--info); padding: 2px 8px; border-radius: 2px; font-size: 0.7rem; cursor: pointer;" title="Move all carried coins into Vault"><span data-icon="arrowRight" data-size="14"></span> All to Vault</button>
+                            <button type="button" data-on-click="openMoneyWindow({ from: 'purse', to: 'vault' })" class="btn btn-xs btn-accent" title="Move coins between the purse, the vault, bags of holding, mounts and the party treasury"><span data-icon="swap" data-size="14"></span> Move…</button>
+                            <button type="button" data-on-click="openMoneyWindow({ tab: 'spend', where: 'purse' })" class="btn btn-xs btn-accent" title="Pay for something (change is given back) or add money you received; change coins"><span data-icon="coin" data-size="14"></span> Spend / receive</button>
+                            <button type="button" data-on-click="transferAllCoins('toVault')" class="btn btn-xs btn-info" title="Move all carried coins into Vault"><span data-icon="arrowRight" data-size="14"></span> All to Vault</button>
                         </div>
                     </div>
 
                     <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;">
-                        <div><label style="font-size: 0.65rem; color: var(--text-muted);">CP</label><input type="number" id="coin-cp" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px;"></div>
-                        <div><label style="font-size: 0.65rem; color: var(--text-muted);">SP</label><input type="number" id="coin-sp" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px;"></div>
-                        <div><label style="font-size: 0.65rem; color: var(--text-muted);">EP</label><input type="number" id="coin-ep" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px;"></div>
-                        <div><label style="font-size: 0.65rem; color: var(--accent-gold); font-weight: bold;">GP</label><input type="number" id="coin-gp" class="stat-input" value="0" min="0" style="border: 1px solid var(--accent-gold); color: var(--accent-gold); padding: 4px; border-radius: 2px;"></div>
-                        <div><label style="font-size: 0.65rem; color: var(--info);">PP</label><input type="number" id="coin-pp" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); color: var(--info); padding: 4px; border-radius: 2px;"></div>
+                        <div><label for="coin-cp" style="font-size: var(--fs-xs); color: var(--text-muted);">CP</label><input type="number" id="coin-cp" aria-label="Copper pieces in the purse" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px;"></div>
+                        <div><label for="coin-sp" style="font-size: var(--fs-xs); color: var(--text-muted);">SP</label><input type="number" id="coin-sp" aria-label="Silver pieces in the purse" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px;"></div>
+                        <div><label for="coin-ep" style="font-size: var(--fs-xs); color: var(--text-muted);">EP</label><input type="number" id="coin-ep" aria-label="Electrum pieces in the purse" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px;"></div>
+                        <div><label for="coin-gp" style="font-size: var(--fs-xs); color: var(--accent-gold); font-weight: bold;">GP</label><input type="number" id="coin-gp" aria-label="Gold pieces in the purse" class="stat-input" value="0" min="0" style="border: 1px solid var(--accent-gold); color: var(--accent-gold); padding: 4px; border-radius: 2px;"></div>
+                        <div><label for="coin-pp" style="font-size: var(--fs-xs); color: var(--info);">PP</label><input type="number" id="coin-pp" aria-label="Platinum pieces in the purse" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); color: var(--info); padding: 4px; border-radius: 2px;"></div>
                     </div>
 
                     <div style="border-top: 1px solid color-mix(in srgb, var(--text-main) 5%, transparent); padding-top: 8px;">
@@ -762,21 +779,21 @@
                 <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                         <div>
-                            <strong style="color: var(--text-main); font-size: 0.95rem; display: inline-flex; align-items: center; gap: 6px;"><span data-icon="vault" data-size="18"></span> Vault / Stronghold</strong>
-                            <span style="font-size: 0.7rem; color: var(--good); margin-left: 4px;">(0 cn weight)</span>
+                            <strong style="color: var(--text-main); font-size: var(--fs-md); display: inline-flex; align-items: center; gap: 6px;"><span data-icon="vault" data-size="18"></span> Vault / Stronghold</strong>
+                            <span style="font-size: var(--fs-xs); color: var(--good); margin-left: 4px;">(0 cn weight)</span>
                         </div>
                         <div style="display: flex; gap: 6px;">
-                            <button type="button" data-on-click="openMoneyWindow({ from: 'vault', to: 'purse' })" style="background: transparent; color: var(--accent-gold); border: 1px solid var(--accent-gold); padding: 2px 8px; border-radius: 2px; font-size: 0.7rem; cursor: pointer;" title="Move coins between the vault, the purse, bags of holding, mounts and the party treasury"><span data-icon="swap" data-size="14"></span> Move…</button>
-                            <button type="button" data-on-click="transferAllCoins('toPouch')" style="background: transparent; color: var(--good); border: 1px solid var(--good); padding: 2px 8px; border-radius: 2px; font-size: 0.7rem; cursor: pointer;" title="Withdraw all coins into Pouch"><span data-icon="arrowLeft" data-size="14"></span> All to Pouch</button>
+                            <button type="button" data-on-click="openMoneyWindow({ from: 'vault', to: 'purse' })" class="btn btn-xs btn-accent" title="Move coins between the vault, the purse, bags of holding, mounts and the party treasury"><span data-icon="swap" data-size="14"></span> Move…</button>
+                            <button type="button" data-on-click="transferAllCoins('toPouch')" class="btn btn-xs btn-good" title="Withdraw all coins into Pouch"><span data-icon="arrowLeft" data-size="14"></span> All to Pouch</button>
                         </div>
                     </div>
 
                     <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;">
-                        <div><label style="font-size: 0.65rem; color: var(--text-muted);">CP</label><input type="number" id="vault-cp" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px;"></div>
-                        <div><label style="font-size: 0.65rem; color: var(--text-muted);">SP</label><input type="number" id="vault-sp" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px;"></div>
-                        <div><label style="font-size: 0.65rem; color: var(--text-muted);">EP</label><input type="number" id="vault-ep" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px;"></div>
-                        <div><label style="font-size: 0.65rem; color: var(--accent-gold); font-weight: bold;">GP</label><input type="number" id="vault-gp" class="stat-input" value="0" min="0" style="border: 1px solid var(--accent-gold); color: var(--accent-gold); padding: 4px; border-radius: 2px;"></div>
-                        <div><label style="font-size: 0.65rem; color: var(--info);">PP</label><input type="number" id="vault-pp" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); color: var(--info); padding: 4px; border-radius: 2px;"></div>
+                        <div><label for="vault-cp" style="font-size: var(--fs-xs); color: var(--text-muted);">CP</label><input type="number" id="vault-cp" aria-label="Copper pieces in the vault" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px;"></div>
+                        <div><label for="vault-sp" style="font-size: var(--fs-xs); color: var(--text-muted);">SP</label><input type="number" id="vault-sp" aria-label="Silver pieces in the vault" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px;"></div>
+                        <div><label for="vault-ep" style="font-size: var(--fs-xs); color: var(--text-muted);">EP</label><input type="number" id="vault-ep" aria-label="Electrum pieces in the vault" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); padding: 4px; border-radius: 2px;"></div>
+                        <div><label for="vault-gp" style="font-size: var(--fs-xs); color: var(--accent-gold); font-weight: bold;">GP</label><input type="number" id="vault-gp" aria-label="Gold pieces in the vault" class="stat-input" value="0" min="0" style="border: 1px solid var(--accent-gold); color: var(--accent-gold); padding: 4px; border-radius: 2px;"></div>
+                        <div><label for="vault-pp" style="font-size: var(--fs-xs); color: var(--info);">PP</label><input type="number" id="vault-pp" aria-label="Platinum pieces in the vault" class="stat-input" value="0" min="0" style="border: 1px solid var(--border-color); color: var(--info); padding: 4px; border-radius: 2px;"></div>
                     </div>
 
                     <div style="border-top: 1px solid color-mix(in srgb, var(--text-main) 5%, transparent); padding-top: 8px;">
@@ -789,12 +806,12 @@
 
             <!-- BAGS OF HOLDING -->
             <div class="card">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px;">
+                <div class="inv-sec-head" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <h2 style="border: none; padding: 0; margin: 0; display: inline-flex; align-items: center; gap: 6px;"><span data-icon="bag" data-size="20"></span> Bags of Holding</h2>
-                        <span style="font-size: 0.75rem; color: var(--text-muted);">(Holds up to 10,000 cn; weighs 600 cn full / <span id="boh-empty-cn">10</span> cn empty)</span>
+                        <span style="font-size: var(--fs-xs); color: var(--text-muted);">(Holds up to 10,000 cn; weighs 600 cn full / <span id="boh-empty-cn">10</span> cn empty)</span>
                     </div>
-                    <button type="button" data-on-click="addNewBagOfHolding()" style="background: transparent; color: var(--accent-gold); border: 1px solid var(--accent-gold); border-radius: 2px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; font-weight: 500;">+ Add Bag of Holding</button>
+                    <button type="button" data-on-click="addNewBagOfHolding()" class="btn btn-sm btn-accent">+ Add Bag of Holding</button>
                 </div>
                 <div id="bags-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px;">
                     <!-- Bag cards, drawn by js/inventory-containers.js -->
@@ -803,15 +820,15 @@
 
             <!-- MOUNTS & TRANSPORT -->
             <div class="card">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px;">
+                <div class="inv-sec-head" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <h2 style="border: none; padding: 0; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
                             <span data-icon="horse" data-size="20"></span>
                             Mounts & Beasts of Burden
                         </h2>
-                        <span style="font-size: 0.75rem; color: var(--text-muted);">(Carries party gear & coins; 0 cn on PC)</span>
+                        <span style="font-size: var(--fs-xs); color: var(--text-muted);">(Carries party gear & coins; 0 cn on PC)</span>
                     </div>
-                    <button type="button" data-on-click="openAddMountModal()" style="background: transparent; color: var(--accent-gold); border: 1px solid var(--accent-gold); border-radius: 2px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; font-weight: 500;">+ Add Mount / Cart</button>
+                    <button type="button" data-on-click="openAddMountModal()" class="btn btn-sm btn-accent">+ Add Mount / Cart</button>
                 </div>
                 <div id="mounts-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px;">
                     <!-- Mount cards, drawn by js/inventory-containers.js -->
@@ -843,17 +860,17 @@
 
             <!-- SECTION 1: WEAPONS AND AMMUNITION -->
             <div class="card">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px;">
+                <div class="inv-sec-head" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <h2 style="border: none; padding: 0; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
                             <span data-icon="sword" data-size="18"></span>
                             Weapons & Ammunition
                         </h2>
-                        <span style="font-size: 0.75rem; color: var(--text-muted);">(Weapons, quivers &amp; missiles)</span>
+                        <span style="font-size: var(--fs-xs); color: var(--text-muted);">(Weapons, quivers &amp; missiles)</span>
                     </div>
                     <div style="display: flex; gap: 6px;">
-                        <button type="button" data-on-click="openCatalogue('weapons')" style="background: transparent; color: var(--accent-gold); border: 1px solid var(--accent-gold); border-radius: 2px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; font-weight: 500;">Catalogue</button>
-                        <button type="button" data-on-click="openAddItemModal('weapon')" style="background: transparent; color: var(--accent-gold); border: 1px solid var(--accent-gold); border-radius: 2px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; font-weight: 500;">+ Add Weapon / Ammo</button>
+                        <button type="button" data-on-click="openCatalogue('weapons')" class="btn btn-sm btn-accent">Catalogue</button>
+                        <button type="button" data-on-click="openAddItemModal('weapon')" class="btn btn-sm btn-accent">+ Add Weapon / Ammo</button>
                     </div>
                 </div>
                 <div id="weapons-list" style="display: flex; flex-direction: column; gap: 8px;">
@@ -863,17 +880,17 @@
 
             <!-- SECTION 2: GEAR AND SUPPLIES -->
             <div class="card">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px;">
+                <div class="inv-sec-head" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <h2 style="border: none; padding: 0; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
                             <span data-icon="bag" data-size="18"></span>
                             Adventuring Gear & Equipment
                         </h2>
-                        <span style="font-size: 0.75rem; color: var(--text-muted);">(Tools, packs, rations & torches)</span>
+                        <span style="font-size: var(--fs-xs); color: var(--text-muted);">(Tools, packs, rations & torches)</span>
                     </div>
                     <div style="display: flex; gap: 6px;">
-                        <button type="button" data-on-click="openCatalogue('gear')" style="background: transparent; color: var(--accent-gold); border: 1px solid var(--accent-gold); border-radius: 2px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; font-weight: 500;">Catalogue</button>
-                        <button type="button" data-on-click="openAddItemModal('equipment')" style="background: transparent; color: var(--accent-gold); border: 1px solid var(--accent-gold); border-radius: 2px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; font-weight: 500;">+ Add Gear</button>
+                        <button type="button" data-on-click="openCatalogue('gear')" class="btn btn-sm btn-accent">Catalogue</button>
+                        <button type="button" data-on-click="openAddItemModal('equipment')" class="btn btn-sm btn-accent">+ Add Gear</button>
                     </div>
                 </div>
                 <div id="equipment-list" style="display: flex; flex-direction: column; gap: 8px;">
@@ -883,18 +900,18 @@
 
             <!-- MAGIC ITEMS: potions, scrolls, wands, rings and the rest (Rules Cyclopedia) -->
             <div class="card">
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px;">
+                <div class="inv-sec-head" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 14px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <h2 style="border: none; padding: 0; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
                             <span data-icon="flask" data-size="18"></span>
                             Magic Items
                         </h2>
-                        <span style="font-size: 0.75rem; color: var(--text-muted);">(<span id="magic-items-count">0 carried</span> · potions, scrolls, wands, rings, wondrous items)</span>
+                        <span style="font-size: var(--fs-xs); color: var(--text-muted);">(<span id="magic-items-count">0 carried</span> · potions, scrolls, wands, rings, wondrous items)</span>
                     </div>
                     <div style="display: flex; gap: 6px;">
-                        <button type="button" data-on-click="openCatalogue('magic')" style="background: transparent; color: var(--accent-gold); border: 1px solid var(--accent-gold); border-radius: 2px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; font-weight: 500;">Catalogue</button>
-                        <button type="button" data-on-click="openCatalogue('forge')" style="background: transparent; color: var(--accent-gold); border: 1px solid var(--accent-gold); border-radius: 2px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; font-weight: 500;" title="Making or commissioning an item: the Rules Cyclopedia's cost, time and chance of success">Make one (Magic forge)</button>
-                        <button type="button" data-on-click="openAddItemModal('worn', { magic: true })" style="background: transparent; color: var(--accent-gold); border: 1px solid var(--accent-gold); border-radius: 2px; padding: 4px 10px; font-size: 0.8rem; cursor: pointer; font-weight: 500;" title="Write down a magic item you found, bought or were given">+ Record a magic item</button>
+                        <button type="button" data-on-click="openCatalogue('magic')" class="btn btn-sm btn-accent">Catalogue</button>
+                        <button type="button" data-on-click="openCatalogue('forge')" class="btn btn-sm btn-accent" title="Making or commissioning an item: the Rules Cyclopedia's cost, time and chance of success">Make one (Magic forge)</button>
+                        <button type="button" data-on-click="openAddItemModal('worn', { magic: true })" class="btn btn-sm btn-accent" title="Write down a magic item you found, bought or were given">+ Record a magic item</button>
                     </div>
                 </div>
                 <div id="magic-items-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
@@ -928,7 +945,7 @@
                     <h2>Army Units</h2>
                     <div class="panel-head-tools" id="army-tools-slot"></div>
                 </div>
-                <p class="sub-caption">Units rated for the BATTLESYSTEM game: figures and their ratio, Attack Rating, Base Morale and Discipline follow from the unit's creatures, armour and weapons. Hover a number to see how it was worked out.</p>
+                <p class="sub-caption" data-help="army-intro">Units rated for the BATTLESYSTEM game: figures and their ratio, Attack Rating, Base Morale and Discipline follow from the unit's creatures, armour and weapons. Hover a number to see how it was worked out.</p>
                 <div id="army-units">
                     <!-- Filled by renderArmyUnits() -->
                 </div>
@@ -963,7 +980,7 @@
                                     <img id="portrait-img" src="" alt="Portrait" style="display: none; width: 100%; height: 100%; object-fit: cover;">
                                     <div id="portrait-placeholder" style="display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text-muted); padding: 8px; text-align: center;">
                                         <span data-icon="portrait" data-size="28"></span>
-                                        <span style="font-size: 0.65rem; font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;">Upload Portrait</span>
+                                        <span style="font-size: var(--fs-xs); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;">Upload Portrait</span>
                                     </div>
                                 </div>
                                 <button type="button" id="portrait-remove-btn" class="btn btn-sm bio-img-remove" data-on-click="removePortrait()" style="display: none;">Remove image</button>
@@ -981,27 +998,27 @@
                             </div>
 
                             <div style="flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0;">
-                                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 8px;">
                                     <div>
-                                        <label style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Age:</label>
+                                        <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Age:</label>
                                         <input type="text" id="bio-age" class="stat-input" placeholder="25" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; width: 100%;">
                                     </div>
                                     <div>
-                                        <label style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Gender:</label>
+                                        <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Gender:</label>
                                         <input type="text" id="bio-gender" class="stat-input" placeholder="M / F" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; width: 100%;">
                                     </div>
                                     <div>
-                                        <label style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Height:</label>
+                                        <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Height:</label>
                                         <input type="text" id="bio-height" class="stat-input" placeholder="5'10&quot;" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; width: 100%;">
                                     </div>
                                     <div>
-                                        <label style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Weight:</label>
+                                        <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Weight:</label>
                                         <input type="text" id="bio-weight" class="stat-input" placeholder="170 lbs" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; width: 100%;">
                                     </div>
                                 </div>
 
                                 <div class="bio-birthday">
-                                    <label for="bio-bday-day" style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Birthday:</label>
+                                    <label for="bio-bday-day" style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Birthday:</label>
                                     <div class="bio-bday-row">
                                         <select id="bio-bday-day" class="stat-input" aria-label="Day of birth"><option value="">Day</option></select>
                                         <select id="bio-bday-month" class="stat-input" aria-label="Month of birth"><option value="">Month</option></select>
@@ -1014,41 +1031,41 @@
 
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                                     <div>
-                                        <label style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Homeland / Origin:</label>
+                                        <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Homeland / Origin:</label>
                                         <input type="text" id="bio-homeland" class="stat-input" placeholder="e.g. Karameikos, Glantri" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; text-align: left; width: 100%;">
                                     </div>
                                     <div>
-                                        <label style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Deity / Philosophy:</label>
+                                        <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Deity / Philosophy:</label>
                                         <input type="text" id="bio-deity" class="stat-input" placeholder="e.g. Asterius" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; text-align: left; width: 100%;">
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Languages Known:</label>
+                                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Languages Known:</label>
                                     <textarea id="bio-languages" class="stat-input bio-grow" rows="1" placeholder="Common, Alignment, Elvish..." aria-label="Languages known" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; text-align: left; width: 100%;"></textarea>
                                     <div id="bio-languages-hint" class="sub-caption" style="margin-top: 3px;"></div>
                                 </div>
 
                                 <div style="flex: 1; display: flex; flex-direction: column;">
-                                    <label style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Family &amp; Relations:</label>
-                                    <textarea id="bio-family" class="stat-input" placeholder="Parents, siblings, spouse, children, heirs, sworn kin..." style="flex: 1; border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; min-height: 60px; resize: vertical; font-size: 0.8rem; line-height: 1.4;"></textarea>
+                                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Family &amp; Relations:</label>
+                                    <textarea id="bio-family" class="stat-input" placeholder="Parents, siblings, spouse, children, heirs, sworn kin..." style="flex: 1; border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; min-height: 60px; resize: vertical; font-size: var(--fs-sm); line-height: 1.4;"></textarea>
                                 </div>
                             </div>
                         </div>
 
                         <div>
-                            <label style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Visual Appearance &amp; Distinctive Marks:</label>
-                            <textarea id="bio-appearance" class="stat-input" placeholder="Hair, eyes, scars, attire, crest..." style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; min-height: 65px; resize: vertical; font-size: 0.8rem; line-height: 1.4;"></textarea>
+                            <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Visual Appearance &amp; Distinctive Marks:</label>
+                            <textarea id="bio-appearance" class="stat-input" placeholder="Hair, eyes, scars, attire, crest..." style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; min-height: 65px; resize: vertical; font-size: var(--fs-sm); line-height: 1.4;"></textarea>
                         </div>
 
                         <div>
-                            <label style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Personality Traits, Beliefs &amp; Quirks:</label>
-                            <textarea id="bio-personality" class="stat-input" placeholder="Ideals, flaws, habits..." style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; min-height: 65px; resize: vertical; font-size: 0.8rem; line-height: 1.4;"></textarea>
+                            <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Personality Traits, Beliefs &amp; Quirks:</label>
+                            <textarea id="bio-personality" class="stat-input" placeholder="Ideals, flaws, habits..." style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; min-height: 65px; resize: vertical; font-size: var(--fs-sm); line-height: 1.4;"></textarea>
                         </div>
 
                         <div>
-                            <label style="font-size: 0.65rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Background &amp; Backstory:</label>
-                            <textarea id="bio-backstory" class="stat-input" placeholder="Lineage, former profession, adventurer's call..." style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; min-height: 85px; resize: vertical; font-size: 0.8rem; line-height: 1.4;"></textarea>
+                            <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Background &amp; Backstory:</label>
+                            <textarea id="bio-backstory" class="stat-input" placeholder="Lineage, former profession, adventurer's call..." style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; min-height: 85px; resize: vertical; font-size: var(--fs-sm); line-height: 1.4;"></textarea>
                         </div>
                     </div>
 
@@ -1125,7 +1142,21 @@
             <label class="mag-field"><span class="eyebrow">Duration</span><input type="text" id="new-spell-duration" class="stat-input mag-input" placeholder="e.g. 2d6 turns, instantaneous"></label>
             <label class="mag-field"><span class="eyebrow">Effect</span><input type="text" id="new-spell-effect" class="stat-input mag-input" placeholder="e.g. one door, gate or portal"></label>
             <label class="mag-field"><span class="eyebrow">Description</span><textarea id="new-spell-desc" class="stat-input mag-input" style="resize: vertical; min-height: 80px;"></textarea></label>
-        <label id="new-spell-researched-row" class="arc-check" style="display: none; font-size: 0.85rem;" title="GAZ3 p. 66: 10% of the gold spent on each spell discovered is added to your library"><input type="checkbox" id="new-spell-researched"> I researched it: add 10% of its cost (1,000 gp × level) to my library</label>
+            <!-- At a glance (js/spell-facts.js): shown as tags under the spell's name, exactly as written -->
+            <fieldset class="mag-glance-fields">
+                <legend>At a glance (optional: shown as tags under the name)</legend>
+                <label class="mag-field"><span class="eyebrow">Damage</span><input type="text" id="new-spell-f-damage" class="stat-input mag-input" placeholder="e.g. 1d6 fire per level"></label>
+                <label class="mag-field"><span class="eyebrow">Heals</span><input type="text" id="new-spell-f-heal" class="stat-input mag-input" placeholder="e.g. 2d6+2"></label>
+                <label class="mag-field"><span class="eyebrow">Saving throw</span><select id="new-spell-f-save" class="stat-input mag-input">
+                    <option value="">None given</option><option value="none">No saving throw</option><option value="death ray or poison">Death ray, poison</option><option value="wands">Magic wands</option><option value="paralysis or turn to stone">Paralysis, stone</option><option value="dragon breath">Dragon breath</option><option value="spells">Rod, staff, spell</option>
+                </select></label>
+                <label class="mag-field"><span class="eyebrow">A successful save</span><select id="new-spell-f-result" class="stat-input mag-input">
+                    <option value="negates">Negates it</option><option value="half">Halves it</option><option value="">Other (see the description)</option>
+                </select></label>
+                <label class="mag-field"><span class="eyebrow">Bonus or penalty</span><input type="text" id="new-spell-f-mods" class="stat-input mag-input" placeholder="e.g. +2 attack and damage; -1 morale"></label>
+                <label class="mag-field"><span class="eyebrow">Reverse (if any)</span><input type="text" id="new-spell-f-reverse" class="stat-input mag-input" placeholder="e.g. Cause Light Wounds"></label>
+            </fieldset>
+        <label id="new-spell-researched-row" class="arc-check" style="display: none; font-size: var(--fs-sm);" title="GAZ3 p. 66: 10% of the gold spent on each spell discovered is added to your library"><input type="checkbox" id="new-spell-researched"> I researched it: add 10% of its cost (1,000 gp × level) to my library</label>
             <div style="display: flex; justify-content: flex-end; gap: 12px;">
                 <button type="button" class="btn btn-sm" data-on-click="closeSpellModal()">Cancel</button>
                 <button type="button" id="custom-spell-save" class="btn btn-sm btn-accent" data-on-click="saveCustomSpell()">Save spell</button>
@@ -1146,7 +1177,7 @@
                 <div id="compendium-list" class="mag-comp-list" aria-label="Compendium spells"></div>
                 <div id="compendium-preview" class="mag-comp-preview" aria-live="polite"></div>
             </div>
-            <label id="compendium-researched-row" class="arc-check" style="display: none; font-size: 0.85rem;" title="GAZ3 p. 66: 10% of the gold spent on each spell discovered is added to your library"><input type="checkbox" id="compendium-researched"> I researched it: add 10% of its cost (1,000 gp × level) to my library</label>
+            <label id="compendium-researched-row" class="arc-check" style="display: none; font-size: var(--fs-sm);" title="GAZ3 p. 66: 10% of the gold spent on each spell discovered is added to your library"><input type="checkbox" id="compendium-researched"> I researched it: add 10% of its cost (1,000 gp × level) to my library</label>
             <div style="display: flex; justify-content: flex-end; gap: 12px;">
                 <button type="button" class="btn btn-sm" data-on-click="closeCompendiumModal()">Cancel</button>
                 <button type="button" id="compendium-add" class="btn btn-sm btn-accent" data-on-click="addSpellFromCompendium()" disabled>Add</button>
@@ -1158,28 +1189,28 @@
     <div id="loot-calc-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--overlay); z-index: 1000; justify-content: center; align-items: center;">
         <div class="card" style="width: 440px; display: flex; flex-direction: column; gap: 16px;">
             <h2 style="margin-bottom: 0;">Treasure & Coin Calculator</h2>
-            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: -8px;">Converts all denominations to Gold Piece Value (1 GP = 1 XP).</div>
+            <div style="font-size: var(--fs-sm); color: var(--text-muted); margin-top: -8px;">Converts all denominations to Gold Piece Value (1 GP = 1 XP).<span id="loot-for"></span></div>
             
             <!-- Coins -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                 <div>
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Copper (100 CP = 1 GP)</label>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Copper (100 CP = 1 GP)</label>
                     <input type="number" id="loot-cp" class="stat-input" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left;" placeholder="0" min="0">
                 </div>
                 <div>
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Silver (10 SP = 1 GP)</label>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Silver (10 SP = 1 GP)</label>
                     <input type="number" id="loot-sp" class="stat-input" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left;" placeholder="0" min="0">
                 </div>
                 <div>
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Electrum (2 EP = 1 GP)</label>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Electrum (2 EP = 1 GP)</label>
                     <input type="number" id="loot-ep" class="stat-input" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left;" placeholder="0" min="0">
                 </div>
                 <div>
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Gold Pieces (GP)</label>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Gold Pieces (GP)</label>
                     <input type="number" id="loot-gp" class="stat-input" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left;" placeholder="0" min="0">
                 </div>
                 <div>
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Platinum (1 PP = 5 GP)</label>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Platinum (1 PP = 5 GP)</label>
                     <input type="number" id="loot-pp" class="stat-input" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left;" placeholder="0" min="0">
                 </div>
             </div>
@@ -1187,7 +1218,7 @@
             <!-- Gems and art objects -->
             <div style="border-top: 1px solid var(--border-color); padding-top: 10px; display: flex; flex-direction: column; gap: 8px;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <label style="font-size: 0.8rem; color: var(--accent-gold); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;">Personal Claimed Gems & Art (Not split)</label>
+                    <label style="font-size: var(--fs-sm); color: var(--accent-gold); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600;">Personal Claimed Gems & Art (Not split)</label>
                     <button type="button" class="btn btn-sm" data-on-click="addLootItemRow()">+ Add item</button>
                 </div>
                 <div id="loot-items-container" style="display: flex; flex-direction: column; gap: 6px; max-height: 140px; overflow-y: auto; padding-right: 4px;">
@@ -1197,22 +1228,22 @@
 
             <!-- Sharing the coins with the party -->
             <div style="border-top: 1px solid var(--border-color); padding-top: 12px; display: flex; justify-content: space-between; align-items: center;">
-                <label style="font-size: 0.85rem; color: var(--text-muted);">Number of Adventurers (Coin Split):</label>
+                <label for="loot-party-pcs" style="font-size: var(--fs-sm); color: var(--text-muted);">Number of Adventurers (Coin Split):</label>
                 <input type="number" id="loot-party-pcs" class="stat-input" style="border: 1px solid var(--border-color); padding: 4px 8px; width: 70px; border-radius: 2px; text-align: center;" value="4" min="1">
             </div>
 
             <!-- Result: share of coins + coins left over + the character's own XP -->
             <div style="background: var(--inset); border: 1px solid var(--border-color); border-radius: 2px; padding: 10px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center;">
                 <div style="border-right: 1px solid var(--border-color); padding-right: 6px;">
-                    <div style="font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Coin Share (Each)</div>
+                    <div style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Coin Share (Each)</div>
                     <div id="loot-calc-coin-share" style="font-family: var(--font-headings); font-size: 1.3rem; color: var(--text-main); font-weight: bold;">0 GP</div>
                 </div>
                 <div style="border-right: 1px solid var(--border-color); padding-right: 6px;">
-                    <div style="font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Coin Remainder</div>
+                    <div style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Coin Remainder</div>
                     <div id="loot-calc-remainder" style="font-family: var(--font-headings); font-size: 1.3rem; color: var(--text-muted); font-weight: bold;">0 GP</div>
                 </div>
                 <div>
-                    <div style="font-size: 0.7rem; color: var(--accent-gold); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase; font-weight: bold;">Your Total XP</div>
+                    <div style="font-size: var(--fs-xs); color: var(--accent-gold); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase; font-weight: bold;">Your Total XP</div>
                     <div id="loot-calc-total" style="font-family: var(--font-headings); font-size: 1.3rem; color: var(--accent-gold); font-weight: bold;">0 GP</div>
                 </div>
             </div>
@@ -1244,7 +1275,7 @@
             </div>
             <!-- Built by renderItemForm() in inventory.js: the kind of item first, then only the fields that kind uses. -->
             <div id="item-form-body" class="item-form-body"></div>
-            <div id="item-modal-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: 0.75rem;"></div>
+            <div id="item-modal-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: var(--fs-xs);"></div>
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
                 <button type="button" class="btn btn-sm" data-on-click="invCloseItemModalAsk()">Cancel</button>
                 <button type="button" class="btn btn-sm btn-accent" id="item-modal-save" data-on-click="saveInventoryItem()">Add item</button>
@@ -1257,13 +1288,13 @@
         <div class="card" style="width: 400px; display: flex; flex-direction: column; gap: 14px;" data-on-click="event.stopPropagation();">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                 <h2 id="weapon-modal-title" style="border: none; padding: 0; margin: 0;">Learn a weapon</h2>
-                <button type="button" data-on-click="closeAddWeaponModal()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; line-height: 1;" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
+                <button type="button" data-on-click="closeAddWeaponModal()" class="icon-btn" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
             </div>
             
             <div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Select Weapon:</label>
-                    <label style="font-size: 0.7rem; color: var(--text-muted); display: flex; align-items: center; gap: 4px; cursor: pointer;">
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;" for="weapon-select">Select Weapon:</label>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); display: flex; align-items: center; gap: 4px; cursor: pointer;">
                         <input type="checkbox" id="weapon-ignore-class-filter" data-on-change="populateWeaponSelectOptions()"> Show all
                     </label>
                 </div>
@@ -1276,15 +1307,15 @@
                 <label class="wpn-mode-opt"><input type="radio" name="weapon-add-mode" id="weapon-mode-direct" value="direct" data-on-change="setWeaponAddMode('direct')"> <span><strong>Add directly</strong><span class="sub-caption">Set its rank now, without training</span></span></label>
             </div>
             <div id="weapon-rank-group">
-                <label for="weapon-rank-select" style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Rank</label>
+                <label for="weapon-rank-select" style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Rank</label>
                 <select id="weapon-rank-select" class="stat-input" data-on-change="updateWeaponCostPreview()" style="border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left; width: 100%; margin-top: 4px;">
                 </select>
             </div>
-            <div id="weapon-cost-preview" style="font-size: 0.8rem; color: var(--accent-gold);">Costs 1 weapon feat</div>
+            <div id="weapon-cost-preview" style="font-size: var(--fs-sm); color: var(--accent-gold);">Costs 1 weapon feat</div>
 
             <div id="weapon-modal-hint" class="sub-caption" style="margin: 0;"></div>
             <!-- Shown when the choice is not allowed -->
-            <div id="weapon-modal-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 8px; border-radius: 2px; font-size: 0.8rem; line-height: 1.3;"></div>
+            <div id="weapon-modal-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 8px; border-radius: 2px; font-size: var(--fs-sm); line-height: 1.3;"></div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
                 <button type="button" class="btn btn-sm" data-on-click="closeAddWeaponModal()">Cancel</button>
@@ -1299,39 +1330,39 @@
         <div class="card" style="width: 360px; display: flex; flex-direction: column; gap: 12px;" data-on-click="event.stopPropagation();">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                 <h2 style="border: none; padding: 0; margin: 0; font-size: 1.1rem;">Learn General Skill</h2>
-                <button type="button" data-on-click="closeAddSkillModal()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; line-height: 1;" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
+                <button type="button" data-on-click="closeAddSkillModal()" class="icon-btn" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
             </div>
 
             <!-- Switch: from the list / homebrew -->
-            <div style="display: flex; background: var(--inset); border: 1px solid var(--border-color); border-radius: 2px; padding: 2px;">
-                <button type="button" id="skill-tab-standard" data-on-click="setSkillModalMode('standard')" style="flex: 1; background: var(--accent-gold); color: var(--on-accent); border: none; padding: 4px 8px; font-size: 0.75rem; font-weight: bold; border-radius: 2px; cursor: pointer;">From the books</button>
-                <button type="button" id="skill-tab-custom" data-on-click="setSkillModalMode('custom')" style="flex: 1; background: transparent; color: var(--text-muted); border: none; padding: 4px 8px; font-size: 0.75rem; font-weight: bold; border-radius: 2px; cursor: pointer;">+ Homebrew</button>
+            <div class="segmented segmented-fill" role="group">
+                <button type="button" id="skill-tab-standard" data-on-click="setSkillModalMode('standard')" class="on" aria-pressed="true">From the books</button>
+                <button type="button" id="skill-tab-custom" data-on-click="setSkillModalMode('custom')" aria-pressed="false">+ Homebrew</button>
             </div>
 
             <!-- A skill from the list -->
             <div id="skill-mode-standard-fields" style="display: flex; flex-direction: column; gap: 10px;">
                 <div>
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Select Skill:</label>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;" for="skill-select">Select Skill:</label>
                     <input type="search" id="skill-select-search" class="stat-input select-search" placeholder="Search skills…" autocomplete="off" data-on-input="filterSelectOptions('skill-select', this.value)" aria-label="Search skills">
                     <select id="skill-select" class="stat-input" data-on-change="onSkillSelectionChange()" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; margin-top: 2px;">
                     </select>
                 </div>
                 <div id="skill-spec-group" style="display: none;">
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;" id="skill-spec-label">Specialization:</label>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;" id="skill-spec-label">Specialization:</label>
                     <input type="text" id="skill-spec-input" class="stat-input" placeholder="e.g. Painting, Forest, Elven" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; margin-top: 2px;">
                 </div>
-                <div id="skill-info-preview" style="background: var(--inset); border-left: 2px solid var(--accent-gold); padding: 6px 8px; font-size: 0.75rem; color: var(--text-muted); line-height: 1.35; max-height: 120px; overflow-y: auto;">
+                <div id="skill-info-preview" style="background: var(--inset); border-left: 2px solid var(--accent-gold); padding: 6px 8px; font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.35; max-height: 120px; overflow-y: auto;">
                 </div>
             </div>
 
             <!-- A homebrew skill -->
             <div id="skill-mode-custom-fields" style="display: none; flex-direction: column; gap: 10px;">
                 <div>
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Skill Name:</label>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Skill Name:</label>
                     <input type="text" id="custom-skill-name" class="stat-input" placeholder="e.g. Herbalism, Sailing" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; margin-top: 2px;">
                 </div>
                 <div>
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Key Ability:</label>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Key Ability:</label>
                     <select id="custom-skill-ability" class="stat-input" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; margin-top: 2px;">
                         <option value="strength">Strength (STR)</option>
                         <option value="dexterity">Dexterity (DEX)</option>
@@ -1342,19 +1373,19 @@
                     </select>
                 </div>
                 <div>
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Short Description (optional):</label>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Short Description (optional):</label>
                     <input type="text" id="custom-skill-desc" class="stat-input" placeholder="Brief effect or rule note" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; margin-top: 2px;">
                 </div>
             </div>
 
-            <label style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem;"><input type="checkbox" id="skill-granted-free" data-on-change="showGrantedSource(this.checked)"> Granted free (does not use a skill slot)</label>
+            <label style="display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm);"><input type="checkbox" id="skill-granted-free" data-on-change="showGrantedSource(this.checked)"> Granted free (does not use a skill slot)</label>
             <input type="text" id="skill-granted-source" class="stat-input" placeholder="Granted by: race, class, background, DM award..." maxlength="60" style="display: none; border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%;">
 
-            <div id="skill-modal-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: 0.75rem;"></div>
+            <div id="skill-modal-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: var(--fs-xs);"></div>
 
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
-                <button type="button" data-on-click="closeAddSkillModal()" style="background: transparent; color: var(--text-main); border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 2px; cursor: pointer; font-size: 0.85rem;">Cancel</button>
-                <button type="button" data-on-click="saveCharacterSkill()" style="background: var(--accent-gold); color: var(--on-accent); border: none; padding: 6px 14px; border-radius: 2px; cursor: pointer; font-weight: bold; font-size: 0.85rem;">Learn Skill</button>
+                <button type="button" data-on-click="closeAddSkillModal()" class="btn btn-sm">Cancel</button>
+                <button type="button" data-on-click="saveCharacterSkill()" class="btn btn-sm btn-primary">Learn Skill</button>
             </div>
         </div>
     </div>
@@ -1364,23 +1395,23 @@
         <div class="card" style="width: 360px; display: flex; flex-direction: column; gap: 12px;" data-on-click="event.stopPropagation();">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                 <h2 style="border: none; padding: 0; margin: 0; font-size: 1.1rem;">Transfer Currency</h2>
-                <button type="button" data-on-click="closeCoinTransferModal()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; line-height: 1;" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
+                <button type="button" data-on-click="closeCoinTransferModal()" class="icon-btn" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
             </div>
 
             <!-- Which way -->
             <div>
-                <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Direction:</label>
-                <div style="display: flex; background: var(--inset); border: 1px solid var(--border-color); border-radius: 2px; padding: 2px; margin-top: 2px;">
-                    <button type="button" id="transfer-dir-deposit" data-on-click="setTransferDirection('deposit')" style="flex: 1; background: var(--accent-gold); color: var(--on-accent); border: none; padding: 5px; font-size: 0.75rem; font-weight: bold; border-radius: 2px; cursor: pointer;">Pouch <span data-icon="arrowRight" data-size="14"></span> Vault</button>
-                    <button type="button" id="transfer-dir-withdraw" data-on-click="setTransferDirection('withdraw')" style="flex: 1; background: transparent; color: var(--text-muted); border: none; padding: 5px; font-size: 0.75rem; font-weight: bold; border-radius: 2px; cursor: pointer;">Vault <span data-icon="arrowRight" data-size="14"></span> Pouch</button>
+                <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Direction:</label>
+                <div class="segmented segmented-fill" role="group" style="margin-top: 2px;">
+                    <button type="button" id="transfer-dir-deposit" data-on-click="setTransferDirection('deposit')" class="on" aria-pressed="true">Pouch <span data-icon="arrowRight" data-size="14"></span> Vault</button>
+                    <button type="button" id="transfer-dir-withdraw" data-on-click="setTransferDirection('withdraw')" aria-pressed="false">Vault <span data-icon="arrowRight" data-size="14"></span> Pouch</button>
                 </div>
             </div>
 
             <!-- Which coin -->
             <div>
                 <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Denomination:</label>
-                    <span id="transfer-source-balance" style="font-size: 0.75rem; color: var(--accent-gold);">Available: 0</span>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Denomination:</label>
+                    <span id="transfer-source-balance" style="font-size: var(--fs-xs); color: var(--accent-gold);">Available: 0</span>
                 </div>
                 <select id="transfer-coin-select" class="stat-input" data-on-change="updateTransferBalancePreview()" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; margin-top: 2px;">
                     <option value="gp" selected>Gold Pieces (GP)</option>
@@ -1393,21 +1424,21 @@
 
             <!-- How many, with quick amounts -->
             <div>
-                <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Amount:</label>
+                <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Amount:</label>
                 <input type="number" id="transfer-amount-input" class="stat-input" value="10" min="1" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; width: 100%; margin-top: 2px; text-align: left;">
                 <div style="display: flex; gap: 4px; margin-top: 6px;">
-                    <button type="button" data-on-click="setTransferAmountPreset(10)" style="flex: 1; background: color-mix(in srgb, var(--text-main) 5%, transparent); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 2px; padding: 2px 4px; font-size: 0.7rem; cursor: pointer;">+10</button>
-                    <button type="button" data-on-click="setTransferAmountPreset(50)" style="flex: 1; background: color-mix(in srgb, var(--text-main) 5%, transparent); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 2px; padding: 2px 4px; font-size: 0.7rem; cursor: pointer;">+50</button>
-                    <button type="button" data-on-click="setTransferAmountPreset(100)" style="flex: 1; background: color-mix(in srgb, var(--text-main) 5%, transparent); border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 2px; padding: 2px 4px; font-size: 0.7rem; cursor: pointer;">+100</button>
-                    <button type="button" data-on-click="setTransferMaxAmount()" style="flex: 1; background: color-mix(in srgb, var(--accent-gold) 15%, transparent); border: 1px solid var(--accent-gold); color: var(--accent-gold); border-radius: 2px; padding: 2px 4px; font-size: 0.7rem; font-weight: bold; cursor: pointer;">Max</button>
+                    <button type="button" data-on-click="setTransferAmountPreset(10)" class="btn btn-xs btn-grow">+10</button>
+                    <button type="button" data-on-click="setTransferAmountPreset(50)" class="btn btn-xs btn-grow">+50</button>
+                    <button type="button" data-on-click="setTransferAmountPreset(100)" class="btn btn-xs btn-grow">+100</button>
+                    <button type="button" data-on-click="setTransferMaxAmount()" class="btn btn-xs btn-accent btn-grow">Max</button>
                 </div>
             </div>
 
-            <div id="transfer-modal-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: 0.75rem;"></div>
+            <div id="transfer-modal-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: var(--fs-xs);"></div>
 
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
-                <button type="button" data-on-click="closeCoinTransferModal()" style="background: transparent; color: var(--text-main); border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 2px; cursor: pointer; font-size: 0.85rem;">Cancel</button>
-                <button type="button" data-on-click="executeCoinTransfer()" style="background: var(--accent-gold); color: var(--on-accent); border: none; padding: 6px 14px; border-radius: 2px; cursor: pointer; font-weight: bold; font-size: 0.85rem;">Transfer</button>
+                <button type="button" data-on-click="closeCoinTransferModal()" class="btn btn-sm">Cancel</button>
+                <button type="button" data-on-click="executeCoinTransfer()" class="btn btn-sm btn-primary">Transfer</button>
             </div>
         </div>
     </div>
@@ -1417,30 +1448,30 @@
         <div class="card" style="width: 340px; display: flex; flex-direction: column; gap: 12px;" data-on-click="event.stopPropagation();">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                 <h2 style="border: none; padding: 0; margin: 0; font-size: 1.05rem;" id="valuable-transfer-title">Transfer Valuables</h2>
-                <button type="button" data-on-click="closeValuableTransferModal()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; line-height: 1;" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
+                <button type="button" data-on-click="closeValuableTransferModal()" class="icon-btn" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
             </div>
 
             <div style="background: var(--inset); border: 1px solid var(--border-color); border-radius: 2px; padding: 8px 10px;">
-                <div id="valuable-transfer-item-name" style="color: var(--accent-gold); font-weight: bold; font-size: 0.9rem;">Diamond</div>
-                <div id="valuable-transfer-direction-text" style="color: var(--text-muted); font-size: 0.75rem; margin-top: 2px;">Moving from Pouch to Vault</div>
+                <div id="valuable-transfer-item-name" style="color: var(--accent-gold); font-weight: bold; font-size: var(--fs-md);">Diamond</div>
+                <div id="valuable-transfer-direction-text" style="color: var(--text-muted); font-size: var(--fs-xs); margin-top: 2px;">Moving from Pouch to Vault</div>
             </div>
 
             <div>
                 <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Quantity to Move:</label>
-                    <span id="valuable-transfer-avail-badge" style="font-size: 0.75rem; color: var(--accent-gold);">Available: 1</span>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Quantity to Move:</label>
+                    <span id="valuable-transfer-avail-badge" style="font-size: var(--fs-xs); color: var(--accent-gold);">Available: 1</span>
                 </div>
                 <div style="display: flex; gap: 6px; margin-top: 4px;">
                     <input type="number" id="valuable-transfer-qty-input" class="stat-input" value="1" min="1" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; flex: 1; text-align: left;">
-                    <button type="button" data-on-click="setValuableTransferMax()" style="background: color-mix(in srgb, var(--accent-gold) 15%, transparent); border: 1px solid var(--accent-gold); color: var(--accent-gold); border-radius: 2px; padding: 0 12px; font-size: 0.75rem; font-weight: bold; cursor: pointer;">Max</button>
+                    <button type="button" data-on-click="setValuableTransferMax()" class="btn btn-xs btn-accent">Max</button>
                 </div>
             </div>
 
-            <div id="valuable-transfer-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: 0.75rem;"></div>
+            <div id="valuable-transfer-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: var(--fs-xs);"></div>
 
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
-                <button type="button" data-on-click="closeValuableTransferModal()" style="background: transparent; color: var(--text-main); border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 2px; cursor: pointer; font-size: 0.85rem;">Cancel</button>
-                <button type="button" data-on-click="executeValuableTransfer()" style="background: var(--accent-gold); color: var(--on-accent); border: none; padding: 6px 14px; border-radius: 2px; cursor: pointer; font-weight: bold; font-size: 0.85rem;">Transfer</button>
+                <button type="button" data-on-click="closeValuableTransferModal()" class="btn btn-sm">Cancel</button>
+                <button type="button" data-on-click="executeValuableTransfer()" class="btn btn-sm btn-primary">Transfer</button>
             </div>
         </div>
     </div>
@@ -1450,19 +1481,19 @@
         <div class="card" style="width: 340px; display: flex; flex-direction: column; gap: 12px;" data-on-click="event.stopPropagation();">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                 <h2 style="border: none; padding: 0; margin: 0; font-size: 1.05rem;" id="bag-coin-title">Bag of Holding Coins</h2>
-                <button type="button" data-on-click="closeBagCoinModal()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; line-height: 1;" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
+                <button type="button" data-on-click="closeBagCoinModal()" class="icon-btn" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
             </div>
             <div>
-                <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Action:</label>
-                <div style="display: flex; background: var(--inset); border: 1px solid var(--border-color); border-radius: 2px; padding: 2px; margin-top: 2px;">
-                    <button type="button" id="bag-dir-in" data-on-click="setBagCoinDirection('in')" style="flex: 1; background: var(--accent-gold); color: var(--on-accent); border: none; padding: 4px; font-size: 0.75rem; font-weight: bold; border-radius: 2px; cursor: pointer;">Pouch <span data-icon="arrowRight" data-size="14"></span> Bag</button>
-                    <button type="button" id="bag-dir-out" data-on-click="setBagCoinDirection('out')" style="flex: 1; background: transparent; color: var(--text-muted); border: none; padding: 4px; font-size: 0.75rem; font-weight: bold; border-radius: 2px; cursor: pointer;">Bag <span data-icon="arrowRight" data-size="14"></span> Pouch</button>
+                <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Action:</label>
+                <div class="segmented segmented-fill" role="group" style="margin-top: 2px;">
+                    <button type="button" id="bag-dir-in" data-on-click="setBagCoinDirection('in')" class="on" aria-pressed="true">Pouch <span data-icon="arrowRight" data-size="14"></span> Bag</button>
+                    <button type="button" id="bag-dir-out" data-on-click="setBagCoinDirection('out')" aria-pressed="false">Bag <span data-icon="arrowRight" data-size="14"></span> Pouch</button>
                 </div>
             </div>
             <div>
                 <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Coin Type:</label>
-                    <span id="bag-coin-available" style="font-size: 0.75rem; color: var(--accent-gold);">Available: 0</span>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Coin Type:</label>
+                    <span id="bag-coin-available" style="font-size: var(--fs-xs); color: var(--accent-gold);">Available: 0</span>
                 </div>
                 <select id="bag-coin-select" class="stat-input" data-on-change="updateBagCoinPreview()" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; margin-top: 2px;">
                     <option value="gp" selected>Gold Pieces (GP)</option>
@@ -1473,13 +1504,13 @@
                 </select>
             </div>
             <div>
-                <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Amount:</label>
+                <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Amount:</label>
                 <input type="number" id="bag-coin-amount" class="stat-input" value="100" min="1" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; width: 100%; margin-top: 2px; text-align: left;">
             </div>
-            <div id="bag-coin-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: 0.75rem;"></div>
+            <div id="bag-coin-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: var(--fs-xs);"></div>
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
-                <button type="button" data-on-click="closeBagCoinModal()" style="background: transparent; color: var(--text-main); border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 2px; cursor: pointer; font-size: 0.85rem;">Cancel</button>
-                <button type="button" data-on-click="executeBagCoinTransfer()" style="background: var(--accent-gold); color: var(--on-accent); border: none; padding: 6px 14px; border-radius: 2px; cursor: pointer; font-weight: bold; font-size: 0.85rem;">Transfer</button>
+                <button type="button" data-on-click="closeBagCoinModal()" class="btn btn-sm">Cancel</button>
+                <button type="button" data-on-click="executeBagCoinTransfer()" class="btn btn-sm btn-primary">Transfer</button>
             </div>
         </div>
     </div>  
@@ -1489,10 +1520,10 @@
         <div class="card pd-modal-card" role="dialog" aria-modal="true" aria-labelledby="paperdoll-modal-title" data-on-click="event.stopPropagation();">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                 <h2 style="border: none; padding: 0; margin: 0; font-size: 1.1rem;" id="paperdoll-modal-title">Equip</h2>
-                <button type="button" data-on-click="closePaperdollModal()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; line-height: 1;" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
+                <button type="button" data-on-click="closePaperdollModal()" class="icon-btn" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
             </div>
 
-            <div id="paperdoll-modal-warning" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px 8px; border-radius: 2px; font-size: 0.75rem; line-height: 1.3;"></div>
+            <div id="paperdoll-modal-warning" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px 8px; border-radius: 2px; font-size: var(--fs-xs); line-height: 1.3;"></div>
 
             <div id="paperdoll-options-container" style="display: flex; flex-direction: column; gap: 6px;">
                 <!-- What can go in the slot -->
@@ -1511,14 +1542,14 @@
         <div class="card" style="width: 360px; display: flex; flex-direction: column; gap: 12px;" data-on-click="event.stopPropagation();">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                 <h2 style="border: none; padding: 0; margin: 0; font-size: 1.05rem;">Add Mount / Beast of Burden</h2>
-                <button type="button" data-on-click="closeAddMountModal()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; line-height: 1;" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
+                <button type="button" data-on-click="closeAddMountModal()" class="icon-btn" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
             </div>
             <div>
-                <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Name / Label:</label>
+                <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Name / Label:</label>
                 <input type="text" id="mount-name-input" class="stat-input" placeholder="e.g. Barnaby the Mule, Chestnut" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; margin-top: 2px;">
             </div>
             <div>
-                <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Type (Rules Cyclopedia p.68):</label>
+                <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Type (Rules Cyclopedia p.68):</label>
                 <select id="mount-type-select" class="stat-input" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; margin-top: 2px;">
                     <option value="mule">Mule (3,000 / 6,000 cn)</option>
                     <option value="riding_horse" selected>Riding Horse (3,000 / 6,000 cn)</option>
@@ -1528,10 +1559,10 @@
                     <option value="wagon">Wagon with Team (15,000 / 25,000 cn)</option>
                 </select>
             </div>
-            <div id="mount-modal-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: 0.75rem;"></div>
+            <div id="mount-modal-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: var(--fs-xs);"></div>
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
-                <button type="button" data-on-click="closeAddMountModal()" style="background: transparent; color: var(--text-main); border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 2px; cursor: pointer; font-size: 0.85rem;">Cancel</button>
-                <button type="button" data-on-click="saveNewMount()" style="background: var(--accent-gold); color: var(--on-accent); border: none; padding: 6px 14px; border-radius: 2px; cursor: pointer; font-weight: bold; font-size: 0.85rem;">Add to Party</button>
+                <button type="button" data-on-click="closeAddMountModal()" class="btn btn-sm">Cancel</button>
+                <button type="button" data-on-click="saveNewMount()" class="btn btn-sm btn-primary">Add to Party</button>
             </div>
         </div>
     </div>
@@ -1541,19 +1572,19 @@
         <div class="card" style="width: 340px; display: flex; flex-direction: column; gap: 12px;" data-on-click="event.stopPropagation();">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                 <h2 style="border: none; padding: 0; margin: 0; font-size: 1.05rem;" id="mount-coin-title">Saddlebag Coins</h2>
-                <button type="button" data-on-click="closeMountCoinModal()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2rem; line-height: 1;" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
+                <button type="button" data-on-click="closeMountCoinModal()" class="icon-btn" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
             </div>
             <div>
-                <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Action:</label>
-                <div style="display: flex; background: var(--inset); border: 1px solid var(--border-color); border-radius: 2px; padding: 2px; margin-top: 2px;">
-                    <button type="button" id="mount-dir-in" data-on-click="setMountCoinDirection('in')" style="flex: 1; background: var(--accent-gold); color: var(--on-accent); border: none; padding: 4px; font-size: 0.75rem; font-weight: bold; border-radius: 2px; cursor: pointer;">Pouch <span data-icon="arrowRight" data-size="14"></span> Mount</button>
-                    <button type="button" id="mount-dir-out" data-on-click="setMountCoinDirection('out')" style="flex: 1; background: transparent; color: var(--text-muted); border: none; padding: 4px; font-size: 0.75rem; font-weight: bold; border-radius: 2px; cursor: pointer;">Mount <span data-icon="arrowRight" data-size="14"></span> Pouch</button>
+                <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Action:</label>
+                <div class="segmented segmented-fill" role="group" style="margin-top: 2px;">
+                    <button type="button" id="mount-dir-in" data-on-click="setMountCoinDirection('in')" class="on" aria-pressed="true">Pouch <span data-icon="arrowRight" data-size="14"></span> Mount</button>
+                    <button type="button" id="mount-dir-out" data-on-click="setMountCoinDirection('out')" aria-pressed="false">Mount <span data-icon="arrowRight" data-size="14"></span> Pouch</button>
                 </div>
             </div>
             <div>
                 <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                    <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Coin Type:</label>
-                    <span id="mount-coin-available" style="font-size: 0.75rem; color: var(--accent-gold);">Available: 0</span>
+                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Coin Type:</label>
+                    <span id="mount-coin-available" style="font-size: var(--fs-xs); color: var(--accent-gold);">Available: 0</span>
                 </div>
                 <select id="mount-coin-select" class="stat-input" data-on-change="updateMountCoinPreview()" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; margin-top: 2px;">
                     <option value="gp" selected>Gold Pieces (GP)</option>
@@ -1564,13 +1595,13 @@
                 </select>
             </div>
             <div>
-                <label style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Amount:</label>
+                <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Amount:</label>
                 <input type="number" id="mount-coin-amount" class="stat-input" value="100" min="1" style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; width: 100%; margin-top: 2px; text-align: left;">
             </div>
-            <div id="mount-coin-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: 0.75rem;"></div>
+            <div id="mount-coin-error" style="display: none; background: color-mix(in srgb, var(--danger) 15%, transparent); border: 1px solid var(--danger); color: var(--danger); padding: 6px; border-radius: 2px; font-size: var(--fs-xs);"></div>
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px;">
-                <button type="button" data-on-click="closeMountCoinModal()" style="background: transparent; color: var(--text-main); border: 1px solid var(--border-color); padding: 6px 14px; border-radius: 2px; cursor: pointer; font-size: 0.85rem;">Cancel</button>
-                <button type="button" data-on-click="executeMountCoinTransfer()" style="background: var(--accent-gold); color: var(--on-accent); border: none; padding: 6px 14px; border-radius: 2px; cursor: pointer; font-weight: bold; font-size: 0.85rem;">Transfer</button>
+                <button type="button" data-on-click="closeMountCoinModal()" class="btn btn-sm">Cancel</button>
+                <button type="button" data-on-click="executeMountCoinTransfer()" class="btn btn-sm btn-primary">Transfer</button>
             </div>
         </div>
     </div>
@@ -1611,7 +1642,7 @@
             </div>
 
             <div style="flex: 1; display: flex; flex-direction: column; min-height: 0;">
-                <textarea id="journal-entry-content" class="stat-input" placeholder="Write session notes, dialogue, loot, events, plans..." style="flex: 1; border: 1px solid var(--border-color); padding: 10px; border-radius: 2px; text-align: left; width: 100%; resize: none; font-size: 0.85rem; line-height: 1.5; font-family: var(--font-body); box-sizing: border-box;"></textarea>
+                <textarea id="journal-entry-content" class="stat-input" placeholder="Write session notes, dialogue, loot, events, plans..." style="flex: 1; border: 1px solid var(--border-color); padding: 10px; border-radius: 2px; text-align: left; width: 100%; resize: none; font-size: var(--fs-sm); line-height: 1.5; font-family: var(--font-body); box-sizing: border-box;"></textarea>
                 <div id="journal-entry-preview" class="note-markup nj-preview-pane" style="display: none;"></div>
             </div>
 
@@ -1674,7 +1705,7 @@
         <div class="card" style="width: 560px; max-width: calc(100vw - 32px); max-height: 80vh; display: flex; flex-direction: column; gap: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
                 <h2 style="border: none; padding: 0; margin: 0; font-size: 1.1rem; display: inline-flex; align-items: center; gap: 8px;"><span data-icon="hourglass" data-size="18"></span> Version History</h2>
-                <button type="button" data-on-click="closeHistoryModal()" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer;" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
+                <button type="button" data-on-click="closeHistoryModal()" class="icon-btn" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
             </div>
             <p class="sub-caption" style="margin: 0;">Earlier saves of this character, newest first. A restore point is kept every 10 minutes while you edit (the last 40 are kept). Restoring keeps the current version as a restore point too.</p>
             <div id="history-list" class="chronicle-list" style="overflow-y: auto; min-height: 80px;"></div>

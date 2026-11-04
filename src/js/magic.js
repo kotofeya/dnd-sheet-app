@@ -11,6 +11,8 @@ import { hasDivineCasting } from './character-rules.js';
 import { addResearchedSpellToLibrary, libraryCanTakeResearch } from './arcana-research.js';
 import { renderDailyUses } from './everyday.js';
 import { drawingFor, patchHtml } from './morph.js';
+import { findSnippetHtml, matchesWords, searchList } from './search.js';
+import { SPELL_FILTERS, perLevelText, spellFactsCached, spellGlanceHtml, spellHas, spellTextHtml } from './spell-facts.js';
 
 export const CLASS_PROFICIENCIES_DATA = {
     'Fighter': { armor: 'Any armour (Leather, Scale, Chain, Banded, Plate, Suit)', shields: true, weapons: 'Any weapons' },
@@ -44,7 +46,7 @@ export function renderClassProficiencies() {
     if (patron && (className === 'Cleric' || hasDivineCasting(currentCharacter))) {
         // "None (allowed all bludgeoning weapons)" reads better as "no favoured weapon; allows ...".
         const text = String(patron.weaponsText || patron.weapons || '').replace(/^None\s*\(allow(?:ed|s)?\s+(.*)\)\s*$/i, 'No favoured weapon; allows $1');
-        if (text) weaponsText += `<br><span style="color: var(--accent-gold); font-size: 0.8rem;" title="Codex Immortalis: favoured weapon, and the weapons this Immortal also allows">${getIcon('star', 12)} Patron (${escapeHtml(currentCharacter.deity)}): <strong>${escapeHtml(text)}</strong></span>`;
+        if (text) weaponsText += `<br><span style="color: var(--accent-gold); font-size: var(--fs-sm);" title="Codex Immortalis: favoured weapon, and the weapons this Immortal also allows">${getIcon('star', 12)} Patron (${escapeHtml(currentCharacter.deity)}): <strong>${escapeHtml(text)}</strong></span>`;
     }
 
     patchHtml(weaponEl, weaponsText);
@@ -62,7 +64,7 @@ export function updateClassFeaturesDisplay() {
     subList.innerHTML = '';
 
     if (!currentCharacter) {
-        mainList.innerHTML = '<div style="color: var(--text-muted); font-size: 0.9rem;">Select or create a character to view abilities.</div>';
+        mainList.innerHTML = '<div style="color: var(--text-muted); font-size: var(--fs-md);">Select or create a character to view abilities.</div>';
         subCard.style.display = 'none';
         renderSpellbook({ type: null, effectiveLevel: 0, maxSpellLevel: 0 }, 'spellbook-section');
         renderSpellbook({ type: null, effectiveLevel: 0, maxSpellLevel: 0 }, 'spellbook-section-option');
@@ -413,6 +415,14 @@ export function openSpellModal(spellId) {
     safeSetVal('new-spell-duration', spell ? spell.duration || '' : '');
     safeSetVal('new-spell-effect', spell ? spell.effect || '' : '');
     safeSetVal('new-spell-desc', spell ? spell.description || '' : '');
+    // At a glance: the facts written on the spell (js/spell-facts.js).
+    const sf = (spell && spell.facts) || {};
+    safeSetVal('new-spell-f-damage', sf.damage || '');
+    safeSetVal('new-spell-f-heal', sf.heal || '');
+    safeSetVal('new-spell-f-save', sf.save || '');
+    safeSetVal('new-spell-f-result', sf.saveResult ?? 'negates');
+    safeSetVal('new-spell-f-mods', sf.mods || '');
+    safeSetVal('new-spell-f-reverse', sf.reverse || '');
     showResearchedOption('new-spell-researched', !spell);
     const card = modal.querySelector('.card');
     if (typeof watchFormEdits === 'function') { watchFormEdits(card); resetFormEdits(card); }
@@ -453,6 +463,12 @@ export async function saveCustomSpell() {
     const duration = document.getElementById('new-spell-duration').value.trim();
     const effect = document.getElementById('new-spell-effect').value.trim();
     const desc = document.getElementById('new-spell-desc').value.trim();
+    const fv = id => String(/** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value || '').trim();
+    /** @type {any} */
+    const facts = { damage: fv('new-spell-f-damage'), heal: fv('new-spell-f-heal'), save: fv('new-spell-f-save'), saveResult: fv('new-spell-f-result'), mods: fv('new-spell-f-mods'), reverse: fv('new-spell-f-reverse') };
+    if (!facts.save) delete facts.saveResult;
+    Object.keys(facts).forEach(k => { if (!facts[k]) delete facts[k]; });
+    const factsOrNone = Object.keys(facts).length ? facts : undefined;
 
     if (!name) { await sheetAlert('The spell needs a name.'); document.getElementById('new-spell-name')?.focus(); return; }
     if (!currentCharacter.spellbook) currentCharacter.spellbook = { knownSpellIds: [], customSpells: [], preparedSpells: {} };
@@ -468,6 +484,7 @@ export async function saveCustomSpell() {
             if (book.castSpells) delete book.castSpells[existing.id];
         }
         Object.assign(existing, { name, level, range, duration, effect, description: desc });
+        if (factsOrNone) existing.facts = factsOrNone; else delete existing.facts;
         closeSpellModal();
         debouncedSave();
         renderSpellbooks();
@@ -481,7 +498,8 @@ export async function saveCustomSpell() {
     const newId = 'custom_' + Date.now();
     currentCharacter.spellbook.customSpells.push({
         id: newId,
-        name, level, casterType, range, duration, effect, description: desc, isCustom: true
+        name, level, casterType, range, duration, effect, description: desc, isCustom: true,
+        ...(factsOrNone ? { facts: factsOrNone } : {})
     });
     if (researchedOptionChecked('new-spell-researched') && typeof addResearchedSpellToLibrary === 'function') addResearchedSpellToLibrary(name, level, newId);
     
@@ -510,11 +528,10 @@ export function openCompendiumModal() {
 export function renderCompendiumList() {
     const list = document.getElementById('compendium-list');
     if (!list) return;
-    const q = String(document.getElementById('compendium-search')?.value || '').trim().toLowerCase();
+    const q = String(document.getElementById('compendium-search')?.value || '').trim();
     const all = magCompendiumSpells();
-    // Names first; only when no name matches, look in the descriptions too.
-    const byName = q ? all.filter(s => String(s.name).toLowerCase().includes(q)) : all;
-    const shown = byName.length || !q ? byName : all.filter(s => String(s.description || '').toLowerCase().includes(q));
+    // The sheet's search (js/search.js): every word somewhere in the spell, names that match first.
+    const shown = searchList(all, s => s.name, spellSearchTexts, q);
     if (magCompendiumPick && !shown.some(s => s.id === magCompendiumPick)) magCompendiumPick = null;
     if (!all.length) list.innerHTML = '<div class="ledger-note">Every compendium spell is already in your spellbook.</div>';
     else if (!shown.length) patchHtml(list, `<div class="ledger-note">No spell matches “${escapeHtml(q)}”.</div>`);
@@ -607,6 +624,38 @@ export function setSpellbookView(key, preparedOnly) {
     renderSpellbooks();
 }
 
+// One line per spell (name, key number, save) or the full view, per spellbook; saved with the character.
+export function magOneLine(book, key) {
+    return Boolean(book && book.lineView && typeof book.lineView === 'object' && book.lineView[key] === 'one');
+}
+export function setSpellLineView(key, one) {
+    if (!currentCharacter) return;
+    if (!currentCharacter.spellbook) currentCharacter.spellbook = { knownSpellIds: [], customSpells: [], preparedSpells: {} };
+    const book = currentCharacter.spellbook;
+    if (!book.lineView || typeof book.lineView !== 'object') book.lineView = {};
+    book.lineView[key] = one ? 'one' : 'full';
+    debouncedSave();
+    renderSpellbooks();
+}
+// A reversible spell prepared as its reverse (Cure Light Wounds as Cause Light Wounds): the sheet shows the
+// reverse's name and numbers, here and in the "at the table" panel. Saved with the character.
+export function toggleSpellReversed(spellId) {
+    if (!currentCharacter) return;
+    if (!currentCharacter.spellbook) currentCharacter.spellbook = { knownSpellIds: [], customSpells: [], preparedSpells: {} };
+    const book = currentCharacter.spellbook;
+    if (!book.reversedSpells || typeof book.reversedSpells !== 'object') book.reversedSpells = {};
+    if (book.reversedSpells[spellId]) delete book.reversedSpells[spellId]; else book.reversedSpells[spellId] = true;
+    debouncedSave();
+    renderSpellbooks();
+}
+// Search (js/search.js): every word typed must appear somewhere in the spell (name, text, effect,
+// range or duration); when they are not all in the name, the bit of the text where they were found.
+const spellSearchTexts = s => [s.name, s.description, s.effect, s.range, s.duration];
+export function spellMatchesSearch(s, q) { return matchesWords(spellSearchTexts(s), q); }
+export function spellSearchSnippet(s, q) {
+    return findSnippetHtml(s.name, [s.description, s.effect, s.range, s.duration], q, { cls: 'mag-find', title: "Found in the spell's text" });
+}
+
 // Spell descriptions the player has opened, per spellbook, so they stay open when the book is redrawn.
 export const magOpenSpells = {};
 export let magOpenOwner = null;               // the character those open spells belong to
@@ -659,6 +708,7 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
     const preparedOnlyChoice = magPreparedOnly(book, key, anyPrepared);
     const preparedOnly = preparedOnlyChoice && locked && !spellQuery;
     const openSet = magOpenSet(key);
+    const oneLine = magOneLine(book, key);
     let hiddenCount = 0;
 
     for (let lvl = 1; lvl <= maxSpellLevel; lvl++) {
@@ -676,8 +726,11 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
         const fullTitle = combo ? 'Not enough spell levels left for another spell of this level' : `All ${levelWord.toLowerCase()}-level slots are used`;
 
         // Search box: show only matching spells (counts and slots still include every spell).
-        let shownOfLevel = spellQuery ? spellsOfLevel.filter(s => `${s.name} ${s.description || ''} ${s.effect || ''}`.toLowerCase().includes(spellQuery)) : spellsOfLevel;
-        if (spellQuery && !shownOfLevel.length) continue;
+        let shownOfLevel = searchList(spellsOfLevel, s => s.name, spellSearchTexts, spellQuery);
+        // Quick filter: does damage, heals, allows a save... (js/spell-facts.js).
+        const spellKind = spellFilter[key] || '';
+        if (spellKind) shownOfLevel = shownOfLevel.filter(s => spellHas(s, spellKind));
+        if ((spellQuery || spellKind) && !shownOfLevel.length) continue;
         if (preparedOnly) {
             const before = shownOfLevel.length;
             shownOfLevel = shownOfLevel.filter(s => (prepMap[s.id] || 0) > 0);
@@ -698,11 +751,14 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
                 }).join('')}</div>`
                 : '';
             const allSpent = count > 0 && cast >= count;
-            const rangeHtml = s.range ? `<div><span style="color: var(--text-main);">Range:</span> ${escapeHtml(s.range)}</div>` : '';
-            const durationHtml = s.duration ? `<div><span style="color: var(--text-main);">Duration:</span> ${escapeHtml(s.duration)}</div>` : '';
-            const effectHtml = s.effect ? `<div><span style="color: var(--text-main);">Effect:</span> ${escapeHtml(s.effect)}</div>` : '';
+            // Range, duration and effect as written, with any "per level" number worked out for this caster.
+            const casterLvl = Number(profile.effectiveLevel) || 0;
+            const metaLine = (label, v) => { if (!v) return ''; const w = perLevelText(v, casterLvl); return `<div><span class="mag-meta-label">${label}</span> ${escapeHtml(v)}${w !== v ? ` <span class="sf-lv" title="At caster level ${casterLvl}">= ${escapeHtml(w)}</span>` : ''}</div>`; };
+            const rangeHtml = metaLine('Range', s.range);
+            const durationHtml = metaLine('Duration', s.duration);
+            const effectHtml = metaLine('Effect', s.effect);
             const metaBlock = (rangeHtml || durationHtml || effectHtml) 
-                ? `<div style="margin-bottom: 8px; font-family: var(--font-headings); font-size: 0.85rem; color: var(--text-muted);">${rangeHtml}${durationHtml}${effectHtml}</div>` 
+                ? `<div class="mag-meta-block">${rangeHtml}${durationHtml}${effectHtml}</div>` 
                 : '';
 
             const isDeletable = s.isCustom || (profile.type === 'arcane' && book.knownSpellIds && book.knownSpellIds.includes(s.id));
@@ -713,24 +769,35 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
                 ? `<button type="button" class="btn btn-sm btn-danger" data-on-click="deleteSpell('${jsStr(s.id)}', ${Boolean(s.isCustom)})">Remove ${nameText}</button>`
                 : '';
             const plusDisabled = isTierFull;
+            // Reversed (prepared as its reverse): the reverse's name and numbers are shown.
+            const revName = spellFactsCached(s).reverse;
+            const isRev = Boolean(revName && book.reversedSpells && book.reversedSpells[s.id]);
+            const glanceOpts = { level: casterLvl, reversed: isRev, revAction: revName ? `toggleSpellReversed('${jsStr(s.id)}')` : '' };
+            const shownName = isRev ? `${escapeHtml(revName)} <span class="mag-rev-of">(${nameText} reversed)</span>` : nameText;
+            const findHtml = spellQuery ? spellSearchSnippet(s, spellQuery) : '';
 
             return `
-            <div class="mag-spell${count > 0 ? ' prepared' : ''}${allSpent ? ' spent' : ''}">
+            <div class="mag-spell${count > 0 ? ' prepared' : ''}${allSpent ? ' spent' : ''}${oneLine ? ' one-line' : ''}${isRev ? ' reversed' : ''}">
                 <div class="mag-spell-head">
-                    <button type="button" class="mag-spell-name" data-on-click="toggleSpellDetails('${jsStr(s.id)}', '${jsStr(key)}')" aria-expanded="${isOpen}" aria-controls="${detailsId}">
-                        ${nameText}${s.isCustom ? ` <span class="mag-custom-mark" title="Custom spell">${getIcon('star', 12)}</span>` : ''}${s.grantedBy ? `<span class="patron-spell-tag" title="${escapeHtml(s.grantNote || '')}">${getIcon('candle', 11)}</span>` : ''}
+                    <div class="mag-spell-main">
+                    <button type="button" class="mag-spell-name" data-on-click="toggleSpellDetails('${jsStr(s.id)}', '${jsStr(key)}')" aria-expanded="${isOpen}" aria-controls="${detailsId}"${oneLine ? ' title="Show the full spell"' : ''}>
+                        ${shownName}${s.isCustom ? ` <span class="mag-custom-mark" title="Custom spell">${getIcon('star', 12)}</span>` : ''}${s.grantedBy ? `<span class="patron-spell-tag" title="${escapeHtml(s.grantNote || '')}">${getIcon('candle', 11)}</span>` : ''}
                     </button>
+                    ${spellGlanceHtml(s, { ...glanceOpts, oneLine })}
+                    ${pipsHtml}
+                    ${findHtml}
+                    </div>
                     <div class="mag-prep" role="group" aria-label="Prepared copies of ${nameText}">
                         <button type="button" class="mag-prep-btn" data-on-click="adjustPreparedSpell('${jsStr(s.id)}', ${lvl}, -1, ${slotCount}, '${jsStr(key)}')" ${count > 0 ? '' : 'disabled'} title="Prepare one fewer" aria-label="Prepare one fewer ${nameText}">−</button>
                         <span class="mag-prep-count" aria-label="${count} prepared">${count}</span>
                         <button type="button" class="mag-prep-btn" data-on-click="adjustPreparedSpell('${jsStr(s.id)}', ${lvl}, 1, ${slotCount}, '${jsStr(key)}')" ${plusDisabled ? `disabled title="${fullTitle}"` : 'title="Prepare one more"'} aria-label="Prepare one more ${nameText}">+</button>
                     </div>
                 </div>
-                ${pipsHtml}
                 <div id="${detailsId}" class="mag-spell-details" style="display: ${isOpen ? 'block' : 'none'};">
+                    ${oneLine ? spellGlanceHtml(s, { level: casterLvl, reversed: isRev }) : ''}
                     ${s.grantNote ? `<div class="patron-spell-note">${escapeHtml(s.grantNote)}</div>` : ''}
                     ${metaBlock}
-                    <div style="color: var(--text-muted); font-size: 0.8rem; line-height: 1.4; white-space: pre-wrap;">${escapeHtml(s.description)}</div>
+                    <div class="mag-spell-text">${spellTextHtml(s.description, casterLvl)}</div>
                     ${s.source ? `<div class="patron-spell-src">${escapeHtml(s.source)}</div>` : ''}
                     ${editBtnHtml || deleteBtnHtml ? `<div class="mag-spell-actions">${editBtnHtml}${deleteBtnHtml}</div>` : ''}
                 </div>
@@ -742,7 +809,7 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
             <div style="border: 1px solid ${isTierFull ? 'var(--accent-gold-dim)' : 'var(--border-color)'}; border-radius: 2px; padding: 10px; background: color-mix(in srgb, var(--text-main) 3%, transparent);">
                 <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
                     <span class="note-col-title">${levelWord} Level</span>
-                    <span style="font-size: 0.75rem; color: ${isTierFull ? 'var(--good)' : 'var(--text-muted)'}; font-family: var(--font-ui);">${slotText}${totalPreparedInTier ? ` · ${totalPreparedInTier - castInTier} left` : ''}</span>
+                    <span style="font-size: var(--fs-xs); color: ${isTierFull ? 'var(--good)' : 'var(--text-muted)'}; font-family: var(--font-ui);">${slotText}${totalPreparedInTier ? ` · ${totalPreparedInTier - castInTier} left` : ''}</span>
                 </div>
                 ${spellsListHtml || (preparedOnly ? '<div class="ledger-note mag-none">None prepared</div>' : '')}
             </div>
@@ -771,7 +838,7 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
                 <button type="button" class="btn btn-sm${locked ? '' : ' btn-danger'}" data-on-click="toggleSpellbookLock()" title="${locked ? 'Unlock to add, edit or remove spells' : 'Lock the spellbook against changes'}">
                     ${locked ? `${getIcon('unlock', 13)} Unlock to edit` : `${getIcon('lock', 13)} Lock`}
                 </button>
-                <button type="button" class="btn btn-sm" data-on-click="refillSpellbook('${jsStr(key)}')" title="Marks every prepared spell in this book ready again without moving the calendar. To rest and move the calendar, use + Day or Rest a day: they refill spells too.">Refill (no time passes)</button>
+                <button type="button" class="btn btn-sm" data-on-click="refillSpellbook('${jsStr(key)}')" title="Marks every prepared spell in this book ready again without moving the calendar. When days pass on the calendar (+ Day, + Week, Rest a day, Pass time), spells are ready again by themselves.">Refill (no time passes)</button>
                 ${compendiumBtn}
                 ${customSpellBtn}
             </div>
@@ -783,12 +850,14 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
             ${combo ? `<span title="Spell Combination: any mix of spell levels up to your total">Spell levels <strong>${levelsUsed} / ${capacity}</strong></span>` : ''}
             ${preparedTotal ? `<span>Spells left today <strong>${preparedTotal - castTotal} / ${preparedTotal}</strong></span>` : ''}
             <label class="list-search"><input type="search" id="spell-search-${key}" placeholder="Search spells…" value="${escapeHtml(spellSearchText[key] || '')}" autocomplete="off" data-on-input="setSpellSearch('${jsStr(key)}', this.value)" data-on-keydown="if (event.key === 'Escape' && this.value) { event.preventDefault(); this.value = ''; setSpellSearch('${jsStr(key)}', ''); }" aria-label="Search spells"></label>
+            <label class="spell-sort">Show <select class="stat-input" data-on-change="setSpellFilter('${jsStr(key)}', this.value)" aria-label="Show only spells that…">${SPELL_FILTERS.map(([v, l]) => `<option value="${v}" ${v === (spellFilter[key] || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
             <label class="spell-sort">Sort <select class="stat-input" data-on-change="setSpellSort(this.value)" aria-label="Sort spells">${SPELL_SORTS.map(o => `<option value="${o.value}" ${o.value === spellSort ? 'selected' : ''}>${o.label}</option>`).join('')}</select></label>
+            <span class="segmented mag-view" role="group" aria-label="Spell list view"><button type="button" class="${oneLine ? '' : 'on'}" aria-pressed="${!oneLine}" data-on-click="setSpellLineView('${jsStr(key)}', false)" title="Each spell with its range, duration and every tag">Full</button><button type="button" class="${oneLine ? 'on' : ''}" aria-pressed="${oneLine}" data-on-click="setSpellLineView('${jsStr(key)}', true)" title="One line per spell: its key number and save. Click a name for the rest.">One line</button></span>
             <label class="spell-sort mag-prep-only" title="${locked ? 'Hide spells with no prepared copies' : 'Every spell is shown while the book is unlocked'}"><input type="checkbox" ${preparedOnlyChoice ? 'checked' : ''} ${locked ? '' : 'disabled'} data-on-change="setSpellbookView('${jsStr(key)}', this.checked)"> Prepared only</label>
         </div>
         ${hiddenNote}
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;">
-            ${tiersHtml || (spellQuery ? `<div class="ledger-note">No spell matches “${escapeHtml(spellSearchText[key])}”.</div>` : '')}
+        <div class="mag-tiers${oneLine ? ' one-line' : ''}">
+            ${tiersHtml || (spellQuery || spellFilter[key] ? `<div class="ledger-note">No spell matches${spellQuery ? ` “${escapeHtml(spellSearchText[key])}”` : ''}${spellFilter[key] ? ` (showing: ${escapeHtml((SPELL_FILTERS.find(x => x[0] === spellFilter[key]) || ['', ''])[1].toLowerCase())})` : ''}.</div>` : '')}
         </div>
     `);
 }
@@ -796,6 +865,12 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
 // Spellbook search box, one per spellbook (not saved). The book is redrawn as you type,
 // so the box gets its focus and cursor back afterwards.
 export const spellSearchText = {};
+// Quick filter per spellbook (not saved): '', 'damage', 'heal', 'save', 'mods', 'reverse'.
+export const spellFilter = {};
+export function setSpellFilter(key, value) {
+    spellFilter[key] = String(value || '');
+    renderSpellbooks();
+}
 export function setSpellSearch(key, text) {
     spellSearchText[key] = String(text || '');
     renderSpellbooks();
@@ -1121,13 +1196,14 @@ export function renderThiefSkills() {
             <div class="stat-box">
                 <span class="name">${escapeHtml(a.name)}</span>
                 <span class="big">${a.value}%</span>
-                ${a.note ? `<span class="sub" style="font-size: 0.85rem;">${escapeHtml(a.note)}</span>` : ''}
+                ${a.note ? `<span class="sub" style="font-size: var(--fs-sm);">${escapeHtml(a.note)}</span>` : ''}
             </div>
         `).join(''));
 }
 
 // The functions the page's controls may call (js/actions.js).
 registerActions({
+    setSpellFilter, setSpellLineView, toggleSpellReversed,
     renderClassProficiencies, updateClassFeaturesDisplay, chivalricLevel, pc2NamedSpells,
     getSpellsForProfile, withPatronSpells, itemUseRowText, getCasterProfile, getCasterProfiles,
     getProfileByKey, renderSpellbooks, openSpellModal, showResearchedOption, researchedOptionChecked,
