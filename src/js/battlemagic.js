@@ -210,7 +210,7 @@ export function renderBattleMagic() {
                     <span>${escapeHtml(effect || '—')}</span>
                 </div>`;
             }).join('')}
-        </div>` : `<div class="ledger-note" style="padding: 8px 0;">${bmShowAll ? 'No spells in your spellbook yet.' : 'No spells prepared. Show all your spells, or prepare some on the Class Abilities tab.'}</div>`;
+        </div>` : `<div class="ledger-note" style="padding: 8px 0;">${bmShowAll ? 'No spells in your spellbook yet.' : 'No spells prepared. Show all your spells, or prepare some in Spellbook.'}</div>`;
 
     patchHtml(box, `
         <div class="bm-tools"><label class="arc-check"><input type="checkbox" ${bmShowAll ? 'checked' : ''} data-on-change="setBattleSpellsAll(this.checked)"> Show all my spells, not only the prepared ones</label></div>

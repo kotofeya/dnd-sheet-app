@@ -1,9 +1,12 @@
+import { warriorClass, warriorProgress } from './warrior-rules.js';
+import { campaignRule } from './campaign-rules.js';
 // js/arcana-rules.js — the rules behind the Arcana tab (GAZ3 The Principalities of Glantri, the
 // Rules Cyclopedia and the house rule for enchanting): the wizard's arcana record, the secret
 // crafts' circles and chances, the Great School, the library, research chances and costs, and
 // enchanting prices. No drawing here: js/arcana.js shows and edits it; the tables are in
 // js/arcana-data.js.
 
+import { getEffectiveScore } from './paperdoll.js';
 import { registerActions } from './actions.js';
 import { clampInt } from './state.js';
 import { getCasterProfiles } from './magic.js';
@@ -48,6 +51,7 @@ export function isArcaneCharacter(character = currentCharacter) {
 }
 
 export function arcaneLevel() {
+    if (warriorClass(currentCharacter) && !warriorProgress(currentCharacter).level) return 0;
     const p = arcaneProfile();
     return p ? Math.max(1, Number(p.effectiveLevel) || Number(currentCharacter.level) || 1) : (Number(currentCharacter?.level) || 1);
 }
@@ -55,11 +59,11 @@ export function arcaneLevel() {
 // Arcane Warriors (Mystara Extra Rules Compendium) are fighters taught by a mentor under a pact:
 // no Great School, no secret orders, no Radiance; research only from 9th level as a magic-user.
 export function isArcaneWarrior(character = currentCharacter) {
-    return Boolean(character) && character.characterClass === 'Fighter' && character.subClass === 'Arcane Warrior';
+    return warriorClass(character);
 }
 
 export function arcIntScore() {
-    return Number(currentCharacter?.abilities?.intelligence?.score) || 10;
+    return currentCharacter ? getEffectiveScore(currentCharacter, 'intelligence') : 10;
 }
 
 export const fmtDc = n => `${Math.round(Number(n) || 0).toLocaleString('en-US')} gp`;
@@ -129,7 +133,13 @@ export function libraryBonus(spellLevel) {
     const a = arcanaState();
     if (!a.library.own) return 0;
     const over = libraryTotal(a.library) - libraryMinimum(spellLevel);
-    return over > 0 ? Math.min(10, Math.floor(over / 2000)) : 0;
+    return over > 0 ? Math.min(Number(campaignRule('library') || 10), Math.floor(over / 2000)) : 0;
+}
+
+// GAZ3 common spell baseline. Mentor lessons have no research project modifiers.
+export function arcaneSpellChance(tier, {int=arcIntScore(), level=arcaneLevel(), isNew=false, bonus=0, radiance=false}={}) {
+    const pct=(int+level)*2-(isNew ? 5 : 3)*tier+bonus;
+    return Math.max(0,Math.min(94,radiance ? Math.floor(pct/2) : pct));
 }
 
 export function researchCalc(p) {
@@ -143,13 +153,17 @@ export function researchCalc(p) {
     // Rules Cyclopedia: each earlier failed attempt at the same spell gives +5% (cumulative).
     const failBonus = p.kind === 'spell' ? 5 * clampInt(p.failures, 0, 99, 0) : 0;
     const chanceFor = (spellLevel, isNew, radiance) => {
-        let pct = (int + level) * 2 - (isNew ? 5 : 3) * spellLevel;
-        pct += libraryBonus(spellLevel) + material - 5 * interrupts + failBonus;
-        if (radiance) pct = Math.floor(pct / 2);
-        return Math.max(0, Math.min(94, pct));
+        return arcaneSpellChance(spellLevel,{int,level,isNew,radiance,
+            bonus:libraryBonus(spellLevel)+material-5*interrupts+failBonus});
     };
     let cost = 0; const chances = [];
-    if (p.kind === 'spell') {
+    if (p.forge) {
+        cost = p.forge.cost;
+        for (const check of p.forge.checks) {
+            chances.push({ label: check.label, pct: chanceFor(check.level, !check.base && !p.madeBefore, false) });
+        }
+        if (level < 9) warnings.push('Enchanting requires caster level 9.');
+    } else if (p.kind === 'spell') {
         const L = clampInt(p.level, 1, 9, 1);
         cost = 1000 * L * (p.radiance ? 2 : 1);
         chances.push({ label: `${p.isNew ? 'New' : 'Common'} ${ordinal(L)}-level spell${p.radiance ? ' (Radiance)' : ''}${failBonus ? ` (+${failBonus}% for earlier failures)` : ''}`, pct: chanceFor(L, p.isNew, p.radiance) });
@@ -179,9 +193,9 @@ export function researchCalc(p) {
         p._initial = initial;
     }
     // GAZ3 p. 64: a week of initial research (nothing spent), then a day per 1,000 gp spent.
-    let days = 7 + Math.ceil(cost / 1000);
-    let firstWeek = 7;
-    if (isArcaneWarrior() && p.kind === 'spell') { days *= 2; firstWeek *= 2; }     // Compendium: double time to write a spell
+    let days = p.forge?.days || 7 + Math.ceil(cost / 1000);
+    let firstWeek = Math.min(7, days - 1);
+    // Transcription is a separate activity after discovery. It never doubles the research bill.
     // GAZ3 p. 60 wizard XP: spells 1,000 XP per spell level (x1.5 new, x1 common; nothing for a
     // failed attempt); enchanting 1 XP per gp spent (all on success, 1/10 on failure).
     const spent = (Number(p.gold) || 0) > 0 ? Number(p.gold) : cost;
@@ -203,7 +217,8 @@ export function researchableSpells() {
 // then 1,000 gp for each further day.
 export function researchGoldFor(p, days) {
     const c = researchCalc(p);
-    return 1000 * Math.max(0, days - c.firstWeek);
+    const due = 1000 * Math.max(0, days - c.firstWeek);
+    return Math.round(days >= c.days ? c.cost : Math.min(due, c.cost));
 }
 
 /** @returns {{ id: string, name: string, price: number, enc: number, armour?: any }[]} */
@@ -263,7 +278,7 @@ export function enchantFigures(p) {
     }
     let price = Math.max(0, Number(p.price) || 0), enc = Math.max(0, Number(p.enc) || 0);
     const fmt = n => Number(n).toLocaleString('en-US');
-    if (enchantRule() === 'gaz3') {
+    if ((p.rule || enchantRule()) === 'gaz3') {
         if (p.kind === 'weapon') return { raw: price * enc * 5, text: `${fmt(price)} gp × ${fmt(enc)} cn × 5` };
         return { raw: price * enc / 3, text: `${fmt(price)} gp × ${fmt(enc)} cn ÷ 3` };
     }
@@ -280,6 +295,7 @@ export function enchantFigures(p) {
 export function researchBase(p) { return p.baseId ? researchBaseList(p.kind).find(b => b.id === p.baseId) || null : null; }
 
 export function researchItemName(p) {
+    if (p.forge) return p.name;
     const base = researchBase(p);
     if (p.kind === 'weapon' || p.kind === 'armour') {
         const plus = clampInt(p.plus, 1, 5, 1);

@@ -1,3 +1,4 @@
+import { effectBonus } from './effect-rules.js';
 import { registerActions } from './actions.js';
 import { getIcon } from './icons.js';
 import {
@@ -102,7 +103,7 @@ export function weaponAttackFigures(item, character, mode = window.currentOppone
     if (!weaponData) return null;
     const strMod = Number(character.abilities?.strength?.modifier) || 0;
     const dexMod = Number(character.abilities?.dexterity?.modifier) || 0;
-    const baseThac0 = Number(character.thac0) || 19;
+    const baseThac0 = Number(character.thac0 ?? 19);
     const tierData = (weaponData[mode] && weaponData[mode][item.rank]) ? weaponData[mode][item.rank] : weaponData[mode]['B'];
     const isMissile = weaponData.type === 'missile';
 
@@ -130,7 +131,7 @@ export function weaponAttackFigures(item, character, mode = window.currentOppone
         if (isHoldingThisWeapon && magicWeaponBonus > 0) archerBonus += 1;
     }
 
-    const finalToHitBonus = tierData.toHit + (isMissile ? dexMod : strMod) + magicWeaponBonus + archerBonus;
+    const finalToHitBonus = tierData.toHit + (isMissile ? dexMod : strMod) + magicWeaponBonus + archerBonus + effectBonus(character, 'attack');
     const isWrestling = item.weaponId === 'wrestling' && typeof wrestlingRating === 'function';
     const weaponThac0 = baseThac0 - finalToHitBonus;
 
@@ -142,6 +143,8 @@ export function weaponAttackFigures(item, character, mode = window.currentOppone
         finalDamage += (magicWeaponBonus > 0 ? ` + ${magicWeaponBonus} (mag)` : ` - ${Math.abs(magicWeaponBonus)} (curse)`);
     }
     if (archerBonus > 0) finalDamage += ` + ${archerBonus} (archer)`;
+    const extraDamage = effectBonus(character, 'damage');
+    if (extraDamage && finalDamage !== '-') finalDamage += ` ${extraDamage > 0 ? '+' : '-'} ${Math.abs(extraDamage)} (effects)`;
     return { weaponData, tierData, isMissile, mainWeaponItem, isHoldingThisWeapon, magicWeaponBonus, archerBonus,
         toHit: finalToHitBonus, isWrestling, thac0: weaponThac0, damage: finalDamage, baseThac0, strMod };
 }

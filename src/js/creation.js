@@ -63,15 +63,15 @@ export const CREATION_STEPS = ['Concept', 'Abilities', 'Class', 'Adjust', 'Level
 
 export let cc = null;          // creation state
 
-export const ccRoll = n => 1 + Math.floor(Math.random() * n);
-export const ccDice = (n, s) => { const r = []; for (let i = 0; i < n; i++) r.push(ccRoll(s)); return r; };
+
+
 export const ccMod = score => (typeof calculateModifier === 'function' ? calculateModifier(score) : 0);
 
 export function openCreationGuide() {
     cc = {
         step: 0, name: '', alignment: 'Neutral', gender: '', homeland: '', concept: '',
-        rolled: null, dice: null, base: null, cls: '', adjusted: null, startLevel: 1,
-        hp: null, hpRolls: null, gold: null, goldRolls: null, weapons: [], spell: '', cart: {}, shopTab: 'gear', shopQuery: '', languages: '',
+        base: {}, cls: '', adjusted: null, startLevel: 1,
+        hp: null, gold: null, weapons: [], spell: '', cart: {}, shopTab: 'gear', shopQuery: '', languages: '',
     };
     const m = document.getElementById('creation-modal');
     if (!m) return;
@@ -85,7 +85,7 @@ export function closeCreationGuide() {
 // Has anything been entered in any step? (Then closing asks first.)
 export function ccHasData() {
     if (!cc) return false;
-    return Boolean(cc.name.trim() || cc.gender.trim() || cc.homeland.trim() || cc.concept.trim() || cc.base || cc.cls
+    return Boolean(cc.name.trim() || cc.gender.trim() || cc.homeland.trim() || cc.concept.trim() || Object.keys(cc.base).length || cc.cls
         || cc.hp !== null || cc.gold !== null || cc.weapons.length || cc.spell || Object.keys(cc.cart).length || (cc.languages || '').trim());
 }
 // ✕, Esc and a click outside the window.
@@ -126,22 +126,23 @@ export function ccClassLabel(c) {
 }
 
 // --- Abilities -------------------------------------------------------------------------
-export function ccRollAbilities() {
-    cc.dice = {}; cc.base = {};
-    ABILITY_LIST.forEach(k => { const d = ccDice(3, 6); cc.dice[k] = d; cc.base[k] = d[0] + d[1] + d[2]; });
-    cc.adjusted = null; cc.rolled = true;
-    renderCreation();
+function validBaseScores() {
+    return ABILITY_LIST.every(k => Number.isInteger(cc.base[k]) && cc.base[k] >= 3 && cc.base[k] <= 18);
 }
 export function ccSetBase(k, v) {
-    if (!cc.base) { cc.base = {}; ABILITY_LIST.forEach(a => { cc.base[a] = 10; }); }
-    cc.base[k] = Math.max(3, Math.min(18, Math.round(Number(v) || 3)));
-    if (cc.dice) delete cc.dice[k];
-    cc.adjusted = null; cc.rolled = true;
-    renderCreation();
+    const score = v === '' ? null : Number(v);
+    cc.base[k] = score;
+    cc.adjusted = null;
+    const mod = document.getElementById('cc-mod-' + k);
+    if (mod) mod.textContent = Number.isInteger(score) && score >= 3 && score <= 18
+        ? (ccMod(score) > 0 ? '+' : '') + ccMod(score) : '—';
+    const warning = document.getElementById('cc-poor');
+    if (warning) warning.hidden = !ccRollsPoor();
+    ccUpdateFooter();
 }
 // DD: re-roll all six if none is above 9, or two or more are 6 or less.
 export function ccRollsPoor() {
-    if (!cc.base) return false;
+    if (!validBaseScores()) return false;
     const v = ABILITY_LIST.map(k => cc.base[k]);
     return !v.some(x => x > 9) || v.filter(x => x <= 6).length >= 2;
 }
@@ -226,43 +227,24 @@ export function ccStartXp() {
     const table = info.xpTable || [];
     return Number(table[cc.startLevel]) || 0;
 }
-export function ccRollHp() {
+function ccHpGuide() {
     const info = ccClassInfo(); if (!info) return;
     const die = Number(info.hitDie) || 6;
     const con = ccMod(ccScores().constitution);
     const dieBonus = Number(info.hpDieBonus) || 0;
-    const rolls = []; let total = 0;
+    const formula = (n,sides,bonus,extra) => `${n}d${sides} · ${bonus >= 0 ? '+' : ''}${bonus} per die including Con (minimum 1)${extra ? ` · +${extra} after dice` : ''}`;
     if (Array.isArray(info.hitDiceTable)) {
         const first = ccIsCreature() ? info.preStages.reduce((lo, st) => (st.xp < lo.xp ? st : lo)) : null;
         const dice = (cc.startLevel === 1 && first) ? first.dice : (info.hitDiceTable[cc.startLevel] || [1, 0])[0];
         const hdDie = (cc.startLevel === 1 && first?.die) ? first.die : die;
         const plus = (cc.startLevel === 1 && ccIsCreature()) ? 0 : ((info.hitDiceTable[cc.startLevel] || [1, 0])[1] || 0);
-        for (let i = 0; i < dice; i++) {
-            let r = ccRoll(hdDie);
-            // PC2: a first Hit Die roll below the average counts as the average (5 on a d8).
-            if (i === 0 && info.firstHitDieAverage) r = Math.max(r, Math.ceil((hdDie + 1) / 2));
-            rolls.push(r); total += Math.max(1, r + con);
-        }
-        total += plus;
-    } else {
-        const dice = Math.min(cc.startLevel, 9);
-        for (let i = 0; i < dice; i++) { const r = ccRoll(die); rolls.push(r); total += Math.max(1, r + dieBonus + con); }
-        const option = null;
-        const after = Number(option?.hpPerLevelAfter9 ?? info.hpPerLevelAfter9 ?? 1);
-        if (cc.startLevel > 9) total += after * (cc.startLevel - 9);
+        return formula(dice,hdDie,con,plus) + (info.firstHitDieAverage ? ` · first die minimum ${Math.ceil((hdDie+1)/2)}` : '');
     }
-    cc.hp = Math.max(1, total); cc.hpRolls = rolls;
-    renderCreation();
-}
-export function ccRollGold() {
-    const d = ccDice(3, 6);
-    cc.goldRolls = d;
-    cc.gold = (d[0] + d[1] + d[2]) * 10 * cc.startLevel;
-    renderCreation();
+    return formula(Math.min(cc.startLevel,9),die,dieBonus + con,Math.max(0,cc.startLevel-9) * (info.hpPerLevelAfter9 ?? 1));
 }
 export function ccSet(field, value) {
     if (field === 'startLevel') { cc.startLevel = Number(value) || 1; cc.hp = null; cc.gold = null; cc.weapons = cc.weapons.slice(0, ccFeatCount()); }
-    else if (field === 'hp' || field === 'gold') cc[field] = Math.max(0, Math.round(Number(value) || 0));
+    else if (field === 'hp' || field === 'gold') cc[field] = value !== '' && Number.isInteger(Number(value)) && Number(value) >= (field === 'hp' ? 1 : 0) ? Number(value) : null;
     else cc[field] = String(value ?? '').slice(0, 2000);
     if (['hp', 'gold', 'name', 'concept', 'homeland', 'gender', 'languages', 'shopQuery', 'spell'].includes(field)) {
         if (field === 'shopQuery') renderCreationBody();
@@ -330,10 +312,10 @@ export function ccBuyFeatWeapons() {
 // --- Navigation -------------------------------------------------------------------------------------
 export function ccStepProblem(step = cc.step) {
     if (step === 0 && !cc.name.trim()) return 'Give your character a name.';
-    if (step === 1 && !cc.base) return 'Roll (or enter) the six ability scores.';
+    if (step === 1 && !validBaseScores()) return 'Enter all six ability scores from 3 to 18.';
     if (step === 2 && !cc.cls) return 'Choose a class.';
     if (step === 3 && ccUnmet().length) return `This class still needs ${ccUnmet().join(', ')}.`;
-    if (step === 4 && (cc.hp === null || cc.gold === null)) return 'Roll (or enter) hit points and starting gold.';
+    if (step === 4 && (cc.hp === null || cc.gold === null)) return 'Enter positive hit points and starting gold of zero or more.';
     if (step === 6 && cc.gold !== null && ccCartTotal() > cc.gold + 1e-9) return `Your purchases cost ${ccCartTotal().toLocaleString('en-US')} gp, more than your ${cc.gold.toLocaleString('en-US')} gp: put something back.`;
     return '';
 }
@@ -396,14 +378,13 @@ export function renderCreationBody() {
     } else if (S === 1) {
         const poor = ccRollsPoor();
         h = `
-        <p class="sub-caption">Step 2: roll 3d6 for each ability, in order. If none is above 9, or two or more are 6 or less, roll all six again. You can also type the scores your table rolled.</p>
-        <div class="arc-actions"><button type="button" class="btn btn-sm btn-accent" data-on-click="ccRollAbilities()">${cc.base ? 'Roll again' : 'Roll 3d6 in order'}</button></div>
-        ${cc.base ? `<div class="cc-abilities">${ABILITY_LIST.map(k => `
-            <div class="cc-ab"><span class="cc-ab-name">${ABILITY_LONG[k]}</span>
-                <span class="cc-dice">${cc.dice && cc.dice[k] ? cc.dice[k].join(' + ') : 'entered'}</span>
-                <input type="number" min="3" max="18" class="stat-input arc-input cc-ab-input" value="${cc.base[k]}" data-on-change="ccSetBase('${jsStr(k)}', this.value)">
-                <span class="cc-ab-mod">${ccMod(cc.base[k]) > 0 ? '+' : ''}${ccMod(cc.base[k])}</span></div>`).join('')}</div>
-        ${poor ? '<p class="sub-caption" style="color: var(--warn-strong);">These rolls are poor enough to re-roll all six (Dark Dungeons). Keep them only if your GM agrees.</p>' : ''}` : ''}`;
+        <p class="sub-caption">Enter the six 3d6 totals from Roll20 in order.</p>
+        <div class="cc-abilities">${ABILITY_LIST.map(k => `
+            <label class="cc-ab"><span class="cc-ab-name">${ABILITY_LONG[k]}</span>
+                <span></span>
+                <input type="number" min="3" max="18" class="stat-input arc-input cc-ab-input" value="${cc.base[k] ?? ''}" data-on-input="ccSetBase('${jsStr(k)}', this.value)">
+                <span id="cc-mod-${k}" class="cc-ab-mod">${cc.base[k] == null ? '—' : (ccMod(cc.base[k]) > 0 ? '+' : '') + ccMod(cc.base[k])}</span></label>`).join('')}</div>
+        <p id="cc-poor" ${poor ? '' : 'hidden'} class="sub-caption" style="color:var(--warn-strong)">These scores qualify for a fresh set of six rolls in Roll20 (Dark Dungeons). Keep them only if your GM agrees.</p>`;
     } else if (S === 2) {
         const list = ccMainClasses();
         h = `<p class="sub-caption">Step 3: choose a class. Green classes can be played as rolled; amber ones need the ability adjustment in the next step; grey ones are out of reach of these scores (your GM may let you swap two scores).</p>
@@ -445,16 +426,16 @@ export function renderCreationBody() {
         </div>
         <div class="tally" style="margin: 6px 0 12px;"><span>Starting XP <strong>${xp.toLocaleString('en-US')}</strong></span>${ccIsCreature() && cc.startLevel === 1 ? `<span>Starts as <strong>${escapeHtml(info.preStages.reduce((lo, st) => (st.xp < lo.xp ? st : lo)).name)}</strong></span>` : ''}</div>
         <div class="arc-panel">
-            <div class="arc-row-head"><strong>Hit points</strong><span class="eyebrow">d${info?.hitDie || 6} per level${cc.startLevel > 9 ? `, +${info?.hpPerLevelAfter9 ?? 1} per level after 9th` : ''}, Con ${ccMod(ccScores().constitution) >= 0 ? '+' : ''}${ccMod(ccScores().constitution)} per die</span></div>
-            <div class="arc-actions"><button type="button" class="btn btn-sm btn-accent" data-on-click="ccRollHp()">Roll</button>
-                <input type="number" min="1" class="stat-input arc-input" style="max-width: 100px;" value="${cc.hp ?? ''}" placeholder="HP" data-on-input="ccSet('hp', this.value)">
-                <span class="sub-caption" style="margin: 0;">${cc.hpRolls ? `Dice: ${cc.hpRolls.join(', ')}` : ''}</span></div>
+            <div class="arc-row-head"><strong>Hit points</strong><span class="eyebrow">${ccHpGuide()}</span></div>
+            <div class="arc-actions"><span class="sub-caption">Roll20 total</span>
+                <input type="number" aria-label="Hit points" min="1" class="stat-input arc-input" style="max-width: 120px;" value="${cc.hp ?? ''}" placeholder="HP" data-on-input="ccSet('hp', this.value)">
+                </div>
         </div>
         <div class="arc-panel">
             <div class="arc-row-head"><strong>Starting gold</strong><span class="eyebrow">3d6 × 10${cc.startLevel > 1 ? ` × ${cc.startLevel}` : ''} gp, plus a set of peasant clothes</span></div>
-            <div class="arc-actions"><button type="button" class="btn btn-sm btn-accent" data-on-click="ccRollGold()">Roll</button>
-                <input type="number" min="0" class="stat-input arc-input" style="max-width: 120px;" value="${cc.gold ?? ''}" placeholder="gp" data-on-input="ccSet('gold', this.value)">
-                <span class="sub-caption" style="margin: 0;">${cc.goldRolls ? `Dice: ${cc.goldRolls.join(' + ')}` : ''}</span></div>
+            <div class="arc-actions"><span class="sub-caption">Roll20 total</span>
+                <input type="number" aria-label="Starting gold in gp" min="0" class="stat-input arc-input" style="max-width: 120px;" value="${cc.gold ?? ''}" placeholder="gp" data-on-input="ccSet('gold', this.value)">
+                </div>
         </div>`;
     } else if (S === 5) {
         const n = ccFeatCount();
@@ -549,9 +530,9 @@ export function finishCreation() {
 // The functions the page's controls may call (js/actions.js).
 registerActions({
     openCreationGuide, closeCreationGuide, ccHasData, ccRequestClose, ccClassInfo, ccAdj, ccClampMax,
-    ccScores, ccMainClasses, ccClassLabel, ccRollAbilities, ccSetBase, ccRollsPoor, ccEligibility,
+    ccScores, ccMainClasses, ccClassLabel, ccSetBase, ccRollsPoor, ccEligibility,
     ccPickClass, ccAdjustState, ccAdjust, ccUnmet, ccXpBonus, ccCharacterStub, ccIsCreature,
-    ccStartingSkills, ccStartXp, ccRollHp, ccRollGold, ccSet, ccFeatCount, ccToggleWeapon,
+    ccStartingSkills, ccStartXp, ccSet, ccFeatCount, ccToggleWeapon,
     ccDefaultLanguages, ccIsArcane, ccShopItems, ccCartTotal, ccCartWeight, ccBuy, ccBuyFeatWeapons,
     ccStepProblem, ccGo, ccGoTo, renderCreation, ccUpdateFooter, ccAbilityRow, setCreationShopTab,
     renderCreationBody, createBlankCharacter, finishCreation

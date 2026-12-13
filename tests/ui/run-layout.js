@@ -55,7 +55,7 @@ app.whenReady().then(async () => {
     let result;
     try {
         await win.loadFile(path.join(ROOT, 'src', 'index.html'));
-        result = await runLayout(driver, { only, quick, windows });
+        result = await runLayout(driver, { only, quick, windows, forgeOnly: process.argv.includes('--forge-only'), rosterOnly: process.argv.includes('--roster-only') });
     } catch (err) {
         result = { ok: false, characters: [], problems: [], errors: [String(err && err.stack || err)], notOpened: [] };
     }

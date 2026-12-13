@@ -89,7 +89,8 @@ export function moneyRoomWarning(place, addCoins) {
     if (place.bag) {
         const inside = typeof getBagContentsWeight === 'function' ? getBagContentsWeight(place.bag, items)
             : moneyCount(place.coins) + items.filter(i => i.location === place.bag.id).reduce((s, i) => s + (Number(i.weight) || 0) * (Number(i.qty) || 1), 0);
-        if (inside + addCoins > BAG_HOLDS_CN) return `${place.label} would hold ${(inside + addCoins).toLocaleString('en-US')} cn, more than its ${BAG_HOLDS_CN.toLocaleString('en-US')} cn.`;
+        const capacity = place.bag.capacity || BAG_HOLDS_CN;
+        if (inside + addCoins > capacity) return `${place.label} would hold ${(inside + addCoins).toLocaleString('en-US')} cn, more than its ${capacity.toLocaleString('en-US')} cn.`;
     }
     if (place.mount && typeof getMountContentsWeight === 'function' && typeof MOUNT_TYPES_DB !== 'undefined') {
         const t = MOUNT_TYPES_DB[place.mount.type];

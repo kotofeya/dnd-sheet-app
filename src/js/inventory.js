@@ -1,9 +1,11 @@
+import { warriorItemNote } from './warrior-rules.js';
 // js/inventory.js — the Inventory tab: the item lists (weapons, magic, equipment), sorting,
 // filtering, searching, moving and selecting items, and the encumbrance shown on the sheet.
 // The other parts: inventory-rules.js (weights and encumbrance), item-editor.js (the Add / Edit
 // item dialog), inventory-valuables.js (gems and art), inventory-containers.js (coins, bags of
 // holding, mounts).
 
+import { poolButton, storageButton, rechargeAvailable } from './forge-options.js';
 import { registerActions } from './actions.js';
 import { getIcon, hydrateIcons, ICON_ATTRS, SVG_ICONS } from './icons.js';
 import {
@@ -11,7 +13,7 @@ import {
     sheetAlert, sheetConfirm, sheetToast, watchFormEdits
 } from './state.js';
 import { updateCombatVitals } from './combat.js';
-import { afterEquipChange, saveBonusByTag, SLOT_LABELS, slotsForItem } from './paperdoll.js';
+import { afterEquipChange, saveBonusByTag, gearSlotLabel, slotsForItem } from './paperdoll.js';
 import { fmtCost } from './catalogue.js';
 import {
     calculateCarriedWeight, ENCUMBRANCE_BAR_MAX, getEncumbranceTiers, invIsWithCharacter, invQty,
@@ -28,6 +30,8 @@ import {
     abilityEffectTags, invCloseItemModalAsk, itemFormAddEffect, itemFormEffectsFromDom, itemFormKind,
     itemFormRemoveEffect, itemFormSet, itemFormToForge
 } from './item-editor.js';
+import { gearMoveWarning, packName, packPath, gearEditWarning } from './inventory-rules.js';
+import { renderGear, gearSearchText } from './gear.js';
 import { renderDailyUses, renderSupplies } from './everyday.js';
 import { notesFormModal } from './notes.js';
 import { drawingFor, patchHtml } from './morph.js';
@@ -131,6 +135,7 @@ export function syncInventoryUI() {
     renderMagicItemsList();
     renderEquipmentList();
     renderInventoryToolbar();
+    renderGear();
     if (typeof renderSupplies === 'function') { try { renderSupplies(); } catch (e) { console.error(e); } }
     if (typeof renderDailyUses === 'function') { try { renderDailyUses(); } catch (e) { console.error(e); } }
 }
@@ -188,9 +193,16 @@ export function openInvRowMenu(index, btn) {
     m.setAttribute('aria-label', `${item.name}: more`);
     m.innerHTML = `
         <div class="row-menu-title" title="${E(item.name)}">${E(item.name)}</div>
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); gearDetails(${index})">History, tags &amp; set</button>
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); gearPin(${index})">${item.pinned ? 'Unpin' : 'Pin to top'}</button>
+        ${slotsForItem(item).length ? `<button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); gearCompare(${index})">Compare equipment</button>` : ''}
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); gearStack(${index})">Split / merge stack</button>
         ${hasDesc ? `<button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); toggleInvItemDesc(${index})">${getIcon(descOpen ? 'up' : 'down', 13)} ${descOpen ? 'Hide description' : 'Show description'}</button>` : ''}
         <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); toggleItemForTrade(${index})" title="${item.forTrade ? 'Take it off the For trade list' : 'Put it on the For trade list with its value'}">${getIcon('coin', 13)} ${item.forTrade ? 'Not for trade' : 'Mark for trade'}</button>
         <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); editInventoryItem(${index})">${getIcon('edit', 13)} Edit item</button>
+        ${rechargeAvailable(item) ? `<button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); startRecharge(${index})">Recharge in Arcana</button>` : ''}
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); openInventoryForge(${index})">Open in Magic forge</button>
+        ${item.magic || item.magicBonus || isMagicItem(item) ? `<button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeInvRowMenu(); saveInventoryDesign(${index})">Save to My items</button>` : ''}
         <button type="button" role="menuitem" class="btn btn-sm btn-danger" data-on-click="closeInvRowMenu(); removeInventoryItem(${index})">${getIcon('close', 13)} Remove item</button>`;
     document.body.appendChild(m);
     btn.setAttribute('aria-expanded', 'true');
@@ -255,7 +267,9 @@ export function refillAmmunition(index, amount = 20) {
     const item = currentCharacter.inventory[index];
     if (!item) return;
 
-    item.qty = (Number(item.qty) || 0) + amount;
+    const warning = gearEditWarning(currentCharacter,item,{...item,qty:invQty(item)+amount});
+    if (warning) return sheetAlert(warning);
+    item.qty = invQty(item) + amount;
     syncInventoryUI();
     if (typeof debouncedSave === 'function') debouncedSave();
 }
@@ -347,6 +361,7 @@ export function inventoryPlaces(extra) {
     (c.bagsOfHolding || []).forEach(b => places.push([b.id, `Bag: ${b.name}`]));
     (c.mounts || []).forEach(m => places.push([m.id, `On ${m.name}`]));
     (c.holdings || []).filter(h => h.status !== 'lost').forEach(h => places.push([h.id, `Home: ${h.name}`]));
+    (c.packs || []).forEach(p => places.push([p.id,packName(c,p)]));
     if (extra && !places.some(p => p[0] === extra)) places.push([extra, extra]);
     return places;
 }
@@ -373,16 +388,22 @@ export async function moveInventoryItem(index, place, selectEl) {
         howMany = Math.max(0, Math.min(qty, Math.round(Number(res.n) || 0)));
         if (!howMany) { if (selectEl) selectEl.value = from; return; }
     }
-    const target = items.find(o => o !== item && (o.location || 'Backpack') === place && sameItemStack(o, item));
+    const warning = gearMoveWarning(currentCharacter,[item],place,howMany);
+    if (warning || (howMany < qty && !sameItemStack(item,item))) {
+        if (selectEl) selectEl.value = from;
+        return sheetAlert(warning || 'A unique item cannot be split.');
+    }
+    const target = items.find(o => o !== item && (o.location || 'Backpack') === place && !!o.forTrade===!!item.forTrade && sameItemStack(o, item));
     if (howMany >= qty) {
         if (target) { target.qty = (Number(target.qty) || 0) + qty; items.splice(index, 1); }
         else item.location = place;
     } else {
         item.qty = qty - howMany;
         if (target) target.qty = (Number(target.qty) || 0) + howMany;
-        else items.splice(index + 1, 0, { ...JSON.parse(JSON.stringify(item)), qty: howMany, location: place, id: item.id ? item.id + '_' + Date.now().toString(36) : undefined });
+        else items.splice(index + 1, 0, { ...JSON.parse(JSON.stringify(item)), qty: howMany, location: place, uid:undefined, id: item.id ? item.id + '_' + Date.now().toString(36) : undefined });
     }
     syncInventoryUI();
+    if (item.activeWhileCarried) afterEquipChange();
     if (typeof debouncedSave === 'function') debouncedSave();
 }
 
@@ -396,12 +417,15 @@ export async function moveShownItems(place, selectEl) {
     if (!shown.length) { await sheetAlert(`Everything shown is already in ${placeName}.`); return; }
     const filterNote = inventoryShowMode() === 'all' ? 'all your items' : 'every item shown by the current filter';
     if (!(await sheetConfirm(`Move ${shown.length} item${shown.length > 1 ? 's' : ''} (${filterNote}) to ${placeName}?`, 'Move'))) return;
+    const warning = gearMoveWarning(currentCharacter,shown,place);
+    if (warning) return sheetAlert(warning);
     shown.forEach(it => {
-        const target = items.find(o => o !== it && (o.location || 'Backpack') === place && sameItemStack(o, it));
+        const target = items.find(o => o !== it && (o.location || 'Backpack') === place && !!o.forTrade===!!it.forTrade && sameItemStack(o, it));
         if (target) { target.qty = (Number(target.qty) || 0) + (Number(it.qty) || 0); it.__gone = true; }
         else it.location = place;
     });
     currentCharacter.inventory = items.filter(i => !i.__gone);
+    if (shown.some(it => it.activeWhileCarried)) afterEquipChange();
     syncInventoryUI();
     if (typeof debouncedSave === 'function') debouncedSave();
 }
@@ -414,7 +438,7 @@ export let invSelectedOwner = null;
 export function invSearchMatch(item) {
     if (!invSearchText.trim()) return true;
     const where = typeof inventoryLocationName === 'function' ? inventoryLocationName(item) : (item.location || '');
-    return matchesWords([item.name, item.desc, where], invSearchText);
+    return matchesWords([item.name, item.desc, where,gearSearchText(item)], invSearchText);
 }
 export function setInventorySearch(text) {
     invSearchText = String(text || '');
@@ -441,12 +465,15 @@ export async function moveSelectedItems(place, selectEl) {
     const items = currentCharacter.inventory || [];
     const picked = invPickItems().filter(i => (i.location || 'Backpack') !== place);
     if (!picked.length) return;
+    const warning = gearMoveWarning(currentCharacter,picked,place);
+    if (warning) return sheetAlert(warning);
     picked.forEach(it => {
-        const target = items.find(o => o !== it && !o.__gone && (o.location || 'Backpack') === place && sameItemStack(o, it));
+        const target = items.find(o => o !== it && !o.__gone && (o.location || 'Backpack') === place && !!o.forTrade===!!it.forTrade && sameItemStack(o, it));
         if (target) { target.qty = (Number(target.qty) || 0) + (Number(it.qty) || 0); it.__gone = true; invSelected.delete(it.id); }
         else it.location = place;
     });
     currentCharacter.inventory = items.filter(i => !i.__gone);
+    if (picked.some(it => it.activeWhileCarried)) afterEquipChange();
     syncInventoryUI();
     if (typeof debouncedSave === 'function') debouncedSave();
 }
@@ -473,7 +500,10 @@ export function inventoryShowFilter(item) {
     if (!invSearchMatch(item)) return false;
     const s = inventoryShowState();
     if (s.trade && !item.forTrade) return false;
-    if (s.places.length && !s.places.includes(item.location || 'Backpack')) return false;
+    if (s.places.length) {
+        const {root,path} = packPath(currentCharacter,item.location || 'Backpack');
+        if (!s.places.includes(root) && !path.some(p=>s.places.includes(p.id))) return false;
+    }
     return true;
 }
 // One spelling for every place, everywhere (row lists, item window, supplies, Show filter).
@@ -494,7 +524,7 @@ export function sortInventorySubset(subset) {
     if (cmp) list = list.map((it, i) => ({ it, i })).sort((x, y) => cmp(x.it, y.it) || (mode !== 'name' ? INV_SORTS.name(x.it, y.it) : 0) || x.i - y.i).map(x => x.it);
     // While searching, items with every word in the name come first (each part in the chosen order).
     if (invSearchText.trim()) list = [...list.filter(i => nameHasWords(i.name, invSearchText)), ...list.filter(i => !nameHasWords(i.name, invSearchText))];
-    return list;
+    return list.sort((a,b) => Number(!!b.pinned)-Number(!!a.pinned));
 }
 export function setInventorySort(mode) {
     if (!currentCharacter) return;
@@ -598,6 +628,7 @@ export function renderCustomItemList(subset, container, isWeaponSection) {
     const mounts = currentCharacter.mounts || [];
     
     const containerMap = {};
+    for (const pack of currentCharacter.packs || []) containerMap[pack.id] = escapeHtml(packName(currentCharacter,pack));
     bags.forEach(b => { 
         containerMap[b.id] = `${typeof getIcon === 'function' ? getIcon('bag', 13) : ''} ${escapeHtml(b.name)} (0 cn)`; 
     });
@@ -620,7 +651,7 @@ export function renderCustomItemList(subset, container, isWeaponSection) {
             (!item.magic && !item.slot && /\b(arrows?|bolts?|quarrels?|torch(es)?|rations?)\b/i.test(item.name || ''));
 
         let locLabel = containerMap[item.location] || item.location || 'Backpack';
-        const isOutsidePC = Boolean(containerMap[item.location]);
+        const isOutsidePC = !invIsWithCharacter(item,currentCharacter) || bags.some(b=>b.id===item.location);
 
         const magicBadge = item.magicBonus && item.magicBonus !== 0
             ? `<span style="font-size: var(--fs-xs); color: ${item.magicBonus > 0 ? 'var(--info)' : 'var(--danger)'}; font-weight: bold; border: 1px solid currentColor; padding: 0 4px; border-radius: 2px;">${item.magicBonus > 0 ? '+' : ''}${item.magicBonus}</span>`
@@ -643,10 +674,17 @@ export function renderCustomItemList(subset, container, isWeaponSection) {
         if (item.armourAC != null && item.armourAC !== '') extraBadges.push(`<span class="tag" style="color: var(--info);" title="Only with no armour and no shield">AC ${Number(item.armourAC)} unarmoured</span>`);
         if (item.isArmor && item.baseAC !== undefined) extraBadges.push(`<span class="tag">AC ${Number(item.baseAC) - (Number(item.magicBonus) || 0)}</span>`);
         const hasCharges = item.charges !== undefined && item.charges !== null && item.charges !== '';
-        const chargeHtml = hasCharges
+        const powerCharges = (Array.isArray(item.powers) ? item.powers : []).map((power, i) => {
+            if (power?.kind !== 'charges' || !power.charges || (hasCharges && !item.pool)) return '';
+            const left = Number(power.remaining ?? power.charges);
+            return `<span class="tag">${escapeHtml(power.name)} · ${left}/${Number(power.charges)}</span>
+                <button type="button" class="btn btn-sm" data-on-click="changePowerCharge(${originalIndex}, ${i}, -1)" ${left <= 0 ? 'disabled' : ''}>Use charge</button>
+                <button type="button" class="btn btn-sm" data-on-click="changePowerCharge(${originalIndex}, ${i}, 1)" ${left >= power.charges ? 'disabled' : ''}>${power.nonRecharge ? 'Undo use' : 'Restore charge'}</button>`;
+        }).join('');
+        const chargeHtml = item.pool ? `<span class="tag">${Number(item.charges)}/${Number(item.pool.max)}</span>${poolButton(originalIndex)}${powerCharges}` : hasCharges
             ? `<span class="tag" style="color: var(--accent-gold);" title="${escapeHtml(item.chargesRule ? 'Charges left (found with ' + item.chargesRule + ')' : 'Charges left')}">${getIcon('zap', 11)} ${Number(item.charges)}</span>
                <button type="button" data-on-click="useItemCharge(${originalIndex})" class="btn btn-sm inv-use-charge" title="Spend one charge of ${escapeHtml(item.name)}" ${Number(item.charges) <= 0 ? 'disabled' : ''}>Use charge</button>`
-            : '';
+            : powerCharges;
         const stackValue = (Number(item.cost) || 0) * Math.max(1, qty);
         const costHtml = stackValue ? ` · <span title="Value of the stack">${typeof fmtCost === 'function' ? fmtCost(stackValue) : stackValue + ' gp'}</span>` : '';
 
@@ -664,9 +702,10 @@ export function renderCustomItemList(subset, container, isWeaponSection) {
                 : `<button type="button" class="btn btn-sm inv-quick inv-quick-use" data-on-click="consumeAmmunition(${originalIndex}, 1)" title="${isMissileAmmo ? 'Fire one: takes one from the stack' : 'Use one: takes one from the stack'}">${shootLabel}</button>`;
         }
         // A row with a Shoot / Use / Use charge button does not also need a bare minus.
-        const hasQuickUse = Boolean(quickActionButton) || hasCharges;
+        const hasQuickUse = Boolean(quickActionButton) || Boolean(chargeHtml);
         const descOpen = hasDesc && invOpenDesc.has(item.id);
 
+        const arcaneWarning = warriorItemNote(currentCharacter,item);
         const nameHtml = hasDesc
             ? `<button type="button" class="ledger-name inv-name-btn" data-desc-for="${originalIndex}" data-on-click="toggleInvItemDesc(${originalIndex})" aria-expanded="${descOpen}" aria-controls="inv-desc-${originalIndex}" title="Show or hide the description" style="color: ${isDepleted ? 'var(--danger)' : 'var(--text-main)'};">${escapeHtml(item.name)}</button>`
             : `<strong class="ledger-name" style="color: ${isDepleted ? 'var(--danger)' : 'var(--text-main)'}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(item.name)}</strong>`;
@@ -677,7 +716,8 @@ export function renderCustomItemList(subset, container, isWeaponSection) {
                     <span style="font-size: var(--fs-xs); color: ${isDepleted ? 'var(--danger)' : 'var(--accent-gold)'}; font-weight: bold; background: ${isDepleted ? 'color-mix(in srgb, var(--danger) 20%, transparent)' : 'var(--accent-gold-dim)'}; padding: 1px 6px; border-radius: 2px;">
                         ${isDepleted ? 'Used up' : `x${qty}`}
                     </span>
-                    ${nameHtml}
+                    ${item.pinned ? '★ ' : ''}${nameHtml}
+                    ${[item.story?.category,item.story?.tags,item.story?.identified,item.gearSet].filter(Boolean).map(s=>`<span class="tag">${escapeHtml(s)}</span>`).join('')}
                     ${magicBadge}
                     ${cursedBadge}
                     ${extraBadges.join('')}
@@ -689,12 +729,13 @@ export function renderCustomItemList(subset, container, isWeaponSection) {
                     <span style="font-size: var(--fs-sm); color: ${isOutsidePC ? 'var(--good)' : 'var(--text-muted)'}; font-family: var(--font-headings);">
                         ${isOutsidePC ? '0 cn' : `${totalItemWeight} cn`}${costHtml}
                     </span>
-                    ${chargeHtml}
+                    ${arcaneWarning ? `<span class="tag" style="white-space:normal;overflow-wrap:anywhere">${arcaneWarning}</span>` : ''}
+                    ${chargeHtml}${item.spellStorage ? storageButton(originalIndex) : ''}
                     ${quickActionButton}
                     <div style="display: flex; gap: 3px; align-items: center;">
                         ${hasQuickUse ? '' : `<button type="button" data-on-click="adjustItemQty(${originalIndex}, -1)" class="icon-btn" title="One fewer" aria-label="One fewer ${escapeHtml(item.name)}">-</button>`}
                         <button type="button" data-on-click="adjustItemQty(${originalIndex}, 1)" class="icon-btn" title="One more" aria-label="One more ${escapeHtml(item.name)}">+</button>
-                        ${typeof slotsForItem === 'function' && slotsForItem(item).length ? `<button type="button" data-on-click="equipInventoryItem(${originalIndex})" class="btn btn-sm" title="Put on or wield (${slotsForItem(item).map(s => SLOT_LABELS[s]).join(' or ')})">Equip</button>` : ''}
+                        ${typeof slotsForItem === 'function' && slotsForItem(item).length ? `<button type="button" data-on-click="equipInventoryItem(${originalIndex})" class="btn btn-sm" title="Put on or wield (${slotsForItem(item).map(s => escapeHtml(gearSlotLabel(currentCharacter,s))).join(' or ')})">Equip</button>` : ''}
                         <button type="button" class="icon-btn inv-more-btn" data-on-click="openInvRowMenu(${originalIndex}, this)" aria-haspopup="menu" aria-expanded="false" title="More: ${hasDesc ? 'description, ' : ''}trade, edit, remove" aria-label="More for ${escapeHtml(item.name)}">⋯</button>
                     </div>
                 </div>
@@ -721,10 +762,14 @@ export function adjustItemQty(index, delta) {
     if (!currentCharacter || !Array.isArray(currentCharacter.inventory)) return;
     const item = currentCharacter.inventory[index];
     if (!item) return;
-    item.qty = Number(item.qty) + delta;
+    if (delta > 0 && !sameItemStack(item,item)) return sheetAlert('Unique equipment cannot be multiplied. Add a separate copy.');
+    const warning = delta>0 && gearEditWarning(currentCharacter,item,{...item,qty:invQty(item)+delta});
+    if (warning) return sheetAlert(warning);
+    item.qty = invQty(item) + delta;
     if (item.qty <= 0) {
         currentCharacter.inventory.splice(index, 1);
     }
+    if (item.activeWhileCarried) afterEquipChange();
     if (typeof debouncedSave === 'function') debouncedSave();
     syncInventoryUI();
 }
@@ -798,7 +843,16 @@ if (typeof registerModalCloser === 'function') {
 }
 
 // The functions the page's controls may call (js/actions.js).
+export function changePowerCharge(index, i, delta) {
+    const power = currentCharacter?.inventory?.[index]?.powers?.[i];
+    if (power?.kind !== 'charges' || !power.charges) return;
+    power.remaining = Math.max(0, Math.min(power.charges, Number(power.remaining ?? power.charges) + delta));
+    syncInventoryUI();
+    debouncedSave();
+}
+
 registerActions({
+    changePowerCharge,
     openInvRowMenu, closeInvRowMenu,
     getEncumbranceTier, encumbranceBarMax, syncMovementLoadOptions, syncInventoryUI, transferAllCoins,
     toggleInvItemDesc, consumeAmmunition, refillAmmunition, renderWeaponsList, renderMagicItemsList,

@@ -1,5 +1,10 @@
+import { warriorClass, warriorProgress, warriorFormula } from './warrior-rules.js';
+import { warriorLearningLabel, warriorAcquire, warriorCheckCast, warriorSourceHtml } from './warrior.js';
+import { campaignRecoveryHint } from './campaign-rules.js';
+import { spellPlanPanel, spellJournalHtml, futureSpellsHtml } from './spell-plans.js';
 // Fallback text only; classes.ts is the primary source (Dark Dungeons Chapter 4 equipment restrictions).
 
+import { effectCasting } from './effect-rules.js';
 import { registerActions } from './actions.js';
 import { getIcon } from './icons.js';
 import {
@@ -138,7 +143,7 @@ export function updateClassFeaturesDisplay() {
 
         const subInfo = ClassesDatabase[subClass];
         if (subInfo && subInfo.features) {
-            const featureLevel = subInfo.sharesMainLevel ? level : subLevel;
+            const featureLevel = warriorClass(currentCharacter) ? Math.max(1,warriorProgress(currentCharacter).level) : subInfo.sharesMainLevel ? level : subLevel;
             const availableSubFeatures = subInfo.features.filter(f => featureLevel >= f.minLevel);
             if (availableSubFeatures.length === 0) {
                 subList.innerHTML = '<div class="ledger-note">No sub-class abilities unlocked at this level.</div>';
@@ -302,15 +307,14 @@ export function itemUseRowText(classInfo, level, stage) {
 }
 
 export function getCasterProfile(character) {
+    return effectCasting(character, baseCasterProfile(character));
+}
+function baseCasterProfile(character) {
     if (!character) return { type: null, effectiveLevel: 0, slots: [] };
 
     const className = character.characterClass || '';
     const subClass = character.subClass || '';
     const level = Number(character.level) || 1;
-    const intScore = (character.abilities && character.abilities.intelligence && character.abilities.intelligence.score !== undefined)
-        ? Number(character.abilities.intelligence.score)
-        : 10;
-
     const clericProg = (ClassesDatabase['Cleric'] && ClassesDatabase['Cleric'].spellProgression) || [];
     const mageProg = (ClassesDatabase['Magic-User'] && ClassesDatabase['Magic-User'].spellProgression) || [];
 
@@ -321,11 +325,11 @@ export function getCasterProfile(character) {
             return { type: 'divine', effectiveLevel, slots };
         }
         if (subClass === 'Arcane Warrior') {
-            const startLevel = character.arcaneWarriorStartLevel !== undefined ? Number(character.arcaneWarriorStartLevel) : 9;
-            const effectiveLevel = Math.max(1, Math.floor((level - startLevel) / 2) + 1);
-            const maxSpellTier = intScore - 10;
-            const rawSlots = (mageProg[effectiveLevel] || []).slice();
-            const slots = rawSlots.slice(0, Math.max(0, maxSpellTier));
+            const p=warriorProgress(character);
+            if (!p.level) return { type:'arcane', effectiveLevel:0, slots:[], title:'Arcane apprenticeship',
+                notReadyNote:p.valid ? 'Complete your apprenticeship in Arcana before preparing spells.' : 'Correct the pact level in the character header.' };
+            const effectiveLevel=p.level;
+            const slots=(mageProg[effectiveLevel] || []).slice(0,p.cap);
             return { type: 'arcane', effectiveLevel, slots };
         }
     }
@@ -380,7 +384,7 @@ export function getCasterProfiles(character) {
             notReadyNote: ready ? '' : (option.spellsNote || `Shaman spells begin at ${option.spellsFromXp.toLocaleString()} shaman XP, after the Test of Rafiel.`),
         });
     }
-    return profiles;
+    return profiles.map(p => p.key === 'option' ? effectCasting(character, p) : p);
 }
 
 /** @returns {any} */
@@ -433,7 +437,7 @@ export function openSpellModal(spellId) {
 export function showResearchedOption(id, show) {
     const row = document.getElementById(id + '-row');
     const box = document.getElementById(id);
-    const ok = show && typeof libraryCanTakeResearch === 'function' && libraryCanTakeResearch();
+    const ok = show && !warriorClass(currentCharacter) && typeof libraryCanTakeResearch === 'function' && libraryCanTakeResearch();
     if (row) row.style.display = ok ? 'flex' : 'none';
     if (box) box.checked = false;
 }
@@ -480,11 +484,14 @@ export async function saveCustomSpell() {
         // A spell moved to another level can't stay prepared in its old level's slots.
         if (existing.level !== level) {
             const book = currentCharacter.spellbook;
+            if (book.castSpells?.[existing.id]>0) return sheetAlert('Undo the cast marks or rest before changing the level of a spent spell.');
             if (book.preparedSpells) delete book.preparedSpells[existing.id];
             if (book.castSpells) delete book.castSpells[existing.id];
         }
         Object.assign(existing, { name, level, range, duration, effect, description: desc });
         if (factsOrNone) existing.facts = factsOrNone; else delete existing.facts;
+        if (!spellFactsCached(existing).reverse && currentCharacter.spellbook.reversedSpells)
+            delete currentCharacter.spellbook.reversedSpells[existing.id];
         closeSpellModal();
         debouncedSave();
         renderSpellbooks();
@@ -496,11 +503,16 @@ export async function saveCustomSpell() {
     const casterType = profile.type || 'arcane';
 
     const newId = 'custom_' + Date.now();
-    currentCharacter.spellbook.customSpells.push({
+    const custom = {
         id: newId,
         name, level, casterType, range, duration, effect, description: desc, isCustom: true,
         ...(factsOrNone ? { facts: factsOrNone } : {})
-    });
+    };
+    if (warriorClass(currentCharacter)) {
+        if (await warriorAcquire([custom])) closeSpellModal();
+        return;
+    }
+    currentCharacter.spellbook.customSpells.push(custom);
     if (researchedOptionChecked('new-spell-researched') && typeof addResearchedSpellToLibrary === 'function') addResearchedSpellToLibrary(name, level, newId);
     
     closeSpellModal();
@@ -509,6 +521,12 @@ export async function saveCustomSpell() {
 }
 
 // ---- Add from Compendium: a searchable list grouped by spell level ----
+const magCheckedSpells = new Set();
+export function markCompendiumSpell(id,on) {
+    if (on) magCheckedSpells.add(id);
+    else magCheckedSpells.delete(id);
+    renderCompendiumPreview();
+}
 export let magCompendiumPick = null;          // spell id chosen in the list
 export function magCompendiumSpells() {
     const book = (currentCharacter && currentCharacter.spellbook) || {};
@@ -519,6 +537,7 @@ export function magCompendiumSpells() {
 export function openCompendiumModal() {
     if (!currentCharacter) return;
     magCompendiumPick = null;
+    magCheckedSpells.clear();
     safeSetVal('compendium-search', '');
     renderCompendiumList();
     document.getElementById('compendium-modal').style.display = 'flex';
@@ -538,8 +557,8 @@ export function renderCompendiumList() {
     else {
         const levels = [...new Set(shown.map(s => s.level))];
         patchHtml(list, levels.map(l => `<div class="mag-comp-group" role="group" aria-label="Level ${l} spells">
-            <div class="eyebrow mag-comp-level">Level ${l}</div>
-            ${shown.filter(s => s.level === l).map(s => `<button type="button" class="mag-comp-item${s.id === magCompendiumPick ? ' on' : ''}" aria-pressed="${s.id === magCompendiumPick}" data-on-click="pickCompendiumSpell('${jsStr(s.id)}')">${escapeHtml(s.name)}</button>`).join('')}
+            <div class="eyebrow mag-comp-level">Level ${l}${warriorClass(currentCharacter) ? ' · '+warriorLearningLabel(l) : ''}</div>
+            ${shown.filter(s => s.level === l).map(s => `<div class="mag-comp-choice"><input type="checkbox" aria-label="Select ${escapeHtml(s.name)}" data-on-change="markCompendiumSpell('${jsStr(s.id)}',this.checked)" ${magCheckedSpells.has(s.id)?'checked':''}><button type="button" class="mag-comp-item${s.id === magCompendiumPick ? ' on' : ''}" aria-pressed="${s.id === magCompendiumPick}" data-on-click="pickCompendiumSpell('${jsStr(s.id)}')">${escapeHtml(s.name)}</button></div>`).join('')}
         </div>`).join(''));
     }
     renderCompendiumPreview();
@@ -556,10 +575,11 @@ export function renderCompendiumPreview() {
     const preview = document.getElementById('compendium-preview');
     const addBtn = document.getElementById('compendium-add');
     const s = magCompendiumPick ? GlobalSpellsDatabase[magCompendiumPick] : null;
-    if (addBtn) { addBtn.disabled = !s; addBtn.textContent = s ? `Add ${s.name}` : 'Add'; }
+    if (addBtn) { addBtn.disabled = !s && !magCheckedSpells.size; addBtn.textContent = magCheckedSpells.size ? 'Add selected ('+magCheckedSpells.size+')' : s ? `Add ${s.name}` : 'Add'; }
     if (!preview) return;
-    if (!s) { preview.innerHTML = '<span class="ledger-note">Choose a spell to read it.</span>'; return; }
+    if (!s) { preview.innerHTML = '<span class="ledger-note">Choose a name to preview it. Tick several spells to add them together, even across searches. The research option applies to all selected spells.</span>'; return; }
     const meta = [['Level', s.level], ['Range', s.range], ['Duration', s.duration], ['Effect', s.effect]].filter(([, v]) => v !== undefined && v !== null && v !== '');
+    if (warriorClass(currentCharacter)) meta.splice(1,0,['Learning check',warriorLearningLabel(s.level)]);
     patchHtml(preview, `<strong>${escapeHtml(s.name)}</strong>
         <div class="mag-comp-meta">${meta.map(([k, v]) => `<span><span class="eyebrow">${k}</span> ${escapeHtml(String(v))}</span>`).join('')}</div>
         <div class="mag-comp-desc">${escapeHtml(s.description || '')}</div>
@@ -571,24 +591,28 @@ export function closeCompendiumModal() {
     magCompendiumPick = null;
 }
 
-export function addSpellFromCompendium() {
+export async function addSpellFromCompendium() {
     if (!currentCharacter) return;
-    const spellId = magCompendiumPick;
-    if (!spellId || !GlobalSpellsDatabase[spellId]) return;
-
-    if (!currentCharacter.spellbook) currentCharacter.spellbook = { knownSpellIds: [], customSpells: [], preparedSpells: {} };
-    if (!currentCharacter.spellbook.knownSpellIds) currentCharacter.spellbook.knownSpellIds = [];
-
-    const sp = GlobalSpellsDatabase[spellId];
-    if (!currentCharacter.spellbook.knownSpellIds.includes(spellId)) {
-        currentCharacter.spellbook.knownSpellIds.push(spellId);
-        if (sp && researchedOptionChecked('compendium-researched') && typeof addResearchedSpellToLibrary === 'function') addResearchedSpellToLibrary(sp.name, sp.level, sp.id);
+    const selected = magCheckedSpells.size ? [...magCheckedSpells] : [magCompendiumPick];
+    const available = new Set(magCompendiumSpells().map(s=>s.id));
+    const additions = selected.filter(id=>available.has(id));
+    if (!additions.length) return;
+    if (warriorClass(currentCharacter)) {
+        if (await warriorAcquire(additions.map(id=>GlobalSpellsDatabase[id]))) closeCompendiumModal();
+        return;
     }
-
+    const book = currentCharacter.spellbook ||= { knownSpellIds: [], customSpells: [], preparedSpells: {} };
+    const researched = researchedOptionChecked('compendium-researched');
+    for (const id of additions) {
+        const sp = GlobalSpellsDatabase[id];
+        (book.knownSpellIds ||= []).push(id);
+        if (researched) addResearchedSpellToLibrary(sp.name,sp.level,sp.id);
+    }
     closeCompendiumModal();
     debouncedSave();
     renderSpellbooks();
-    if (typeof sheetToast === 'function') sheetToast(`${sp.name} added to your spellbook.`);
+    magSpellsChanged();
+    sheetToast((additions.length===1 ? GlobalSpellsDatabase[additions[0]].name : additions.length+' spells')+' added to your spellbook.');
 }
 
 // Esc and backdrop clicks for the spell windows (the compendium is a picker; the custom form asks first).
@@ -644,13 +668,45 @@ export function toggleSpellReversed(spellId) {
     if (!currentCharacter.spellbook) currentCharacter.spellbook = { knownSpellIds: [], customSpells: [], preparedSpells: {} };
     const book = currentCharacter.spellbook;
     if (!book.reversedSpells || typeof book.reversedSpells !== 'object') book.reversedSpells = {};
+    if (book.castSpells?.[spellId]>0) return sheetToast('This spell has spent copies. Undo the cast marks first or wait until rest.');
     if (book.reversedSpells[spellId]) delete book.reversedSpells[spellId]; else book.reversedSpells[spellId] = true;
     debouncedSave();
     renderSpellbooks();
+    magSpellsChanged();
 }
 // Search (js/search.js): every word typed must appear somewhere in the spell (name, text, effect,
 // range or duration); when they are not all in the name, the bit of the text where they were found.
-const spellSearchTexts = s => [s.name, s.description, s.effect, s.range, s.duration];
+const spellSearchTexts = s => [s.name, s.description, s.effect, s.range, s.duration, s.source, s.grantNote, spellFactsCached(s).reverse];
+export function spellBookTexts(book,s) {
+    const note = book.annotations?.[s.id] || {};
+    return [...spellSearchTexts(s),note.tags,note.notes,note.source,note.date,note.cost];
+}
+export function spellStatusMatches(book,s,status) {
+    const prepared = Number(book.preparedSpells?.[s.id]) || 0;
+    const cast = Number(book.castSpells?.[s.id]) || 0;
+    switch (status) {
+        case 'ready': return prepared>cast;
+        case 'spent': return prepared>0 && cast>=prepared;
+        case 'unprepared': return !prepared;
+        case 'favorite': return !!book.annotations?.[s.id]?.favorite;
+        case 'noted': return !!book.annotations?.[s.id]?.notes;
+        case 'custom': return !!s.isCustom;
+        case 'patron': return !!s.grantedBy;
+        default: return true;
+    }
+}
+const magStatusChoices = [['','Any status'],['ready','Ready'],['spent','Fully spent'],['unprepared','Unprepared'],
+    ['favorite','Favourites'],['noted','With notes'],['custom','Custom'],['patron','Patron spells']];
+const magStatus = {}, magLevel = {};
+export function magNarrow(key,kind,value) {
+    if (kind==='level') magLevel[key]=Number(value);
+    else if (kind==='status') magStatus[key]=value;
+    else {
+        magLevel[key]=0;
+        magStatus[key]=spellFilter[key]=spellSearchText[key]='';
+    }
+    renderSpellbooks();
+}
 export function spellMatchesSearch(s, q) { return matchesWords(spellSearchTexts(s), q); }
 export function spellSearchSnippet(s, q) {
     return findSnippetHtml(s.name, [s.description, s.effect, s.range, s.duration], q, { cls: 'mag-find', title: "Found in the spell's text" });
@@ -660,11 +716,26 @@ export function spellSearchSnippet(s, q) {
 export const magOpenSpells = {};
 export let magOpenOwner = null;               // the character those open spells belong to
 export function magOpenSet(key) {
-    if (magOpenOwner !== currentCharacter) { magOpenOwner = currentCharacter; Object.keys(magOpenSpells).forEach(k => delete magOpenSpells[k]); }
+    if (magOpenOwner !== currentCharacter) {
+        magOpenOwner = currentCharacter;
+        for (const map of [magOpenSpells,magLevel,magStatus,spellFilter,spellSearchText])
+            Object.keys(map).forEach(k=>delete map[k]);
+    }
     return magOpenSpells[key] || (magOpenSpells[key] = new Set());
 }
 
 export const MAG_LEVEL_WORDS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth'];
+
+function spellbookTitle(profile) {
+    return profile.title || (profile.spellList === 'fairy' ? 'Fairy Spells' : profile.spellList === 'dryad' ? 'Druid Spells'
+        : profile.type === 'arcane' ? 'Arcane Spellbook' : 'Divine Prayers');
+}
+
+export function availableSpellbooks(ch) {
+    if (!ch) return [];
+    return getCasterProfiles(ch).filter(p => p.type && Array.isArray(p.slots) && p.slots.length && Number(p.effectiveLevel) > 0 && !p.notReadyNote)
+        .map(p => ({ ...p, title: spellbookTitle(p), anchor: p.key === 'option' ? 'spellbook-section-option' : 'spellbook-section' }));
+}
 
 export function renderSpellbook(profile, containerId = 'spellbook-section') {
     const container = document.getElementById(containerId);
@@ -684,14 +755,14 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
     }
 
     container.style.display = 'block';
-    const title = profile.title || (profile.spellList === 'fairy' ? 'Fairy Spells' : profile.spellList === 'dryad' ? 'Druid Spells'
-        : profile.type === 'arcane' ? 'Arcane Spellbook' : 'Divine Prayers');
+    const title = spellbookTitle(profile);
     const maxSpellLevel = profile.slots.length;
     const book = (currentCharacter && currentCharacter.spellbook) || { knownSpellIds: [], customSpells: [], preparedSpells: {} };
     
     const allSpells = getSpellsForProfile(profile, book, currentCharacter && currentCharacter.deity);
 
     let tiersHtml = '';
+    const openSet = magOpenSet(key);
     const spellQuery = String(spellSearchText[key] || '').trim().toLowerCase();
     const spellSort = SPELL_SORTS.some(o => o.value === book.sortBy) ? book.sortBy : 'book';
     const safeSlots = profile.slots || [];
@@ -706,8 +777,13 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
     const locked = Boolean(isSpellbookLocked);
     // Unlocked for editing, or searching: every spell is shown.
     const preparedOnlyChoice = magPreparedOnly(book, key, anyPrepared);
-    const preparedOnly = preparedOnlyChoice && locked && !spellQuery;
-    const openSet = magOpenSet(key);
+    const status = magStatus[key] || '';
+    const levelFilter = magLevel[key]<=maxSpellLevel ? magLevel[key] : 0;
+    const preparedOnly = preparedOnlyChoice && locked && !spellQuery && !status;
+    const matchesBook = s => spellBookTexts(book,s);
+    const future = profile.type==='arcane' && !profile.spellList && !levelFilter && !['ready','spent'].includes(status)
+        ? searchList(allSpells.filter(s=>s.level>maxSpellLevel && spellStatusMatches(book,s,status)
+            && (!spellFilter[key] || spellHas(s,spellFilter[key]))),s=>s.name,matchesBook,spellQuery).sort((a,b)=>a.level-b.level) : [];
     const oneLine = magOneLine(book, key);
     let hiddenCount = 0;
 
@@ -718,19 +794,22 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
         const castInTier = spellsOfLevel.reduce((sum, s) => sum + Math.min(castMap[s.id] || 0, prepMap[s.id] || 0), 0);
         preparedTotal += totalPreparedInTier; castTotal += castInTier;
         // Tabi (PC2): spell levels 1-3 and 4-6 each share one pool of spells.
+        if (levelFilter && levelFilter!==lvl) continue;
         const pool = Array.isArray(profile.slotPools) ? profile.slotPools.find(([a, b]) => lvl >= a && lvl <= b) : null;
         const poolPrepared = pool ? allSpells.filter(s => s.level >= pool[0] && s.level <= pool[1]).reduce((sum, s) => sum + (prepMap[s.id] || 0), 0) : 0;
-        const isTierFull = combo ? levelsUsed + lvl > capacity : pool ? poolPrepared >= slotCount : totalPreparedInTier >= slotCount;
-        const slotText = combo ? `Prepared ${totalPreparedInTier}` : pool ? `Levels ${pool[0]}-${pool[1]}: ${poolPrepared} / ${slotCount}` : `Slots: ${totalPreparedInTier} / ${slotCount}`;
+        const poolCapacity = pool ? safeSlots[pool[0]-1] || 0 : 0;
+        const isTierFull = combo ? levelsUsed + lvl > capacity : pool ? poolPrepared >= poolCapacity : totalPreparedInTier >= slotCount;
+        const slotText = combo ? `Prepared ${totalPreparedInTier}` : pool ? `Levels ${pool[0]}-${pool[1]}: ${poolPrepared} / ${poolCapacity}` : `Slots: ${totalPreparedInTier} / ${slotCount}`;
         const levelWord = MAG_LEVEL_WORDS[lvl - 1] || String(lvl);
         const fullTitle = combo ? 'Not enough spell levels left for another spell of this level' : `All ${levelWord.toLowerCase()}-level slots are used`;
 
         // Search box: show only matching spells (counts and slots still include every spell).
-        let shownOfLevel = searchList(spellsOfLevel, s => s.name, spellSearchTexts, spellQuery);
+        let shownOfLevel = searchList(spellsOfLevel, s => s.name, matchesBook, spellQuery);
+        if (status) shownOfLevel = shownOfLevel.filter(s=>spellStatusMatches(book,s,status));
         // Quick filter: does damage, heals, allows a save... (js/spell-facts.js).
         const spellKind = spellFilter[key] || '';
         if (spellKind) shownOfLevel = shownOfLevel.filter(s => spellHas(s, spellKind));
-        if ((spellQuery || spellKind) && !shownOfLevel.length) continue;
+        if ((spellQuery || spellKind || status) && !shownOfLevel.length) continue;
         if (preparedOnly) {
             const before = shownOfLevel.length;
             shownOfLevel = shownOfLevel.filter(s => (prepMap[s.id] || 0) > 0);
@@ -768,7 +847,7 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
             const deleteBtnHtml = (!locked && isDeletable)
                 ? `<button type="button" class="btn btn-sm btn-danger" data-on-click="deleteSpell('${jsStr(s.id)}', ${Boolean(s.isCustom)})">Remove ${nameText}</button>`
                 : '';
-            const plusDisabled = isTierFull;
+            const plusDisabled = isTierFull || warriorFormula(book,s.id)==='flawed';
             // Reversed (prepared as its reverse): the reverse's name and numbers are shown.
             const revName = spellFactsCached(s).reverse;
             const isRev = Boolean(revName && book.reversedSpells && book.reversedSpells[s.id]);
@@ -780,22 +859,28 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
             <div class="mag-spell${count > 0 ? ' prepared' : ''}${allSpent ? ' spent' : ''}${oneLine ? ' one-line' : ''}${isRev ? ' reversed' : ''}">
                 <div class="mag-spell-head">
                     <div class="mag-spell-main">
+                    <div class="mag-title">${spellJournalHtml(book,s,true)}
                     <button type="button" class="mag-spell-name" data-on-click="toggleSpellDetails('${jsStr(s.id)}', '${jsStr(key)}')" aria-expanded="${isOpen}" aria-controls="${detailsId}"${oneLine ? ' title="Show the full spell"' : ''}>
-                        ${shownName}${s.isCustom ? ` <span class="mag-custom-mark" title="Custom spell">${getIcon('star', 12)}</span>` : ''}${s.grantedBy ? `<span class="patron-spell-tag" title="${escapeHtml(s.grantNote || '')}">${getIcon('candle', 11)}</span>` : ''}
+                        ${shownName}${warriorFormula(book,s.id)==='unverified' ? ' · Unverified' : warriorFormula(book,s.id)==='flawed' ? ' · Flawed' : ''}${s.isCustom ? ` <span class="mag-custom-mark" title="Custom spell">${getIcon('star', 12)}</span>` : ''}${s.grantedBy ? `<span class="patron-spell-tag" title="${escapeHtml(s.grantNote || '')}">${getIcon('candle', 11)}</span>` : ''}
                     </button>
+                    </div>
+                    <div class="mag-brief">
                     ${spellGlanceHtml(s, { ...glanceOpts, oneLine })}
                     ${pipsHtml}
                     ${findHtml}
                     </div>
+                    </div>
                     <div class="mag-prep" role="group" aria-label="Prepared copies of ${nameText}">
-                        <button type="button" class="mag-prep-btn" data-on-click="adjustPreparedSpell('${jsStr(s.id)}', ${lvl}, -1, ${slotCount}, '${jsStr(key)}')" ${count > 0 ? '' : 'disabled'} title="Prepare one fewer" aria-label="Prepare one fewer ${nameText}">−</button>
+                        <button type="button" class="mag-prep-btn" data-on-click="adjustPreparedSpell('${jsStr(s.id)}', ${lvl}, -1, ${slotCount}, '${jsStr(key)}')" ${count > cast ? '' : 'disabled'} title="${cast && count===cast ? 'Undo a cast mark or rest first' : 'Prepare one fewer'}" aria-label="Prepare one fewer ${nameText}">−</button>
                         <span class="mag-prep-count" aria-label="${count} prepared">${count}</span>
                         <button type="button" class="mag-prep-btn" data-on-click="adjustPreparedSpell('${jsStr(s.id)}', ${lvl}, 1, ${slotCount}, '${jsStr(key)}')" ${plusDisabled ? `disabled title="${fullTitle}"` : 'title="Prepare one more"'} aria-label="Prepare one more ${nameText}">+</button>
                     </div>
                 </div>
                 <div id="${detailsId}" class="mag-spell-details" style="display: ${isOpen ? 'block' : 'none'};">
+                    ${warriorClass(currentCharacter) ? warriorSourceHtml(book,s) : ''}
                     ${oneLine ? spellGlanceHtml(s, { level: casterLvl, reversed: isRev }) : ''}
                     ${s.grantNote ? `<div class="patron-spell-note">${escapeHtml(s.grantNote)}</div>` : ''}
+                    ${spellJournalHtml(book,s)}
                     ${metaBlock}
                     <div class="mag-spell-text">${spellTextHtml(s.description, casterLvl)}</div>
                     ${s.source ? `<div class="patron-spell-src">${escapeHtml(s.source)}</div>` : ''}
@@ -838,26 +923,31 @@ export function renderSpellbook(profile, containerId = 'spellbook-section') {
                 <button type="button" class="btn btn-sm${locked ? '' : ' btn-danger'}" data-on-click="toggleSpellbookLock()" title="${locked ? 'Unlock to add, edit or remove spells' : 'Lock the spellbook against changes'}">
                     ${locked ? `${getIcon('unlock', 13)} Unlock to edit` : `${getIcon('lock', 13)} Lock`}
                 </button>
-                <button type="button" class="btn btn-sm" data-on-click="refillSpellbook('${jsStr(key)}')" title="Marks every prepared spell in this book ready again without moving the calendar. When days pass on the calendar (+ Day, + Week, Rest a day, Pass time), spells are ready again by themselves.">Refill (no time passes)</button>
+                <button type="button" class="btn btn-sm" data-on-click="refillSpellbook('${jsStr(key)}')" title="Marks every prepared spell in this book ready again without moving the calendar. ${campaignRecoveryHint(currentCharacter)}">Refill (no time passes)</button>
                 ${compendiumBtn}
                 ${customSpellBtn}
             </div>
         </div>
         ${fixedListNote}
+        ${spellPlanPanel(key,profile,book,allSpells,combo)}
         <div class="tally spell-tally" style="margin-bottom: 16px;">
             <span>Casts as level <strong>${toRoman(profile.effectiveLevel)}</strong></span>
             <span>Highest spell level <strong>${maxSpellLevel}</strong></span>
             ${combo ? `<span title="Spell Combination: any mix of spell levels up to your total">Spell levels <strong>${levelsUsed} / ${capacity}</strong></span>` : ''}
             ${preparedTotal ? `<span>Spells left today <strong>${preparedTotal - castTotal} / ${preparedTotal}</strong></span>` : ''}
-            <label class="list-search"><input type="search" id="spell-search-${key}" placeholder="Search spells…" value="${escapeHtml(spellSearchText[key] || '')}" autocomplete="off" data-on-input="setSpellSearch('${jsStr(key)}', this.value)" data-on-keydown="if (event.key === 'Escape' && this.value) { event.preventDefault(); this.value = ''; setSpellSearch('${jsStr(key)}', ''); }" aria-label="Search spells"></label>
+            <label class="list-search"><input type="search" id="spell-search-${key}" placeholder="Spells, notes, tags…" value="${escapeHtml(spellSearchText[key] || '')}" autocomplete="off" data-on-input="setSpellSearch('${jsStr(key)}', this.value)" data-on-keydown="if (event.key === 'Escape' && this.value) { event.preventDefault(); this.value = ''; setSpellSearch('${jsStr(key)}', ''); }" aria-label="Search spells"></label>
+            <label class="spell-sort">Level <select class="stat-input" data-on-change="magNarrow('${jsStr(key)}','level',this.value)"><option value="0">All</option>${safeSlots.map((_,i)=>`<option value="${i+1}" ${levelFilter===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label>
+            <label class="spell-sort">List <select class="stat-input" data-on-change="magNarrow('${jsStr(key)}','status',this.value)">${magStatusChoices.map(([v,l])=>`<option value="${v}" ${status===v?'selected':''}>${l}</option>`).join('')}</select></label>
             <label class="spell-sort">Show <select class="stat-input" data-on-change="setSpellFilter('${jsStr(key)}', this.value)" aria-label="Show only spells that…">${SPELL_FILTERS.map(([v, l]) => `<option value="${v}" ${v === (spellFilter[key] || '') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
             <label class="spell-sort">Sort <select class="stat-input" data-on-change="setSpellSort(this.value)" aria-label="Sort spells">${SPELL_SORTS.map(o => `<option value="${o.value}" ${o.value === spellSort ? 'selected' : ''}>${o.label}</option>`).join('')}</select></label>
             <span class="segmented mag-view" role="group" aria-label="Spell list view"><button type="button" class="${oneLine ? '' : 'on'}" aria-pressed="${!oneLine}" data-on-click="setSpellLineView('${jsStr(key)}', false)" title="Each spell with its range, duration and every tag">Full</button><button type="button" class="${oneLine ? 'on' : ''}" aria-pressed="${oneLine}" data-on-click="setSpellLineView('${jsStr(key)}', true)" title="One line per spell: its key number and save. Click a name for the rest.">One line</button></span>
-            <label class="spell-sort mag-prep-only" title="${locked ? 'Hide spells with no prepared copies' : 'Every spell is shown while the book is unlocked'}"><input type="checkbox" ${preparedOnlyChoice ? 'checked' : ''} ${locked ? '' : 'disabled'} data-on-change="setSpellbookView('${jsStr(key)}', this.checked)"> Prepared only</label>
+            <label class="spell-sort mag-prep-only" title="${locked ? 'Hide spells with no prepared copies' : 'Every spell is shown while the book is unlocked'}"><input type="checkbox" ${preparedOnly ? 'checked' : ''} ${locked && !status && !spellQuery ? '' : 'disabled'} data-on-change="setSpellbookView('${jsStr(key)}', this.checked)"> Prepared only</label>
         </div>
+        ${(status || levelFilter || spellQuery || spellFilter[key]) ? `<button type="button" class="btn btn-sm" data-on-click="magNarrow('${jsStr(key)}','reset','')">Reset filters</button>` : ''}
         ${hiddenNote}
+        ${futureSpellsHtml(book,future,locked)}
         <div class="mag-tiers${oneLine ? ' one-line' : ''}">
-            ${tiersHtml || (spellQuery || spellFilter[key] ? `<div class="ledger-note">No spell matches${spellQuery ? ` “${escapeHtml(spellSearchText[key])}”` : ''}${spellFilter[key] ? ` (showing: ${escapeHtml((SPELL_FILTERS.find(x => x[0] === spellFilter[key]) || ['', ''])[1].toLowerCase())})` : ''}.</div>` : '')}
+            ${tiersHtml || (!future.length && (status || spellQuery || spellFilter[key]) ? `<div class="ledger-note">No spell matches${spellQuery ? ` “${escapeHtml(spellSearchText[key])}”` : ''}${spellFilter[key] ? ` (showing: ${escapeHtml((SPELL_FILTERS.find(x => x[0] === spellFilter[key]) || ['', ''])[1].toLowerCase())})` : ''}.</div>` : '')}
         </div>
     `);
 }
@@ -933,32 +1023,40 @@ export function magSpellsChanged() {
 
 // Spells left today over all the character's spellbooks: prepared copies not yet cast.
 // null when the character casts no spells.
-export function spellsLeftToday() {
-    if (!currentCharacter) return null;
-    const profiles = getCasterProfiles(currentCharacter).filter(p => p.type && Array.isArray(p.slots) && p.slots.length && Number(p.effectiveLevel) > 0 && !p.notReadyNote);
+// The status strip and Overview use the same eligible spell lists and cast counters.
+export function preparedSpellCounts(ch) {
+    if (!ch) return null;
+    const profiles = availableSpellbooks(ch);
     if (!profiles.length) return null;
-    const book = currentCharacter.spellbook || {};
+    const book = ch.spellbook || {};
     const prep = book.preparedSpells || {}, cast = book.castSpells || {};
-    const seen = new Set();
-    let total = 0, left = 0;
-    profiles.forEach(p => getSpellsForProfile(p, book, currentCharacter.deity).forEach(s => {
+    const seen = new Set(), rows = [];
+    profiles.forEach(p => getSpellsForProfile(p, book, ch.deity).forEach(s => {
         if (seen.has(s.id) || s.level > p.slots.length) return;
         seen.add(s.id);
-        const n = Number(prep[s.id]) || 0;
-        total += n;
-        left += n - Math.min(Number(cast[s.id]) || 0, n);
+        const total = Number(prep[s.id]) || 0;
+        if (total <= 0) return;
+        const left = total - Math.min(Math.max(0,Number(cast[s.id]) || 0),total);
+        const reverse = book.reversedSpells?.[s.id] && spellFactsCached(s).reverse;
+        rows.push({ name:reverse || s.name, left, total });
     }));
-    return { left, total };
+    return rows;
+}
+export function spellsLeftToday() {
+    const rows = preparedSpellCounts(currentCharacter);
+    if (!rows) return null;
+    return { left:rows.reduce((n,s) => n+s.left,0), total:rows.reduce((n,s) => n+s.total,0) };
 }
 
 // Mark one prepared copy of a spell as cast (or un-mark it).
-export function toggleSpellCast(spellId, pipIndex) {
+export async function toggleSpellCast(spellId, pipIndex) {
     if (!currentCharacter || !currentCharacter.spellbook) return;
     const book = currentCharacter.spellbook;
     if (!book.castSpells) book.castSpells = {};
     const prepared = (book.preparedSpells || {})[spellId] || 0;
     const cast = Math.min(book.castSpells[spellId] || 0, prepared);
     const next = pipIndex < cast ? pipIndex : Math.min(prepared, pipIndex + 1);
+    if (next > cast && warriorFormula(book,spellId) && !await warriorCheckCast(book,spellId)) return;
     if (next > 0) book.castSpells[spellId] = next; else delete book.castSpells[spellId];
     debouncedSave();
     renderSpellbooks();
@@ -997,6 +1095,7 @@ export function adjustPreparedSpell(spellId, tier, delta, maxSlots, profileKey =
     if (!currentCharacter.spellbook) currentCharacter.spellbook = { knownSpellIds: [], customSpells: [], preparedSpells: {} };
     if (!currentCharacter.spellbook.preparedSpells) currentCharacter.spellbook.preparedSpells = {};
 
+    if (delta>0 && warriorFormula(currentCharacter.spellbook,spellId)==='flawed') return sheetToast('Rewrite this formula in Arcana first.');
     const prepMap = currentCharacter.spellbook.preparedSpells;
     const currentCount = prepMap[spellId] || 0;
     const profile = getProfileByKey(profileKey);
@@ -1023,6 +1122,10 @@ export function adjustPreparedSpell(spellId, tier, delta, maxSlots, profileKey =
         prepMap[spellId] = currentCount + 1;
     } else if (delta < 0) {
         if (currentCount <= 0) return;
+        if (currentCount <= Number(book.castSpells?.[spellId] || 0)) {
+            sheetToast('This copy is spent. Undo its cast mark first or wait until rest.');
+            return;
+        }
         prepMap[spellId] = currentCount - 1;
         if (prepMap[spellId] === 0) delete prepMap[spellId];
         const castMap = currentCharacter.spellbook.castSpells || {};
@@ -1039,9 +1142,11 @@ export function adjustPreparedSpell(spellId, tier, delta, maxSlots, profileKey =
 export async function deleteSpell(spellId, isCustom) {
     if (!currentCharacter || !currentCharacter.spellbook) return;
     const sp = isCustom ? (currentCharacter.spellbook.customSpells || []).find(s => s.id === spellId) : GlobalSpellsDatabase[spellId];
+    if (currentCharacter.spellbook.castSpells?.[spellId]>0) return sheetAlert('This spell has spent copies. Undo the cast marks first or wait until rest.');
     const isConfirmed = await sheetConfirm(`Remove “${sp ? sp.name : 'this spell'}” from your spellbook?`, 'Remove');
     if (!isConfirmed) return;
 
+    delete currentCharacter.spellbook.warriorSources?.[spellId];
     if (isCustom) {
         currentCharacter.spellbook.customSpells = currentCharacter.spellbook.customSpells.filter(s => s.id !== spellId);
     } else {
@@ -1209,7 +1314,7 @@ registerActions({
     getProfileByKey, renderSpellbooks, openSpellModal, showResearchedOption, researchedOptionChecked,
     closeSpellModal, magCloseSpellModalAsk, saveCustomSpell, magCompendiumSpells, openCompendiumModal,
     renderCompendiumList, pickCompendiumSpell, renderCompendiumPreview, closeCompendiumModal,
-    addSpellFromCompendium, magPreparedOnly, setSpellbookView, magOpenSet, renderSpellbook,
+    markCompendiumSpell, magNarrow, addSpellFromCompendium, magPreparedOnly, setSpellbookView, magOpenSet, renderSpellbook,
     setSpellSearch, sortSpellList, setSpellSort, spellCombinationActive, toggleSpellDetails,
     magSpellsChanged, spellsLeftToday, toggleSpellCast, restSpellbook, refillSpellbook,
     toggleSpellbookLock, adjustPreparedSpell, deleteSpell, getTurningLevel, renderTurnUndead,

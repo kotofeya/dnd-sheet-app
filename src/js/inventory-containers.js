@@ -1,6 +1,7 @@
 // js/inventory-containers.js — where coins and items are kept apart from the character: moving
 // coins between purse and vault, bags of holding (with their own coins), and mounts with saddlebags.
 
+import { afterEquipChange } from './paperdoll.js';
 import { registerActions } from './actions.js';
 import { getIcon } from './icons.js';
 import { debouncedSave, escapeHtml, jsStr, safeSetVal, sheetAlert, sheetConfirm } from './state.js';
@@ -110,14 +111,15 @@ export function executeCoinTransfer() {
     if (typeof debouncedSave === 'function') debouncedSave();
 }
 
-export function addNewBagOfHolding() {
+export function addNewBagOfHolding(item = null, place = 'Backpack') {
     if (!currentCharacter) return;
     if (!Array.isArray(currentCharacter.bagsOfHolding)) currentCharacter.bagsOfHolding = [];
     const count = currentCharacter.bagsOfHolding.length + 1;
     currentCharacter.bagsOfHolding.push({
-        id: 'boh_' + Date.now(),
-        name: `Bag of Holding #${count}`,
-        location: 'Carried', // 'Carried' | 'Vault'
+        id: 'boh_' + Date.now() + '_' + count,
+        name: item?.name || `Bag of Holding #${count}`,
+        ...(item ? { capacity: item.container.capacity, emptyWeight: item.weight, fullWeight: item.container.fullWeight, design: item } : {}),
+        location: place === 'Vault' ? 'Vault' : 'Carried', // 'Carried' | 'Vault'
         coins: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }
     });
     if (typeof debouncedSave === 'function') debouncedSave();
@@ -149,6 +151,7 @@ export function toggleBagLocation(bagId) {
     const bag = currentCharacter.bagsOfHolding.find(b => b.id === bagId);
     if (!bag) return;
     bag.location = (bag.location === 'Vault') ? 'Carried' : 'Vault';
+    if (currentCharacter.inventory?.some(it => it.location === bagId && it.activeWhileCarried)) afterEquipChange();
     if (typeof debouncedSave === 'function') debouncedSave();
     syncInventoryUI();
 }
@@ -170,10 +173,11 @@ export function renderBagsOfHolding() {
 
     bags.forEach(bag => {
         const contentsWeight = getBagContentsWeight(bag, items);
-        const pct = Math.min(100, Math.round((contentsWeight / 10000) * 100));
-        const isOverfilled = contentsWeight > 10000;
+        const capacity = bag.capacity || 10000;
+        const pct = Math.min(100, Math.round((contentsWeight / capacity) * 100));
+        const isOverfilled = contentsWeight > capacity;
         const isCarried = bag.location !== 'Vault';
-        const effectiveWeight = isCarried ? bagOfHoldingWeight(contentsWeight) : 0;
+        const effectiveWeight = isCarried ? bagOfHoldingWeight(contentsWeight, bag) : 0;
 
         const coins = bag.coins || {};
         let coinStrings = [];
@@ -191,6 +195,7 @@ export function renderBagsOfHolding() {
                 <div>
                     <strong style="color: var(--accent-gold); font-size: var(--fs-md); display: inline-flex; align-items: center; gap: 5px;">${getIcon('bag', 15)} ${escapeHtml(bag.name)}</strong>
                     <div style="font-size: var(--fs-xs); color: var(--text-muted);">
+                        ${bag.design?.desc ? `<div>${escapeHtml(bag.design.desc)}</div>` : ''}
                         Carried Weight: <span style="color: ${isCarried ? 'var(--text-main)' : 'var(--good)'}; font-weight: bold;">${effectiveWeight} cn</span> (${isCarried ? 'on person' : 'in Vault'})
                     </div>
                 </div>
@@ -204,7 +209,7 @@ export function renderBagsOfHolding() {
 
             <div>
                 <div style="display: flex; justify-content: space-between; font-size: var(--fs-xs); margin-bottom: 3px;">
-                    <span style="color: var(--text-muted);">Inside: <strong style="color: ${isOverfilled ? 'var(--danger)' : 'var(--text-main)'};">${contentsWeight}</strong> / 10,000 cn</span>
+                    <span style="color: var(--text-muted);">Inside: <strong style="color: ${isOverfilled ? 'var(--danger)' : 'var(--text-main)'};">${contentsWeight}</strong> / ${capacity.toLocaleString('en-US')} cn</span>
                     <span style="color: ${isOverfilled ? 'var(--danger)' : 'var(--text-muted)'};">${pct}%</span>
                 </div>
                 <div style="background: var(--shadow); border: 1px solid var(--border-color); height: 6px; border-radius: 2px; overflow: hidden;">
@@ -302,8 +307,9 @@ export function executeBagCoinTransfer() {
 
     if (bagCoinDirection === 'in') {
         const currentInside = getBagContentsWeight(bag, currentCharacter.inventory || []);
-        if (currentInside + amount > 10000) {
-            if (errEl) { errEl.innerText = `Exceeds 10,000 cn capacity! Available room: ${10000 - currentInside} cn.`; errEl.style.display = 'block'; }
+        const capacity = bag.capacity || 10000;
+        if (currentInside + amount > capacity) {
+            if (errEl) { errEl.innerText = `Exceeds ${capacity} cn capacity! Available room: ${capacity - currentInside} cn.`; errEl.style.display = 'block'; }
             return;
         }
     }

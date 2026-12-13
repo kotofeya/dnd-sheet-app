@@ -1,7 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
 contextBridge.exposeInMainWorld('api', {
-    getCharactersList: () => ipcRenderer.invoke('get-characters-list'),
+    getCharactersList: (details = false) => ipcRenderer.invoke('get-characters-list', details),
+    updateRosterProfile: (file: string, patch: unknown) => ipcRenderer.invoke('update-roster-profile', file, patch),
     loadCharacterData: (filename: string) => ipcRenderer.invoke('load-character-data', filename),
     // Resolves to { filename, id } once the file is safely on disk; rejects on failure.
     saveCharacter: (payload: unknown) => ipcRenderer.invoke('save-character', payload),
@@ -11,6 +12,8 @@ contextBridge.exposeInMainWorld('api', {
     loadCharacterVersion: (filename: string, versionFile: string) => ipcRenderer.invoke('load-character-version', filename, versionFile),
     showConfirm: (message: string) => ipcRenderer.invoke('show-confirm', message),
     // Parties: members, shared treasury and notes (parties.json beside the characters folder).
+    getDesigns: () => ipcRenderer.invoke('get-designs'),
+    changeDesign: (change: unknown) => ipcRenderer.invoke('change-design', change),
     getParties: () => ipcRenderer.invoke('get-parties'),
     // Backups of all characters (weekly, before level-ups, or on demand), in the backups folder.
     listBackups: () => ipcRenderer.invoke('list-backups'),

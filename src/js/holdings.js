@@ -1,3 +1,4 @@
+import { packPath } from './inventory-rules.js';
 // js/holdings.js — homes and holdings that are not a dominion: a townhouse, a wizard's tower,
 // a shop, a hideout... with their staff, rooms, stored goods, monthly costs and construction.
 // Building costs: Dark Dungeons Table 8-8 (one day of work per 500 gp, one engineer per 100,000 gp;
@@ -114,7 +115,7 @@ export function holdingsState(ch = currentCharacter) {
     ch.holdings.forEach(h => {
         if (!holdingSafeId(h.id)) {                       // keep stored items pointing at the right place
             const old = h.id; h.id = holdingId();
-            (ch.inventory || []).forEach(it => { if (it && it.location === old) it.location = h.id; });
+            moveHoldingContents(ch,old,h.id);
             (ch.companions || []).forEach(c => { if (c && c.home === old) c.home = h.id; });
         }
         if (!Array.isArray(h.staff)) h.staff = [];
@@ -151,7 +152,13 @@ export function buildPlanCost(h) {
 }
 export function buildFinishT(h) { return h.build && Number.isFinite(Number(h.build.startT)) && h.build.days ? Number(h.build.startT) + Number(h.build.days) * 86400 : null; }
 
-export function holdingItems(h) { return (currentCharacter.inventory || []).filter(it => it && it.location === h.id); }
+export function moveHoldingContents(ch,from,to) {
+    // Move only the outermost containers. Their children keep the same parent.
+    for (const it of [...(ch.inventory || []),...(ch.packs || [])]) {
+        if (it && it.location === from) it.location = to;
+    }
+}
+export function holdingItems(h) { return (currentCharacter.inventory || []).filter(it => it && packPath(currentCharacter,it.location).root === h.id); }
 export function holdingCompanions(h) { return (currentCharacter.companions || []).filter(c => c && c.home === h.id); }
 
 // ---------------------------------------------------------------------------
@@ -169,16 +176,16 @@ export function renderHoldings() {
             <h2 style="display: inline-flex; align-items: center; gap: 8px;">${getIcon('vault', 18)} Homes &amp; Holdings</h2>
             <div class="panel-head-tools"><button type="button" class="btn btn-sm btn-accent" data-on-click="openHoldingEditor()">+ Add a home</button></div>
         </div>
-        <p class="sub-caption" data-help="holdings-intro">Houses, towers, shops and hideouts the character owns or rents, outside any dominion. Keep the household staff, rooms, stored goods and monthly costs of each. Rule a land? That goes on the Dominion tab.</p>
+        ${list.length || currentCharacter.sheetSections?.empty === 'show' ? `<p class="sub-caption" data-help="holdings-intro">Houses, towers, shops and hideouts the character owns or rents, outside any dominion. Keep the household staff, rooms, stored goods and monthly costs of each. Rule a land? That goes on the Dominion tab.</p>
         <div class="tally">
             <span>Holdings <strong>${list.filter(holdingActive).length}</strong></span>
             <span>Staff <strong>${staffCount}</strong></span>
             <span>Worth <strong>${holdingGp(value)}</strong></span>
             <span>Costs <strong>${holdingGp(monthly)}</strong> / month</span>
-        </div>
+        </div>` : ''}
         ${monthlyBillsBar()}
     </div>`;
-    patchHtml(root, summary + (list.length ? list.map(holdingCard).join('') : `<div class="card"><div class="ledger-note">No homes yet. Add the inn room you rent, the tower you inherited or the house you plan to build.</div></div>`)
+    patchHtml(root, summary + (list.length ? list.map(holdingCard).join('') : currentCharacter.sheetSections?.empty !== 'show' ? '' : `<div class="card"><div class="ledger-note">No homes yet. Add the inn room you rent, the tower you inherited or the house you plan to build.</div></div>`)
         + `<div class="arc-source">Dark Dungeons Chapter 8: Table 8-8 (buildings), Table 8-10 (specialists) · Rules Cyclopedia Chapter 11 (strongholds)</div>`);
     if (typeof renderVessels === 'function') { try { renderVessels(); } catch (e) { console.error(e); } }
 }
@@ -262,7 +269,7 @@ export async function openHoldingEditor(id = null) {
     if (res === '__delete__') {
         const items = holdingItems(h);
         if (!(await sheetConfirm(`Remove ${h.name || 'this home'} from the sheet?${items.length ? ` The ${items.length} item${items.length > 1 ? 's' : ''} stored there move to your vault.` : ''} (To keep a record, set its status to Sold / lost instead.)`, 'Remove'))) return;
-        items.forEach(it => { it.location = 'Vault'; });
+        moveHoldingContents(currentCharacter,h.id,'Vault');
         (currentCharacter.companions || []).forEach(c => { if (c.home === h.id) delete c.home; });
         currentCharacter.holdings = list.filter(x => x.id !== h.id);
         holdingsSave();

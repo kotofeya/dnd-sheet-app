@@ -1,3 +1,4 @@
+import { requestRollResult } from './notes.js';
 // js/dominion.js — the Dominion tab: noble title and dominion rule.
 // Rules Cyclopedia (TSR 1071) Chapter 12, Strongholds and Dominions (pp. 134-139),
 // with Glantri's notes from GAZ3 (p. 14).
@@ -195,10 +196,11 @@ export function removeOfficial(id) {
     domSave();
 }
 // Base confidence: d% + 150 + the six ability scores.
-export function rollBaseConfidence() {
+export async function rollBaseConfidence() {
     const dm = dominionState(); if (!dm || !currentCharacter) return;
     const abilities = ['strength', 'intelligence', 'wisdom', 'dexterity', 'constitution', 'charisma'].reduce((s, k) => s + (Number(currentCharacter.abilities?.[k]?.score) || 10), 0);
-    const roll = 1 + Math.floor(Math.random() * 100);
+    const roll = await requestRollResult('Base confidence',100,`Adds 150 and your six ability scores (${abilities}).`);
+    if (roll === null) return;
     dm.baseConfidence = Math.min(500, roll + 150 + abilities);
     dm.confidence = dm.baseConfidence;
     domLog(`Base confidence set to ${dm.baseConfidence} (d% ${roll} + 150 + abilities ${abilities}): ${confidenceBand(dm.confidence).name}.`);
@@ -242,15 +244,18 @@ export function awardRawXp(amount, text) {
     }
     return credited;
 }
-export function endDominionMonth() {
+export async function endDominionMonth() {
     const dm = dominionState(); if (!dm) return;
-    if (typeof calendarState === 'function') { calendarState().dominionMonth = calParts(calendarState().t).monthAbs; if (typeof renderGameClock === 'function') renderGameClock(); }
     const inc = dominionIncome(dm);
     const extraFamilies = Math.round(Number(document.getElementById('dom-month-families')?.value) || 0);
     const confAdj = Math.round(Number(document.getElementById('dom-month-confidence')?.value) || 0);
     const F = domNum(dm.families);
     let pct = populationGrowthPct(F);
-    if (pct === null) pct = 1 + Math.floor(Math.random() * 5);
+    if (pct === null) {
+        pct = await requestRollResult('Monthly population growth',5,'Enter the growth percentage before closing this month.');
+        if (pct === null) return;
+    }
+    if (typeof calendarState === 'function') { calendarState().dominionMonth = calParts(calendarState().t).monthAbs; if (typeof renderGameClock === 'function') renderGameClock(); }
     const growth = Math.floor(F * pct / 100);
     dm.families = Math.max(0, F + growth + extraFamilies);
     dm.treasury = Math.round((Number(dm.treasury) || 0) + inc.net);
@@ -368,7 +373,7 @@ export function renderDominionCard() {
         <div class="arc-fields">
             ${num('confidence', 'Current (1-500)', dm.confidence, 'min="0" max="500"')}
             ${num('baseConfidence', 'Base this year', dm.baseConfidence, 'min="0" max="500"')}
-            <div class="arc-actions" style="margin: 0;"><button type="button" class="btn btn-sm" data-on-click="rollBaseConfidence()" title="d% + 150 + your six ability scores">Roll base</button><button type="button" class="btn btn-sm" data-on-click="newDominionYear()">New year: confidence check</button></div>
+            <div class="arc-actions" style="margin: 0;"><button type="button" class="btn btn-sm" data-on-click="rollBaseConfidence()" title="d% + 150 + your six ability scores">Enter base roll</button><button type="button" class="btn btn-sm" data-on-click="newDominionYear()">New year: confidence check</button></div>
         </div>
         <div class="xp-bar" style="margin: 8px 0 4px;" title="${conf} / 500"><div class="xp-bar-fill" style="width: ${Math.min(100, conf / 5)}%;"></div></div>
         <p class="sub-caption arc-note"><strong>${band.name}.</strong> ${escapeHtml(band.text)}</p>

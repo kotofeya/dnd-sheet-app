@@ -1,5 +1,6 @@
 // js/skills.js — the General Skills tab: learning skills, their checks, slots and sources
 
+import { effectBonus } from './effect-rules.js';
 import { registerActions } from './actions.js';
 import { getIcon } from './icons.js';
 import {
@@ -17,6 +18,7 @@ import { findSnippetHtml, searchList } from './search.js';
 // Dawn of the Emperors (Players' Guide to Thyatis) and GAZ13 The Shadow Elves.
 // SKILL_REFS (below) credits every skill to the earliest of these books.
 export const GENERAL_SKILLS_DATABASE = {
+    arcane_magic:{name:'Arcane Magic',ability:'intelligence',hasSpec:true,specLabel:'Tradition or school',desc:'Intelligence 12 and 12 months of study. Choose a tradition or school. Learn another tradition separately. Mystara Extra Rules Compendium.'},
     // Strength
     'intimidation': { name: 'Intimidation', ability: 'strength', desc: 'Bully NPCs into doing what you want by threatening violence or dire consequences. Does not work on player characters or on NPCs of 5th level or higher, nor (at the DM\'s option) on someone in a much stronger position. Intimidated NPCs are unlikely ever to become your friends.' },
     'muscle': { name: 'Muscle', ability: 'strength', desc: 'Heavy lifting and hard labour: direct work gangs efficiently and use simple machinery (wedges, pulleys, levers). A successful check gives +2 to Strength rolls for tasks such as opening doors.' },
@@ -531,7 +533,7 @@ export function skillChancePct(item) {
     const slots = Number(item.slots) || 1;
     const thiefDef = !item.isCustom && GENERAL_SKILLS_DATABASE[item.skillId]?.thief;
     const thief = thiefDef ? thiefSkillChance(currentCharacter, thiefDef, slots) : null;
-    return thief ? thief.value : Math.max(5, Math.min(19, score + slots - 1)) * 5;
+    return thief ? thief.value : Math.max(5, Math.min(19, score + slots - 1 + effectBonus(currentCharacter, 'skill', item.name))) * 5;
 }
 
 export function skillSortOrder(skills, mode) {
@@ -594,7 +596,7 @@ export function renderSkillsGrid() {
         const abilityScore = typeof getEffectiveScore === 'function' ? getEffectiveScore(currentCharacter, abilityKey) : (Number(currentCharacter.abilities?.[abilityKey]?.score) || 10);
         const slotsSpent = Number(item.slots) || 1;
         const freeRanks = skillFreeRanks(item);
-        const rawTarget = abilityScore + (slotsSpent - 1);
+        const rawTarget = abilityScore + (slotsSpent - 1) + effectBonus(currentCharacter, 'skill', item.name);
         const targetScore = Math.min(rawTarget, 19);          // a natural 20 always fails
         const thiefDef = !item.isCustom && GENERAL_SKILLS_DATABASE[item.skillId]?.thief;
         const thiefChance = thiefDef ? thiefSkillChance(currentCharacter, thiefDef, slotsSpent) : null;

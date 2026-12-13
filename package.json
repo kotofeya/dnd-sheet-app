@@ -1,6 +1,6 @@
 {
   "name": "dnd-sheet-app",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Mystara (BECMI) character sheet",
   "scripts": {
     "build": "tsc",

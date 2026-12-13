@@ -1,3 +1,6 @@
+import { renderMentorCard } from './warrior.js';
+import { requestRollResult, notesFormModal } from './notes.js';
+import { schoolDeskHtml, deskFilter } from './arcana-desk.js';
 // js/arcana.js — the Arcana tab for wizards (GAZ3 The Principalities of Glantri): paying for
 // things, the Brotherhood of the Radiance, the mentor, and drawing the tab's sections.
 // The other parts: arcana-rules.js (the rules and the arcana record), arcana-school.js (the
@@ -32,7 +35,7 @@ import {
 } from './arcana-research.js';
 import { PAY_SOURCES, paySourceFunds, paySourceWallets, spendCoins } from './holdings.js';
 import { gazMaybeLinkHtml } from './atlas.js';
-import { switchTab } from './app.js';
+import { switchTab, syncTabAria } from './app.js';
 import { patchHtml } from './morph.js';
 
 
@@ -89,16 +92,16 @@ export function arcanaNoMoney(need) {
     const where = { purse: 'Your purse holds', vault: 'Your vault holds' }[arcanaPaySource()] || 'Your purse and vault together hold';
     return `${where} only ${fmtDc(Math.floor(arcanaFunds()))}, and ${fmtDc(need)} is needed.`;
 }
-export const arcRoll = sides => 1 + Math.floor(Math.random() * sides);
+
 
 // Show the Arcana tab only for characters who cast magic-user spells.
 export function updateArcanaTabVisibility() {
     const btn = document.getElementById('btn-tab-arcana');
     if (!btn) return;
     const show = Boolean(currentCharacter) && isArcaneCharacter();
-    btn.style.display = show ? '' : 'none';
+    syncTabAria();
     const tab = document.getElementById('tab-arcana');
-    if (!show && tab && tab.classList.contains('active-tab') && typeof switchTab === 'function') switchTab('tab-core');
+    if (!show && tab && tab.classList.contains('active-tab') && typeof switchTab === 'function') switchTab('tab-overview');
 }
 
 // ---------------------------------------------------------------------------
@@ -122,22 +125,25 @@ export function adjustRads(delta) {
 }
 // Retain Power: store 1d20 rads. Above your level each excess rad gives a 1% chance of
 // 2 hp damage per excess rad and the rotting disease, checked when the spell is cast.
-export function castRetainPower() {
+export async function castRetainPower() {
     const a = arcanaState(); if (!a) return;
-    const roll = arcRoll(20);
+    const roll = await requestRollResult('Retain Power',20,'Rads gained. If you exceed your safe limit, enter a second check before applying any changes.');
+    if (roll === null) return;
+    const excess = Math.max(0, a.radiance.rads + roll - arcaneLevel());
+    const check = excess ? await requestRollResult('Radiance overload',100,`Over the safe limit by ${excess}. A result of ${excess} or less causes rot and ${2*excess} damage.`) : null;
+    if (excess && check === null) return;
+    const part = excess && check <= excess ? await chooseRotPart(a) : '';
+    if (part === null) return;
     a.radiance.rads += roll;
-    const level = arcaneLevel();
-    const excess = Math.max(0, a.radiance.rads - level);
+    if (part) a.radiance.rotted.push(part);
     let text = `Retain Power: +${roll} rads (now ${a.radiance.rads}).`;
     if (excess > 0) {
-        const check = arcRoll(100);
         if (check <= excess) {
             const dmg = 2 * excess;
             const hp = currentCharacter.hitPoints || (currentCharacter.hitPoints = { current: 0, maximum: 0 });
             hp.current = (Number(hp.current) || 0) - dmg;
             safeSetVal('hp-current', hp.current);
             if (typeof updateCombatVitals === 'function') updateCombatVitals();
-            const part = rotRandomPart();
             text += ` Over the safe limit by ${excess}: rolled ${check} ≤ ${excess}, took ${dmg} damage${part ? ` and the rot struck the ${part.toLowerCase()}` : ''}.`;
         } else {
             text += ` Over the safe limit by ${excess} (rolled ${check}, no harm).`;
@@ -146,13 +152,14 @@ export function castRetainPower() {
     arcanaLog(text, { rads: a.radiance.rads });
     arcanaSave();
 }
-export function rotRandomPart() {
-    const a = arcanaState();
+async function chooseRotPart(a) {
+    const owner = currentCharacter;
     const free = RADIANCE_BODY_PARTS.filter(p => !a.radiance.rotted.includes(p));
-    if (!free.length) return null;
-    const part = free[Math.floor(Math.random() * free.length)];
-    a.radiance.rotted.push(part);
-    return part;
+    if (!free.length) return '';
+    const result = await notesFormModal({ title:'Radiance rot', okText:'Apply', fields:[
+        { key:'part', label:'Affected body part', type:'select', wide:true, options:free.map(value => ({value,label:value})) }
+    ] });
+    return owner === currentCharacter && free.includes(result?.part) ? result.part : null;
 }
 export function spendRads() {
     const a = arcanaState(); if (!a) return;
@@ -166,12 +173,15 @@ export function spendRads() {
     arcanaSave();
 }
 // Every use of a Radiance spell carries a 1% chance of rot.
-export function checkRadianceCorruption() {
+export async function checkRadianceCorruption() {
     const a = arcanaState(); if (!a) return;
-    const roll = arcRoll(100);
+    const roll = await requestRollResult('Radiance corruption',100,'A result of 1 causes rot.');
+    if (roll === null) return;
     let text;
     if (roll === 1) {
-        const part = rotRandomPart();
+        const part = await chooseRotPart(a);
+        if (part === null) return;
+        if (part) a.radiance.rotted.push(part);
         text = part ? `Radiance corruption check: rolled 01. The rot strikes the ${part.toLowerCase()}.` : 'Radiance corruption check: rolled 01, and the whole body is already affected.';
     } else {
         text = `Radiance corruption check: rolled ${String(roll).padStart(2, '0')}, no harm.`;
@@ -251,7 +261,7 @@ export function renderRadianceCard() {
                 <span class="arc-actions" style="margin: 0;"><button type="button" class="btn btn-sm" data-on-click="adjustRads(-1)">-</button><strong style="min-width: 40px; text-align: center; font-size: 1.2rem;">${r.rads}</strong><span class="eyebrow">rads</span><button type="button" class="btn btn-sm" data-on-click="adjustRads(1)">+</button></span></div>
             <p class="sub-caption" style="margin: 6px 0;">Safe limit: <strong>${level}</strong> (your level).${excess ? ` <span style="color: var(--danger);">${excess} over: each Retain Power has a ${excess}% chance of ${2 * excess} damage and the rot.</span>` : ''}${glowing ? ' <strong>You glow an eerie blue</strong> (12+ rads; cannot be dispelled).' : ''}</p>
             <div class="arc-actions">
-                <button type="button" class="btn btn-sm btn-accent" data-on-click="castRetainPower()">Cast Retain Power (+1d20)</button>
+                <button type="button" class="btn btn-sm btn-accent" data-on-click="castRetainPower()">Retain Power · Enter d20</button>
                 <input type="number" id="radiance-spend" class="stat-input arc-input" min="0" placeholder="Rads" style="max-width: 90px;">
                 <select id="radiance-spend-for" class="stat-input arc-input" style="max-width: 170px;"><option>Control Destiny</option><option>Discharge</option><option>Transcend Life Force</option><option>Other</option></select>
                 <button type="button" class="btn btn-sm" data-on-click="spendRads()">Spend</button>
@@ -261,7 +271,7 @@ export function renderRadianceCard() {
         <div class="arc-panel">
             <div class="arc-row-head"><strong>The rot</strong><span class="eyebrow">${rotCount} / 10 parts affected</span></div>
             <div class="arc-rot">${RADIANCE_BODY_PARTS.map(p => `<label class="arc-check"><input type="checkbox" ${r.rotted.includes(p) ? 'checked' : ''} data-on-change="toggleRotPart('${jsStr(p)}', this.checked)"> ${escapeHtml(p)}</label>`).join('')}</div>
-            <div class="arc-actions"><button type="button" class="btn btn-sm" data-on-click="checkRadianceCorruption()">Used a Radiance spell: roll 1%</button><span id="radiance-msg" class="sub-caption" style="margin: 0;"></span></div>
+            <div class="arc-actions"><button type="button" class="btn btn-sm" data-on-click="checkRadianceCorruption()">Corruption check · Enter d100</button><span id="radiance-msg" class="sub-caption" style="margin: 0;"></span></div>
             ${rotCount >= 10 ? `<p class="sub-caption" style="color: var(--danger);">The whole body is affected: the wizard becomes ${level >= 21 ? 'a lich' : 'a zombie-like creature (1 HD per level)'}.</p>` : ''}
         </div>
         <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">Radiance spells</span><span class="eyebrow">found only through research and quests</span></div>
@@ -274,95 +284,7 @@ export function renderRadianceCard() {
 // ---------------------------------------------------------------------------
 // Arcane Warrior: mentor and pact (Mystara Extra Rules Compendium)
 // ---------------------------------------------------------------------------
-export function setMentorField(field, value) {
-    const a = arcanaState(); if (!a) return;
-    const m = a.mentor;
-    if (field === 'dead' || field === 'freed') {
-        m[field] = Boolean(value);
-        if (field === 'freed' && value) arcanaLog(`Freed from the pact with ${m.name || 'the mentor'} (final gift of at least 30,000 gp).`);
-        if (field === 'dead' && value) arcanaLog(`Mentor ${m.name || ''} died. Magical progress stops until a new mentor is found.`);
-    } else {
-        m[field] = String(value || '').slice(0, 300);
-    }
-    arcanaSave();
-}
-export function addMentorSpell() {
-    const a = arcanaState(); if (!a) return;
-    const name = (document.getElementById('mentor-spell-name')?.value || '').trim();
-    const level = clampInt(document.getElementById('mentor-spell-level')?.value, 1, 9, 1);
-    if (!name) return;
-    a.mentor.spells.push({ id: `ms_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name: name.slice(0, 80), level, status: 'studying', days: 0 });
-    arcanaSave();
-}
-export function resolveMentorSpell(id, learned) {
-    const a = arcanaState(); if (!a) return;
-    const sp = a.mentor.spells.find(x => x.id === id); if (!sp) return;
-    sp.status = learned ? 'learned' : 'failed';
-    let extra = '';
-    if (learned) extra = addResearchedSpell({ name: sp.name, level: sp.level });
-    arcanaLog(`${learned ? 'Learned' : 'Failed to learn'} ${sp.name} (level ${sp.level}) from ${a.mentor.name || 'the mentor'}.${extra}`);
-    if (typeof renderSpellbooks === 'function') renderSpellbooks();
-    arcanaSave();
-}
-export async function removeMentorSpell(id) {
-    const a = arcanaState(); if (!a) return;
-    const sp = a.mentor.spells.find(x => x.id === id); if (!sp) return;
-    if (!(await sheetConfirm(`Remove ${sp.name} from the spells taught by your mentor?${sp.status === 'learned' ? ' It stays in your spellbook.' : ''}`, 'Remove'))) return;
-    a.mentor.spells = a.mentor.spells.filter(x => x.id !== id);
-    arcanaSave();
-}
-export function renderMentorCard() {
-    const a = arcanaState();
-    const m = a.mentor;
-    const level = arcaneLevel();
-    const fighterLevel = Number(currentCharacter.level) || 1;
-    const start = Number(currentCharacter.arcaneWarriorStartLevel) || 9;
-    const maxSpell = Math.max(0, arcIntScore() - 10);
-    const rows = m.spells.map(sp => `
-        <div class="arc-book-row">
-            <span><strong>${escapeHtml(sp.name)}</strong> <span class="eyebrow">level ${sp.level}</span></span>
-            <span class="eyebrow">Gift ${(1000 * sp.level).toLocaleString('en-US')} gp · ${7 + sp.level} days</span>
-            ${sp.status === 'studying'
-                ? `<button type="button" class="btn btn-sm btn-accent" data-on-click="resolveMentorSpell('${jsStr(sp.id)}', true)">Learned</button><button type="button" class="btn btn-sm" data-on-click="resolveMentorSpell('${jsStr(sp.id)}', false)">Failed</button>`
-                : `<span class="tag" style="color: var(--${sp.status === 'learned' ? 'good' : 'danger'});">${sp.status === 'learned' ? 'Learned' : 'Failed'}</span>`}
-            <button type="button" class="icon-btn danger" data-on-click="removeMentorSpell('${jsStr(sp.id)}')" title="Remove ${escapeHtml(sp.name)}" aria-label="Remove ${escapeHtml(sp.name)}">${getIcon('close', 13)}</button>
-        </div>`).join('');
-    return `
-    <div class="card" id="arcana-mentor-card">
-        <div class="panel-head">
-            <h2>Mentor &amp; Pact</h2>
-            <span class="eyebrow eyebrow-strong">Casts as a level ${toRoman(level)} magic-user</span>
-        </div>
-        <p class="sub-caption">An arcane warrior serves a mage as a knight serves a church: he protects his mentor and fights his enemies, and in return is housed, protected and taught. He learns only the spells his mentor teaches him.</p>
-        <div class="arc-fields">
-            <label class="arc-field"><span class="eyebrow">Mentor</span><input type="text" class="stat-input arc-input" value="${escapeHtml(m.name || '')}" placeholder="A mage of higher level than you" data-on-change="setMentorField('name', this.value)">${typeof gazMaybeLinkHtml === 'function' ? gazMaybeLinkHtml(m.name) : ''}</label>
-            <label class="arc-field"><span class="eyebrow">Terms of the pact</span><input type="text" class="stat-input arc-input" value="${escapeHtml(m.pact || '')}" placeholder="Geas, gifts, quests, oaths..." data-on-change="setMentorField('pact', this.value)"></label>
-        </div>
-        <div class="tally" style="margin: 10px 0;">
-            <span>Apprenticed at fighter level <strong>${start}</strong> (study: ${2 * start} weeks)</span>
-            <span>Highest spell level <strong>${maxSpell}</strong> (Int − 10)</span>
-            <span>Next magic-user level at fighter level <strong>${fighterLevel % 2 === start % 2 ? fighterLevel + 2 : fighterLevel + 1}</strong></span>
-        </div>
-        <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">Spells from the mentor</span><span class="eyebrow">gift 1,000 gp per spell level · 1 week + 1 day per level, then the learning check</span></div>
-        <div class="arc-book">${rows || '<div class="ledger-note">No spells taught yet.</div>'}</div>
-        <div class="arc-actions">
-            <input type="text" id="mentor-spell-name" class="stat-input arc-input" placeholder="Spell name" aria-label="Spell name" style="flex: 1;">
-            <input type="number" id="mentor-spell-level" class="stat-input arc-input" min="1" max="${Math.max(1, maxSpell)}" value="1" style="max-width: 80px;" title="Spell level" aria-label="Spell level">
-            <button type="button" class="btn btn-sm" data-on-click="addMentorSpell()">Begin learning</button>
-        </div>
-        ${level < 9 ? `<p class="sub-caption arc-note">Writing a spell without your mentor before magic-user level 9 risks a flawed formula: ${[1, 2, 3, 4, 5, 6].map(l => `${l * 5}% at level ${l}`).join(', ')}. A flawed spell is only found out when first cast.</p>` : ''}
-        <div class="arc-fields" style="margin-top: 10px;">
-            ${level >= 9 ? `<label class="arc-check"><input type="checkbox" ${m.freed ? 'checked' : ''} data-on-change="setMentorField('freed', this.checked)"> Freed from the pact (final gift of 30,000 gp or more)</label>` : ''}
-            <label class="arc-check"><input type="checkbox" ${m.dead ? 'checked' : ''} data-on-change="setMentorField('dead', this.checked)"> Mentor has died</label>
-        </div>
-        ${m.dead && level < 9 && !m.freed ? '<p class="sub-caption arc-note" style="color: var(--danger);">Your mentor died before you reached magic-user level 9: your magic cannot advance until you swear to a new mentor, and fighter levels gained meanwhile do not count toward your spellcasting.</p>' : ''}
-        ${m.freed ? '<p class="sub-caption arc-note">Free of the pact. Breaking it any other way makes your old mentor a sworn enemy.</p>' : ''}
-        <p class="sub-caption arc-note">Arcane scrolls (with read magic) and magic-user items work for you, but always with a 10% chance of failing or malfunctioning.</p>
-        <div class="arc-source">Mystara Extra Rules Compendium, Arcane Warrior</div>
-    </div>`;
-}
-
-// ---------------------------------------------------------------------------
+// Mentor records and study outcomes live with the Arcane Warrior rules.
 // Tab
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
@@ -401,6 +323,7 @@ export function renderGlantriCard() {
                 ${tab('craft', `Secret craft${craft ? `: ${escapeHtml(craft.name)}` : ''}`)}
             </div>
         </div>
+        ${schoolDeskHtml(a)}
         ${inset}
     </div>`;
 }
@@ -433,6 +356,8 @@ export function renderArcana() {
         patchHtml(root, (arcanaShows('school') ? renderGlantriCard() : '') + renderResearchCard()
             + (arcanaShows('radiance') ? renderRadianceCard() : '') + renderArcanaSections());
     }
+    deskFilter('research-archive');
+    deskFilter('research-books');
     if (active) { const el = document.getElementById(active); if (el) el.focus(); }
 }
 
@@ -449,8 +374,7 @@ export function toggleLibPick(id, on) {
 registerActions({
     arcanaSave, arcanaLog, arcanaPaySource, arcanaCanPay, arcanaFunds, arcanaCharge, setArcanaPaySource,
     arcanaPayLine, arcanaNoMoney, updateArcanaTabVisibility, setRadianceField, adjustRads,
-    castRetainPower, rotRandomPart, spendRads, checkRadianceCorruption, toggleRotPart,
-    toggleRadianceSpell, renderRadianceCard, setMentorField, addMentorSpell, resolveMentorSpell,
-    removeMentorSpell, renderMentorCard, setArcanaSection, setArcanaSchoolView, renderGlantriCard,
+    castRetainPower, spendRads, checkRadianceCorruption, toggleRotPart,
+    toggleRadianceSpell, renderRadianceCard, setArcanaSection, setArcanaSchoolView, renderGlantriCard,
     renderArcanaSections, renderArcana, toggleLibPick
 });

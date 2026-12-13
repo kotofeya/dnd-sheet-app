@@ -1,21 +1,25 @@
+import { gearQuickHtml } from './gear.js';
 // js/table-view.js — "At the table": what a player looks up during a session, in one panel docked
 // at the right of the sheet, open beside whatever tab is showing. Attacks with each weapon, saving
 // throws, spells to cast, daily uses, charges, ammunition and potions, skill targets, turning and
 // thief abilities. Nothing is worked out here that the tabs do not already work out: the figures come
 // from the same functions, and ticking a spell, a use or an arrow here is the same as on the tab.
 
+import { tableEffectsHtml } from './effects.js';
+import { effectBonus } from './effect-rules.js';
 import { registerActions } from './actions.js';
 import { getIcon } from './icons.js';
-import { escapeHtml, jsStr } from './state.js';
-import { getAttacksPerRound } from './combat.js';
+import { debouncedSave, escapeHtml, jsStr } from './state.js';
+import { getAttacksPerRound, hpApplyAmount, updateCombatVitals } from './combat.js';
 import { weaponAttackFigures, weaponNameMatches } from './weapons.js';
 import { getCasterProfiles, getSpellsForProfile, getThiefAbilities, getTurningLevel } from './magic.js';
 import {
-    DU_PERIODS, dailyUsesList, inventoryItems, isLantern, isOilFlask, isRation, isSupply, isTorch, itemQty,
+    DU_PERIODS, dailyUsesList, inventoryItems, isSupply, itemQty,
     suppliesChanged, suppliesState
 } from './everyday.js';
-import { invIsWithCharacter } from './inventory-rules.js';
-import { getEffectiveScore } from './paperdoll.js';
+import { poolButton } from './forge-options.js';
+import { itemChargeCounters, invIsWithCharacter } from './inventory-rules.js';
+import { getEffectiveScore, syncPaperdollUI, gearSlotsFor } from './paperdoll.js';
 import { GENERAL_SKILLS_DATABASE, skillDisplayName, thiefSkillChance } from './skills.js';
 import { patchHtml } from './morph.js';
 import { switchTab } from './app.js';
@@ -103,10 +107,8 @@ function attacksHtml(ch) {
         ${lines.map(([label, v]) => `<div class="tv-vs"><span class="tv-vs-l">${label}</span><div class="tv-atk-nums">${nums(v, r)}</div>${v.notes.length ? `<div class="tv-note">${E(v.notes.join(' · '))}</div>` : ''}</div>`).join('')}
     </div>`;
     }).join('');
-    return `<section class="tv-sec" aria-labelledby="tv-h-atk">
-        <h3 id="tv-h-atk">Attacks <span class="tv-h-aside">${atk ? `${atk.count} a round${atk.note && atk.note !== 'Standard' ? ` · ${E(atk.note)}` : ''}` : ''}</span></h3>
-        ${list || '<p class="tv-empty">No weapons trained. Weapon feats are on the Combat Stats tab.</p>'}
-    </section>`;
+    return `<p class="tv-meta">${atk ? `${atk.count} a round${atk.note && atk.note !== 'Standard' ? ` · ${E(atk.note)}` : ''}` : ''}</p>
+        ${list || '<p class="tv-empty">No weapons trained. Weapon feats are on the Combat Stats tab.</p>'}`;
 }
 
 // ---- Armour class -----------------------------------------------------------------------------------
@@ -145,11 +147,9 @@ function savesHtml(ch) {
         ['Paralysis, stone', field('save-paralysis', st.paralysisTurnToStone)], ['Dragon breath', field('save-breath', st.dragonBreath)],
         ['Rod, staff, spell', field('save-spells', st.rodStaffSpell)]];
     const note = document.getElementById('save-item-note');
-    return `<section class="tv-sec" aria-labelledby="tv-h-saves">
-        <h3 id="tv-h-saves">Saving throws <span class="tv-h-aside">roll this or more</span></h3>
+    return `
         <div class="tv-saves">${saves.map(([l, v]) => `<div class="tv-save"><span class="tv-save-n">${E(v)}</span><span class="tv-save-l">${E(l)}</span></div>`).join('')}</div>
-        ${note && note.textContent ? `<p class="tv-foot">${E(note.textContent)}</p>` : ''}
-    </section>`;
+        ${note && note.textContent ? `<p class="tv-foot">${E(note.textContent)}</p>` : ''}`;
 }
 
 // ---- Movement -------------------------------------------------------------------------------------
@@ -177,7 +177,7 @@ export function tableToggleSpellText(id) {
     if (tvOpenSpells.has(id)) tvOpenSpells.delete(id); else tvOpenSpells.add(id);
     renderTableView();
 }
-function spellsHtml(ch) {
+function spellsHtml(ch,summary) {
     const profiles = getCasterProfiles(ch).filter(p => p.type && Array.isArray(p.slots) && p.slots.length && Number(p.effectiveLevel) > 0 && !p.notReadyNote);
     if (!profiles.length) return '';
     const book = ch.spellbook || {};
@@ -202,8 +202,10 @@ function spellsHtml(ch) {
                 // Clicking the name opens the spell right here: range, duration, effect and its text.
                 const meta = [['Range', s.range], ['Duration', s.duration], ['Effect', s.effect]].filter(([, v]) => v)
                     .map(([k, v]) => { const w = perLevelText(v, lvl); return `<div><span class="mag-meta-label">${k}</span> ${E(v)}${w !== v ? ` <span class="sf-lv" title="At caster level ${lvl}">= ${E(w)}</span>` : ''}</div>`; }).join('');
-                const textHtml = open ? `<div class="tv-spell-text" id="${textId}">${meta ? `<div class="mag-meta-block">${meta}</div>` : ''}<div class="mag-spell-text">${spellTextHtml(s.description, lvl)}</div></div>` : '';
-                return `<div class="tv-spell${c >= n ? ' tv-done' : ''}${open ? ' tv-open' : ''}"><div class="tv-spell-main"><button type="button" class="tv-spell-name link-btn" data-on-click="tableToggleSpellText('${jsStr(s.id)}')" aria-expanded="${open}" aria-controls="${textId}" title="${open ? 'Hide' : 'Show'} the spell's text">${isRev ? `${E(revName)} <span class="mag-rev-of">(reversed)</span>` : E(s.name)}</button>${spellGlanceHtml(s, { compact: true, level: lvl, reversed: isRev })}</div>
+                const note = book.annotations?.[s.id];
+                const personal = [note?.tags,note?.notes].filter(Boolean).map(E).join(' · ');
+                const textHtml = open ? `<div class="tv-spell-text" id="${textId}">${meta ? `<div class="mag-meta-block">${meta}</div>` : ''}<div class="mag-spell-text">${spellTextHtml(s.description, lvl)}</div>${personal ? `<div class="mag-personal">${personal}</div>` : ''}</div>` : '';
+                return `<div class="tv-spell${c >= n ? ' tv-done' : ''}${open ? ' tv-open' : ''}"><div class="tv-spell-main"><button type="button" class="tv-spell-name link-btn" data-on-click="tableToggleSpellText('${jsStr(s.id)}')" aria-expanded="${open}" aria-controls="${textId}" title="${open ? 'Hide' : 'Show'} the spell's text">${note?.favorite ? '★ ' : ''}${isRev ? `${E(revName)} <span class="mag-rev-of">(reversed)</span>` : E(s.name)}</button>${spellGlanceHtml(s, { compact: true, level: lvl, reversed: isRev })}</div>
                     <span class="du-pips" role="group" aria-label="${E(s.name)}: ${n - c} of ${n} ready">${Array.from({ length: n }, (_, i) =>
                         `<button type="button" class="du-pip${i < c ? ' spent' : ''}" data-on-click="toggleSpellCast('${jsStr(s.id)}', ${i})" title="${i < c ? 'Cast: click to un-mark' : 'Ready: click when cast'}" aria-label="${i < c ? 'Un-mark' : 'Mark'} one ${E(s.name)} cast"></button>`).join('')}</span></div>${textHtml}`;
             }).join('')}</div></div>`);
@@ -211,56 +213,74 @@ function spellsHtml(ch) {
         const title = profiles.length > 1 ? `<div class="eyebrow tv-sub">${E(p.title || (p.type === 'arcane' ? 'Spellbook' : 'Prayers'))}</div>` : '';
         return levels.length ? title + levels.join('') : '';
     }).join('');
-    return `<section class="tv-sec" aria-labelledby="tv-h-spells">
-        <h3 id="tv-h-spells">Spells <span class="tv-h-aside">${total ? `${left} of ${total} left today` : ''}</span></h3>
-        ${blocks || `<p class="tv-empty">No spells prepared. <button type="button" class="link-btn" data-on-click="tableGoTo('tab-features')">Prepare them on Class Abilities</button></p>`}
-    </section>`;
+    summary.spells = total ? `${left}/${total} left` : '';
+    return `
+        ${blocks || `<p class="tv-empty">No spells prepared. <button type="button" class="link-btn" data-on-click="tableGoTo('tab-spellbook')">Open spellbook</button></p>`}`;
 }
 
 // ---- Daily uses -----------------------------------------------------------------------------------
 function usesHtml() {
     const list = dailyUsesList().filter(u => !u.away);
     if (!list.length) return '';
-    return `<section class="tv-sec" aria-labelledby="tv-h-uses">
-        <h3 id="tv-h-uses">Daily uses</h3>
-        ${list.map(u => {
+    return list.map(u => {
             const max = Math.max(0, Number(u.max) || 0), used = Math.min(max, Math.max(0, Number(u.used) || 0)), left = max - used;
             const ctl = max <= 12
                 ? `<span class="du-pips">${Array.from({ length: max }, (_, i) => `<button type="button" class="du-pip${i < used ? ' spent' : ''}" data-on-click="toggleDailyUse('${jsStr(u.id)}', ${i})" title="${i < used ? 'Used: click to give it back' : 'Click when used'}" aria-label="${E(u.name)} use ${i + 1}: ${i < used ? 'used' : 'ready'}"></button>`).join('')}</span>`
                 : `<span class="tv-step"><button type="button" class="icon-btn" data-on-click="stepDailyUse('${jsStr(u.id)}', 1)" aria-label="Use one ${E(u.name)}">−</button><strong>${left}</strong><button type="button" class="icon-btn" data-on-click="stepDailyUse('${jsStr(u.id)}', -1)" aria-label="Give back one ${E(u.name)}">+</button></span>`;
             return `<div class="tv-row${left === 0 && max ? ' tv-done' : ''}"><span class="tv-row-name">${E(u.name)}<span class="tv-meta">${left} of ${max} left · ${E(DU_PERIODS[u.per] || 'a day')}</span></span>${ctl}</div>`;
-        }).join('')}
-    </section>`;
+        }).join('');
 }
 
 // ---- Charges, ammunition and potions ----------------------------------------------------------------
 const hasCharges = it => it.charges !== undefined && it.charges !== null && it.charges !== '' && Number.isFinite(Number(it.charges));
 const KIND_ORDER = it => (it.category === 'ammo' || /arrow|bolt|quarrel|pellet|bullet|dart|stone/i.test(it.name || '') ? 0 : /potion|elixir|oil of/i.test(it.name || '') ? 1 : /scroll/i.test(it.name || '') ? 2 : 3);
 
-function itemsHtml() {
-    const ch = window.currentCharacter;
+function tvCounter(name,left,minus,plus,unit,limit = null,extra = '') {
+    return `<div class="tv-row${left === 0 ? ' tv-done' : ''}">
+        <span class="tv-row-name">${E(name)}${limit ? `<span class="tv-meta">Maximum ${limit}</span>` : ''}${extra}</span>
+        <span class="tv-step"><button type="button" class="icon-btn" data-on-click="${minus}" ${left <= 0 ? 'disabled' : ''} aria-label="Use one ${unit} of ${E(name)}">−</button>
+        <strong>${left}</strong><button type="button" class="icon-btn" data-on-click="${plus}" ${limit && left >= limit ? 'disabled' : ''} aria-label="Restore one ${unit} of ${E(name)}">+</button></span></div>`;
+}
+function itemsHtml(ch,summary) {
     const hidden = new Set(suppliesState().hidden || []);
-    const withYou = inventoryItems().map((it, i) => ({ it, i })).filter(({ it }) => it && invIsWithCharacter(it, ch));
-    const charged = withYou.filter(({ it }) => hasCharges(it)).sort((a, b) => a.it.name.localeCompare(b.it.name));
-    const used = withYou.filter(({ it }) => !hasCharges(it) && isSupply(it) && !hidden.has(it.id)
-        && !isRation(it) && !isTorch(it) && !isOilFlask(it) && !isLantern(it) && !/waterskin|candle/i.test(it.name || ''))
-        .sort((a, b) => KIND_ORDER(a.it) - KIND_ORDER(b.it) || a.it.name.localeCompare(b.it.name));
-    if (!charged.length && !used.length) return '';
-    const row = (name, n, minus, plus, what) => `<div class="tv-row${n === 0 ? ' tv-done' : ''}"><span class="tv-row-name">${E(name)}</span>
-        <span class="tv-step"><button type="button" class="icon-btn" data-on-click="${minus}" aria-label="Use one ${what} of ${E(name)}" ${n <= 0 ? 'disabled' : ''}>−</button><strong>${n}</strong><button type="button" class="icon-btn" data-on-click="${plus}" aria-label="Add one ${what} to ${E(name)}">+</button></span></div>`;
-    return `${charged.length ? `<section class="tv-sec" aria-labelledby="tv-h-charges">
-        <h3 id="tv-h-charges">Charges</h3>
-        ${charged.map(({ it, i }) => row(it.name, Math.max(0, Number(it.charges) || 0), `tableStepCharge(${i}, -1)`, `tableStepCharge(${i}, 1)`, 'charge')).join('')}
-    </section>` : ''}${used.length ? `<section class="tv-sec" aria-labelledby="tv-h-items">
-        <h3 id="tv-h-items">Ammunition &amp; potions</h3>
-        ${used.map(({ it, i }) => row(it.name, itemQty(it), `stepSupply(${i}, -1)`, `stepSupply(${i}, 1)`, '')).join('')}
-    </section>` : ''}`;
+    const supplies = inventoryItems().map((it,i) => ({ it,i })).filter(({ it }) =>
+        it && invIsWithCharacter(it,ch) && !hasCharges(it) && !hidden.has(it.id) &&
+        (isSupply(it) || ['potion','scroll'].includes(it.group)))
+        .sort((a,b) => KIND_ORDER(a.it) - KIND_ORDER(b.it) || String(a.it.name).localeCompare(String(b.it.name)));
+    summary.items = supplies.length ? String(supplies.length) : '';
+    return supplies.map(({it,i}) => tvCounter(it.name,itemQty(it),`stepSupply(${i}, -1)`,`stepSupply(${i}, 1)`,'unit')).join('');
+}
+export function tableChargeRows(ch) {
+    const rows = [];
+    const append = (it,index,slot) => {
+        if (!it || (!slot && !invIsWithCharacter(it,ch))) return;
+        for (const counter of itemChargeCounters(it)) rows.push({ ...counter, index, slot, pool:!!it.pool && counter.powerIndex < 0 });
+    };
+    for (const slot of gearSlotsFor(ch)) append(ch.paperdoll?.[slot],-1,slot);
+    (ch.inventory || []).forEach((it,i) => append(it,i,''));
+    return rows;
+}
+function chargesHtml(ch,summary) {
+    const rows = tableChargeRows(ch);
+    const empty = rows.filter(row => !row.left).length;
+    summary.charges = empty ? empty + ' empty' : String(rows.length);
+    return rows.map(({name,index,slot,left,max,powerIndex,pool}) => {
+        const step = delta => `tableStepCharge(${index}, ${delta}, '${jsStr(slot)}', ${powerIndex})`;
+        return tvCounter(name,left,step(-1),step(1),'charge',max,pool ? poolButton(index,slot) : '');
+    }).join('');
 }
 
-export function tableStepCharge(index, delta) {
-    const it = inventoryItems()[index];
-    if (!it || !hasCharges(it)) return;
-    it.charges = Math.max(0, (Number(it.charges) || 0) + delta);
+export function tableStepCharge(index,delta,slot = '',powerIndex = -1) {
+    const ch = window.currentCharacter;
+    if (!ch || (slot && !gearSlotsFor(ch).includes(slot))) return;
+    const it = slot ? ch.paperdoll?.[slot] : ch.inventory?.[index];
+    if (!it || (!slot && !invIsWithCharacter(it,ch))) return;
+    const counter = itemChargeCounters(it).find(row => row.powerIndex === powerIndex);
+    if (!counter || ![-1,1].includes(delta)) return;
+    const value = Math.min(counter.max ?? Infinity,Math.max(0,counter.left + delta));
+    if (powerIndex < 0) it.charges = value;
+    else it.powers[powerIndex].remaining = value;
+    if (slot) syncPaperdollUI();
     suppliesChanged();
     renderTableView();
 }
@@ -272,7 +292,7 @@ function skillsHtml(ch) {
         const thief = thiefDef ? thiefSkillChance(ch, thiefDef, Number(s.slots) || 1) : null;
         if (thief) return { name: skillDisplayName(s), target: `${thief.value}%`, title: 'Roll this or less on d100' };
         const ab = s.ability || 'intelligence';
-        const t = Math.max(1, Math.min(19, getEffectiveScore(ch, ab) + (Number(s.slots) || 1) - 1));
+        const t = Math.max(1, Math.min(19, getEffectiveScore(ch, ab) + (Number(s.slots) || 1) - 1 + effectBonus(ch, 'skill', s.name)));
         return { name: skillDisplayName(s), target: `${ab.slice(0, 3).toUpperCase()} ${t}`, title: `Roll ${t} or less on d20 (a 20 always fails)` };
     }).sort((a, b) => a.name.localeCompare(b.name));
     const thief = getThiefAbilities(ch);
@@ -295,6 +315,116 @@ function skillsHtml(ch) {
 }
 
 // ---- The panel ----------------------------------------------------------------------------------------
+// A character's sections and collapsed state travel with the sheet. The open/closed
+// state of the whole sidebar remains a window preference.
+const tvTitles = {
+    hp:'Hit points', spells:'Prepared spells', loadouts:'Equipment loadouts', uses:'Limited uses', charges:'Charges',
+    items:'Ammunition & supplies', effects:'Effects', artifacts:'Artifacts',
+    attacks:'Attacks', saves:'Saving throws', skills:'Skills & class targets', defence:'Armour & movement'
+};
+const tvFolded = ['attacks','saves','skills','defence'];
+let tvCharacter = null, tvConfig = false, tvAmount = '';
+export function tableLayout(ch) {
+    const saved = ch?.sessionSidebar || {};
+    const keys = Object.keys(tvTitles);
+    const valid = (arr,fallback = []) => [...new Set((Array.isArray(arr) ? arr : fallback).filter(k => keys.includes(k)))];
+    return { order:[...new Set([...valid(saved.order),...keys])], hidden:valid(saved.hidden), folded:valid(saved.folded,tvFolded) };
+}
+export function tableArrange(action,key = '') {
+    const ch = window.currentCharacter;
+    if (!ch) return;
+    const layout = tableLayout(ch);
+    const i = layout.order.indexOf(key);
+    if (action === 'settings') tvConfig = !tvConfig;
+    else {
+        if (action === 'reset') delete ch.sessionSidebar;
+        else {
+            if (i < 0) return;
+            if (action === 'fold' || action === 'show') {
+                const list = action === 'fold' ? layout.folded : layout.hidden;
+                if (list.includes(key)) list.splice(list.indexOf(key),1);
+                else list.push(key);
+            } else {
+                if (action !== 'up' && action !== 'down') return;
+                const j = i + (action === 'up' ? -1 : 1);
+                if (j < 0 || j >= layout.order.length) return;
+                [layout.order[i],layout.order[j]] = [layout.order[j],layout.order[i]];
+            }
+            ch.sessionSidebar = layout;
+        }
+        debouncedSave();
+    }
+    renderTableView();
+    if (action === 'settings') document.getElementById('tv-body').scrollTop = 0;
+    if (key) document.getElementById((tvConfig ? 'tv-set-' : 'tv-fold-') + key)?.focus({ preventScroll:true });
+}
+function tableSettingsHtml(layout) {
+    return `<p class="tv-foot">Show, hide or move sections for this character. Empty sections appear when you have something to track.</p>
+        ${layout.order.map((k,i) => `<div class="tv-row tv-setting">
+            <button class="btn btn-sm" id="tv-set-${k}" aria-label="Show ${tvTitles[k]}" aria-pressed="${!layout.hidden.includes(k)}" data-on-click="tableArrange('show','${jsStr(k)}')">${layout.hidden.includes(k) ? 'Show' : 'Hide'}</button>
+            <span>${tvTitles[k]}</span>
+            <button class="icon-btn" ${i === 0 ? 'disabled' : ''} aria-label="Move ${tvTitles[k]} up" data-on-click="tableArrange('up','${jsStr(k)}')">↑</button>
+            <button class="icon-btn" ${i === layout.order.length - 1 ? 'disabled' : ''} aria-label="Move ${tvTitles[k]} down" data-on-click="tableArrange('down','${jsStr(k)}')">↓</button>
+        </div>`).join('')}
+        <button class="btn btn-sm" data-on-click="tableArrange('reset')">Restore defaults</button>`;
+}
+export function tableAmount(value) { tvAmount = value; }
+export async function tableApplyHp(kind) {
+    const ch = window.currentCharacter;
+    const input = document.getElementById('tv-amount');
+    if (!ch || ch !== tvCharacter || !input) return;
+    await hpApplyAmount(kind,'tv-amount');
+    if (ch !== window.currentCharacter) return;
+    tvAmount = input.value;
+    renderTableView();
+}
+export function tableSetTemp(value) {
+    const ch = window.currentCharacter;
+    if (!ch || ch !== tvCharacter) return;
+    const temp = Math.max(0,Math.trunc(Number(value) || 0));
+    document.getElementById('hp-temp').value = String(temp);
+    if (!ch.combatDetails) ch.combatDetails = {};
+    ch.combatDetails.tempHp = temp;
+    updateCombatVitals();
+    debouncedSave();
+    renderTableView();
+}
+function tableHealthHtml(ch,summary) {
+    const hp = ch.hitPoints || {};
+    const field = (id,n) => Number(document.getElementById(id)?.value || n || 0);
+    const cur = field('hp-current',hp.current), max = field('hp-max',hp.maximum);
+    const temp = field('hp-temp',ch.combatDetails?.tempHp);
+    summary.hp = `${cur} / ${max}${temp ? '  +' + temp + ' temp' : ''}`;
+    return `<div class="tv-health">
+        <div><progress max="${Math.max(1,max)}" value="${Math.max(0,cur)}" aria-label="Current HP"></progress>
+        <label>Temp HP <input type="number" class="hp-adjust-input" id="tv-temp" min="0" step="1" value="${temp}" data-on-change="tableSetTemp(this.value)"></label></div>
+        <div><input class="hp-adjust-input" id="tv-amount" type="number" min="1" step="1" aria-label="Damage or healing amount" placeholder="HP" value="${E(tvAmount)}" data-on-input="tableAmount(this.value)">
+            <button class="btn btn-sm hp-dmg-btn" data-on-click="tableApplyHp('damage')">Damage</button>
+            <button class="btn btn-sm hp-heal-btn" data-on-click="tableApplyHp('heal')">Heal</button></div></div>`;
+}
+function tableSections(ch,layout) {
+    const summary = {};
+    const parts = {
+        loadouts:() => String(gearQuickHtml(ch)), hp:() => tableHealthHtml(ch,summary), spells:() => spellsHtml(ch,summary), uses:usesHtml,
+        charges:() => chargesHtml(ch,summary), items:() => itemsHtml(ch,summary),
+        effects:() => tableEffectsHtml(ch), artifacts:artifactsTableHtml,
+        attacks:() => attacksHtml(ch), saves:() => savesHtml(ch), skills:() => skillsHtml(ch),
+        defence:() => acHtml(ch) + movementHtml()
+    };
+    return layout.order.filter(k => !layout.hidden.includes(k)).map(k => {
+        let content;
+        try { content = parts[k](); } catch (err) { console.error(err); return ''; }
+        if (!content) return '';
+        const open = !layout.folded.includes(k);
+        return `<section class="tv-group" id="tv-group-${k}">
+            <h3><button type="button" class="tv-fold" id="tv-fold-${k}" aria-controls="tv-content-${k}" aria-expanded="${open}" data-on-click="tableArrange('fold','${jsStr(k)}')">
+                <span>${tvTitles[k]}</span><small>${E(summary[k])}</small>
+            </button></h3>
+            <div class="tv-content" id="tv-content-${k}" ${open ? '' : 'hidden'}>${open ? content : ''}</div>
+        </section>`;
+    }).join('') || '<p class="tv-empty">No sections to show. Choose Customise to bring sections back.</p>';
+}
+
 function panel() {
     let p = document.getElementById('table-view');
     if (!p) {
@@ -304,9 +434,10 @@ function panel() {
         p.setAttribute('aria-labelledby', 'tv-title');
         p.hidden = true;
         p.innerHTML = `<div class="tv-head"><h2 id="tv-title">At the table</h2><span class="tv-who" id="tv-who"></span>
+            <button type="button" class="btn btn-sm" id="tv-settings" aria-controls="tv-body" data-on-click="tableArrange('settings')">Customise</button>
             <button type="button" class="icon-btn" data-on-click="toggleTableView(false)" aria-label="Close the at-the-table view" title="Close">${getIcon('close', 15)}</button></div>
             <div class="tv-body" id="tv-body"></div>`;
-        p.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); toggleTableView(false); document.getElementById('ss-table-btn')?.focus(); } });
+        p.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); if (tvConfig) { tableArrange('settings'); document.getElementById('tv-settings')?.focus(); return; } toggleTableView(false); document.getElementById('ss-table-btn')?.focus(); } });
         document.body.appendChild(p);
     }
     return p;
@@ -318,14 +449,23 @@ export function renderTableView() {
     const ch = window.currentCharacter;
     const body = document.getElementById('tv-body');
     if (!body) return;
-    if (!ch) { patchHtml(body, '<p class="tv-empty">Choose a character.</p>'); return; }
-    const who = document.getElementById('tv-who');
-    if (who) who.textContent = ch.name || '';
-    let html = '';
-    for (const part of [() => acHtml(ch), () => attacksHtml(ch), () => savesHtml(ch), () => movementHtml(), () => spellsHtml(ch), () => usesHtml(), () => artifactsTableHtml(), () => itemsHtml(), () => skillsHtml(ch)]) {
-        try { html += part(); } catch (e) { console.error(e); }
+    if (ch !== tvCharacter) {
+        tvCharacter = ch;
+        tvOpenSpells.clear();
+        tvConfig = false;
+        tvAmount = '';
+        body.replaceChildren();
+        body.scrollTop = 0;
     }
-    patchHtml(body, html);
+    const who = document.getElementById('tv-who');
+    if (who && who.textContent !== (ch?.name || '')) who.textContent = ch?.name || '';
+    const settings = document.getElementById('tv-settings');
+    settings.textContent = tvConfig ? 'Done' : 'Customise';
+    settings.setAttribute('aria-pressed',String(tvConfig));
+    settings.hidden = !ch;
+    if (!ch) { p.hidden = true; return; }
+    const layout = tableLayout(ch);
+    patchHtml(body,tvConfig ? tableSettingsHtml(layout) : tableSections(ch,layout));
     p.hidden = false;
 }
 
@@ -336,7 +476,7 @@ export function toggleTableView(open) {
     const btn = document.getElementById('ss-table-btn');
     if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
     const p = panel();
-    if (on) renderTableView(); else p.hidden = true;
+    if (on) renderTableView(); else { p.hidden = true; tvConfig = false; tvAmount = ''; }
 }
 
 // A link in the panel to the tab where something is set up.
@@ -357,6 +497,9 @@ export function tableGoTo(tabId) {
         const dash = document.querySelector('.dashboard');
         if (dash && typeof MutationObserver !== 'undefined') new MutationObserver(later).observe(dash, { childList: true, subtree: true, characterData: true });
         document.addEventListener('change', later, true);
+        document.addEventListener('input', e => {
+            if (['hp-current','hp-temp','hp-max'].includes(e.target.id)) later();
+        }, true);
         document.addEventListener('sheet:spells-changed', later);
         let want = false;
         try { want = localStorage.getItem(OPEN_KEY) === '1'; } catch (e) { /* storage unavailable */ }
@@ -366,4 +509,4 @@ export function tableGoTo(tabId) {
 })();
 
 // The functions the page's controls may call (js/actions.js).
-registerActions({ toggleTableView, renderTableView, tableStepCharge, tableGoTo, tableAttackRows, tableToggleSpellText });
+registerActions({ tableArrange, tableSetTemp, tableAmount, tableApplyHp, toggleTableView, renderTableView, tableStepCharge, tableGoTo, tableAttackRows, tableToggleSpellText });

@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, IpcMainInvokeEvent, dialog, MessageBoxOpti
 import * as path from 'path';
 import * as fs from 'fs';
 import { promises as fsPromises } from 'fs';
+import { catalogueFile, readDesigns, changeDesign, mergeDesigns } from './custom-items';
 import { randomUUID } from 'crypto';
 
 function createWindow() {
@@ -191,13 +192,27 @@ function noteMtime(file: string): void {
 }
 
 // 1. The list of characters
-ipcMain.handle('get-characters-list', () => {
+ipcMain.handle('get-characters-list', (_event, details = false) => {
     const files = fs.readdirSync(CHAR_DIR).filter((f: string) => f.endsWith('.json'));
     return files.map((file: string) => {
         const filePath = path.join(CHAR_DIR, file);
         try {
             const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-            return { id: file, name: data.name, class: data.characterClass, level: data.level };
+            const basic = { id: file, name: data.name, class: data.characterClass, level: data.level,
+                archived: !!data.roster?.archived, template: !!data.roster?.template, favourite: !!data.roster?.favourite };
+            if (!details) return { ...basic, links:data.roster?.links };
+            const { roster, bio, campaignNotes, notes, race, alignment, hitPoints, armorClass, experiencePoints,
+                coins, vaultCoins, bagsOfHolding, mounts } = data;
+            const purses = (items: any) => Array.isArray(items) ? items.map(i => ({ id: i?.id, name: i?.name, coins: i?.coins, location: i?.location })) : [];
+            return { ...basic, modified: fs.statSync(filePath).mtimeMs, details: {
+                roster, bio, campaignNotes, notes, race, alignment, hitPoints, armorClass, experiencePoints,
+                characterClass: data.characterClass, deity: data.deity, dominion: data.dominion,
+                holdings: data.holdings, extraSlots:data.extraSlots, gearSets:data.gearSets, packs:data.packs, inventory: data.inventory, paperdoll: data.paperdoll,
+                spellbook: data.spellbook, skills: data.skills, research: data.arcana?.research,
+                abilities: data.abilities, conDrain: data.conDrain, sheetEffects: data.sheetEffects,
+                artifactEffects: data.artifactEffects, calendar: { t: data.calendar?.t },
+                coins, vaultCoins, bagsOfHolding: purses(bagsOfHolding), mounts: purses(mounts)
+            } };
         } catch (e) {
             return { id: file, name: "Error Loading", class: "Unknown", level: 0 };
         }
@@ -365,6 +380,36 @@ ipcMain.handle('load-character-data', async (_event: IpcMainInvokeEvent, filenam
     return JSON.parse(data);
 });
 
+// Patch only the roster fields, including for legacy sheets named before UUIDs.
+ipcMain.handle('update-roster-profile', async (_event, filename: string, patch: Record<string, unknown>) => {
+    const full = resolveCharacterPath(filename);
+    const raw = await fsPromises.readFile(full, 'utf8');
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid character');
+    const profile = { ...data.roster };
+    for (const key of ['race','title','nickname','status','campaign','ruleMode','player','role','location','tags','notes',
+        'birthplace','nationality','heritage','residence','faith','patron','allegiance','memberships','estates','relations'])
+        if (typeof patch[key] === 'string') profile[key] = patch[key];
+    for (const key of ['archived','favourite'])
+        if (typeof patch[key] === 'boolean') profile[key] = patch[key];
+    if (Array.isArray(patch.links)) {
+        profile.links = patch.links.map(link => {
+            if (!link || typeof link.file !== 'string' || typeof link.role !== 'string' || link.file === filename)
+                throw new Error('Invalid relationship');
+            resolveCharacterPath(link.file);
+            return { file: link.file, role: link.role.slice(0, 120), name: String(link.name || '').slice(0, 200) };
+        });
+    }
+    data.roster = profile;
+    await snapshotBeforeWrite(full, filename, false);
+    if (raw !== await fsPromises.readFile(full, 'utf8')) throw new Error('Character changed. Reopen the roster and try again.');
+    const tmp = full + '.profile.tmp';
+    await fsPromises.writeFile(tmp, JSON.stringify(data, null, 4), 'utf8');
+    await fsPromises.rename(tmp, full);
+    noteMtime(full);
+    return profile;
+});
+
 // 3. Saving. Files are named by a stable UUID (not by character name), so
 // renaming a character or giving two characters the same name can no longer
 // overwrite or delete another sheet. Writes are atomic (temp file + rename),
@@ -396,17 +441,23 @@ ipcMain.handle('save-character', async (_event: IpcMainInvokeEvent, payload: unk
     return { filename, id: data.id as string, overwroteNewer };
 });
 
+ipcMain.handle('get-designs', () => readDesigns(DATA_ROOT));
+ipcMain.handle('change-design', (_event: IpcMainInvokeEvent, change: Parameters<typeof changeDesign>[1]) => changeDesign(DATA_ROOT, change));
+
 // Parties: one shared file beside the characters folder (members, treasury, notes).
 ipcMain.handle('get-parties', async () => {
     try {
         const data = JSON.parse(await fsPromises.readFile(PARTIES_FILE, 'utf8'));
-        return data && typeof data === 'object' && Array.isArray(data.parties) ? data : { parties: [] };
+        if (!Array.isArray(data?.parties)) throw new Error('Invalid party data');
+        return data;
     } catch (e) {
-        return { parties: [] };
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') return { parties: [] };
+        return { parties: [], readError: true };
     }
 });
 ipcMain.handle('save-parties', async (_event: IpcMainInvokeEvent, payload: unknown) => {
-    const data = payload as { parties?: unknown };
+    const data = payload as { parties?: unknown; readError?: boolean };
+    if (data?.readError) throw new Error('Could not read parties.json. The original file has been kept.');
     if (!data || typeof data !== 'object' || !Array.isArray(data.parties)) throw new Error('Invalid parties payload');
     const tmp = `${PARTIES_FILE}.tmp`;
     await fsPromises.writeFile(tmp, JSON.stringify(data, null, 4), 'utf8');
@@ -464,6 +515,8 @@ async function makeBackup(kind: BackupKind, reason: string, only?: string[]): Pr
         await fsPromises.copyFile(src, path.join(dir, f));
         meta.files.push(await describeCharacter(src, f));
     }
+    const catalogue = path.join(DATA_ROOT, catalogueFile);
+    if (!only && fs.existsSync(catalogue)) await fsPromises.copyFile(catalogue, path.join(dir, catalogueFile));
     if (!only && fs.existsSync(PARTIES_FILE)) await fsPromises.copyFile(PARTIES_FILE, path.join(dir, 'parties.json'));
     await fsPromises.writeFile(path.join(dir, 'backup.json'), JSON.stringify(meta, null, 2), 'utf8');
     // Keep only the newest backups of this kind.
@@ -495,7 +548,7 @@ ipcMain.handle('backup-character', async (_e: IpcMainInvokeEvent, filename: unkn
 });
 ipcMain.handle('load-backup-file', async (_e: IpcMainInvokeEvent, folder: unknown, file: unknown) => {
     const dir = backupFolderPath(folder);
-    if (typeof file !== 'string' || !/^[\w.-]+\.json$/.test(file) || file === 'backup.json' || file === 'parties.json') throw new Error('Invalid file');
+    if (typeof file !== 'string' || !/^[\w.-]+\.json$/.test(file) || file === 'backup.json' || file === catalogueFile || file === 'parties.json') throw new Error('Invalid file');
     return JSON.parse(await fsPromises.readFile(path.join(dir, file), 'utf8'));
 });
 ipcMain.handle('open-backups-folder', async (_e: IpcMainInvokeEvent, folder: unknown) => {
@@ -542,6 +595,7 @@ ipcMain.handle('set-data-folder', async (_e: IpcMainInvokeEvent, folder: unknown
             else kept++;
         }
         copyMissing(path.join(src, 'history'), path.join(dst, 'history'));
+        mergeDesigns(from, target);
         const pa = path.join(from, 'parties.json'), pb = path.join(target, 'parties.json');
         if (fs.existsSync(pa) && !fs.existsSync(pb)) await fsPromises.copyFile(pa, pb);
         // Maps: copy the images that are not there yet, and add this computer's maps to the list.

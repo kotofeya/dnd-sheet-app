@@ -24,7 +24,7 @@ import { debouncedSave, escapeHtml, jsStr, safeSetVal, sheetAlert, sheetConfirm,
 import { updateCombatVitals } from './combat.js';
 import { CAL, CAL_MONTHS, calendarState, calParts } from './calendar.js';
 import { getCasterProfiles, getSpellsForProfile, magSpellsChanged, renderSpellbooks } from './magic.js';
-import { PAPERDOLL_SLOTS, abilityEffectsFor, afterEquipChange } from './paperdoll.js';
+import { gearSlotsFor, abilityEffectsFor, afterEquipChange } from './paperdoll.js';
 import { invIsWithCharacter } from './inventory-rules.js';
 import { inventoryLocationName, syncInventoryUI } from './inventory.js';
 import { addChronicleEntry } from './chronicle.js';
@@ -86,7 +86,7 @@ export function characterArtifacts(ch = window.currentCharacter) {
     if (!ch) return [];
     const out = [];
     const pd = ch.paperdoll || {};
-    PAPERDOLL_SLOTS.forEach(slot => { const it = pd[slot]; if (it && it.artifact) out.push({ item: it, where: 'equipped', withYou: true }); });
+    gearSlotsFor(ch).forEach(slot => { const it = pd[slot]; if (it && it.artifact) out.push({ item: it, where: 'equipped', withYou: true }); });
     (Array.isArray(ch.inventory) ? ch.inventory : []).forEach(it => {
         if (it && it.artifact) out.push({ item: it, where: inventoryLocationName(it), withYou: invIsWithCharacter(it, ch) });
     });
@@ -530,11 +530,9 @@ export function artifactsTableHtml() {
     const arts = characterArtifacts().filter(a => a.withYou);
     const fx = artEffectsHtml(true);
     if (!arts.length && !fx) return '';
-    return `<section class="tv-sec" aria-labelledby="tv-h-art">
-        <h3 id="tv-h-art">Artifacts</h3>
+    return `
         ${arts.map(a => `<div class="art-tv"><div class="tv-atk-name"><strong>${artE(a.item.name || 'Artifact')}</strong></div>${artPoolHtml(a, true)}${artPowersHtml(a, true)}</div>`).join('')}
-        ${fx}
-    </section>`;
+        ${fx}`;
 }
 
 // ---- Making an item an artifact, and the artifact window --------------------------------------------
@@ -544,7 +542,7 @@ export async function chooseArtifactItem() {
     if (!ch) return;
     const items = [];
     const pd = ch.paperdoll || {};
-    PAPERDOLL_SLOTS.forEach(slot => { const it = pd[slot]; if (it && !it.artifact) items.push(it); });
+    gearSlotsFor(currentCharacter).forEach(slot => { const it = pd[slot]; if (it && !it.artifact) items.push(it); });
     (ch.inventory || []).forEach(it => { if (it && !it.artifact && !it.isValuable) items.push(it); });
     if (!items.length) { sheetAlert('There is nothing in the inventory to make an artifact of: add the item first (Inventory tab).'); return; }
     // Magic items first: an artifact is usually one already.

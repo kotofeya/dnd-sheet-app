@@ -2,17 +2,73 @@
 // what everything weighs, bags of holding, which items count as weapons or magic, and what kind
 // of item an entry is. No drawing here: js/inventory.js shows and edits the inventory.
 
+import { effectBonus } from './effect-rules.js';
 import { registerActions } from './actions.js';
 import { DD_ARMOUR, DD_MOUNTS } from './items-data.js';
 
 
+// Ordinary containers retain their own weight and their contents' full weight.
+export function packPath(ch,place) {
+    const path = [];
+    const seen = new Set();
+    for (;;) {
+        const pack = (ch?.packs || []).find(p => p.id === place);
+        if (!pack) return { root:place, path };
+        if (seen.has(place)) return { root:'Vault', path, cycle:true };
+        seen.add(place);
+        path.push(pack);
+        place = pack.location || 'Backpack';
+    }
+}
+export function packLoad(ch,id) {
+    const inside = obj => packPath(ch,obj.location).path.some(p => p.id === id);
+    const children = (ch.packs || []).filter(inside).reduce((sum,p) => sum + Number(p.weight || 0),0);
+    return children + (ch.inventory || []).filter(inside).reduce((sum,it) => sum + invQty(it)*Number(it.weight || 0),0);
+}
+export function packName(ch,pack) {
+    const { root,path } = packPath(ch,pack.id);
+    const home = [...(ch.holdings || []),...(ch.mounts || [])].find(p => p.id === root);
+    return [home?.name || root,...path.reverse().map(p => p.name)].join(' › ');
+}
+export function packWarnings(ch) {
+    return (ch.packs || []).flatMap(p => {
+        if (packPath(ch,p.id).cycle) return [p.name + ' has a circular location.'];
+        const weight = packLoad(ch,p.id);
+        return p.capacity && weight > p.capacity ? [p.name + ' exceeds capacity (' + weight + ' / ' + p.capacity + ' cn).'] : [];
+    });
+}
+export function gearMoveWarning(ch,items,place,qty = null) {
+    if (!(ch.packs || []).some(p => p.id === place)) return '';
+    const path = packPath(ch,place);
+    if (path.cycle) return 'This container has a circular location.';
+    for (const pack of path.path) {
+        const incoming = items.filter(it => !packPath(ch,it.location).path.includes(pack)).reduce((s,it) =>
+            s + (qty ?? invQty(it)) * Number(it.weight || 0),0);
+        if (pack.capacity && incoming && packLoad(ch,pack.id)+incoming > pack.capacity)
+            return pack.name + ' would exceed its capacity of ' + pack.capacity + ' cn.';
+    }
+    return '';
+}
+
+// Replacing a stack can also increase its weight without changing location.
+export function gearEditWarning(ch,old,next) {
+    if (!ch.packs?.length) return '';
+    const test = {...ch,inventory:(ch.inventory || []).filter(it=>it!==old)};
+    return gearMoveWarning(test,[{...next,location:null}],next.location);
+}
+
 // Places that are not with the character: the Vault, homes, mounts, and bags left in the Vault.
 export function invAwayPlaces(character = window.currentCharacter) {
     const c = character || /** @type {Character} */ ({});
-    return new Set(['Vault',
+    const away = new Set(['Vault',
         ...(c.holdings || []).map(h => h.id),
         ...(c.mounts || []).map(m => m.id),
         ...(c.bagsOfHolding || []).filter(b => b.location === 'Vault').map(b => b.id)]);
+    for (const pack of c.packs || []) {
+        const { root } = packPath(c,pack.id);
+        if (away.has(root) || !['Backpack','Sack','Carried','Pouch','Saddlebags'].includes(root)) away.add(pack.id);
+    }
+    return away;
 }
 
 // Is this item with the character (carried, in the backpack, or in a bag of holding they carry)?
@@ -41,7 +97,9 @@ export const ENCUMBRANCE_LOOKS = ENCUMBRANCE_TIERS.slice(0, 5);
 
 export function getEncumbranceTiers(character) {
     const own = character && window.ClassesDatabase?.[character.characterClass]?.encumbranceTable;
-    if (!Array.isArray(own) || !own.length) return ENCUMBRANCE_TIERS;
+    const bonus = effectBonus(character, 'capacity');
+    const adjusted = tiers => bonus ? tiers.map(t => ({ ...t, max: Math.max(0, t.max + bonus) })) : tiers;
+    if (!Array.isArray(own) || !own.length) return adjusted(ENCUMBRANCE_TIERS);
     const names = ['Unencumbered', 'Light Load', 'Moderate Load', 'Heavy Load', 'Very Heavy Load', 'Severe Load'];
     const tiers = own.map((row, i) => {
         const last = i === own.length - 1;
@@ -49,7 +107,7 @@ export function getEncumbranceTiers(character) {
         return { ...look, max: row.max, speed: row.speed, label: last ? 'Overloaded' : (names[i] || 'Severe Load') };
     });
     tiers.push({ ...ENCUMBRANCE_TIERS[ENCUMBRANCE_TIERS.length - 1], max: Infinity });
-    return tiers;
+    return adjusted(tiers);
 }
 
 export function getBagContentsWeight(bag, items) {
@@ -72,9 +130,11 @@ export function calculateCarriedWeight(character) {
     const mountIds = mounts.map(m => m.id);
     const homeIds = (character.holdings || []).map(h => h.id);
 
+    const away = invAwayPlaces(character);
+    const containers = (character.packs || []).filter(p => !away.has(p.id)).reduce((sum,p) => sum + Number(p.weight || 0),0);
     // Items on the character (not in the Vault, a bag of holding, on a mount or at home)
     let carriedItemsWeight = items.reduce((sum, item) => {
-        if (item.location === 'Vault' || bagIds.includes(item.location) || mountIds.includes(item.location) || homeIds.includes(item.location)) return sum;
+        if (away.has(item.location) || bagIds.includes(item.location) || mountIds.includes(item.location) || homeIds.includes(item.location)) return sum;
         return sum + ((Number(item.weight) || 0) * invQty(item));
     }, 0);
 
@@ -90,11 +150,11 @@ export function calculateCarriedWeight(character) {
     bags.forEach(bag => {
         if (bag.location !== 'Vault') {
             const contentsWeight = getBagContentsWeight(bag, items);
-            carriedBagsWeight += bagOfHoldingWeight(contentsWeight);
+            carriedBagsWeight += bagOfHoldingWeight(contentsWeight, bag);
         }
     });
 
-    return Math.round((carriedCoinsCount + carriedItemsWeight + carriedBagsWeight) * 10) / 10;
+    return Math.round((containers + carriedCoinsCount + carriedItemsWeight + carriedBagsWeight) * 10) / 10;
 }
 
 // Pack and riding animals and vehicles: Dark Dungeons Tables 8-4 and 8-5 (items-data.js).
@@ -134,10 +194,16 @@ export function isMagicItem(item) {
 
 // Same item apart from where it is and how many: such stacks are merged when moved together.
 export function sameItemStack(a, b) {
+    if ([a,b].some(it => it.gearKey || it.forgeKey || it.artifact || it.duKey || it.isCursed || it.charges != null || it.powers?.some(p => p.kind === 'charges' || p.kind === 'shared'))) return false;
     const strip = x => { const { qty, location, forTrade, id, uid, ...rest } = x; return JSON.stringify(rest); };
     return strip(a) === strip(b);
 }
 
+export const OPTIONAL_GEAR_SLOTS = [['shirt','Shirt'],['underarmour','Underarmour'],['robe','Robe / clothing'],['bracers','Bracers'],['earrings','Earrings'],['jewellery','Jewellery'],['pack','Backpack'],['quiver','Quiver']];
+export function extraGearSlots(ch) {
+    return [...OPTIONAL_GEAR_SLOTS,...(ch?.extraSlots || []).filter(s => /^extra_[a-z0-9_-]+$/i.test(s.id)).map(s => [s.id,s.name])];
+}
+export function wornSlotChoices(ch = window.currentCharacter) { return [...ITEM_WORN_SLOTS,...extraGearSlots(ch)]; }
 export const ITEM_WORN_SLOTS = [['neck', 'Neck (amulet, necklace)'], ['head', 'Head (helm, circlet)'], ['cloak', 'Back (cloak, robe)'], ['belt', 'Waist (belt, girdle)'], ['hands', 'Hands (gloves, bracers)'], ['boots', 'Feet (boots, slippers)']];
 
 export function itemArmourChoices() {
@@ -161,7 +227,7 @@ export function itemKindOf(it) {
     if (it.group === 'potion') return 'potion';
     if (it.group === 'scroll') return 'scroll';
     if (it.group === 'ring' || it.slot === 'ring') return 'ring';
-    if (it.slot && ITEM_WORN_SLOTS.some(([s]) => s === it.slot)) return 'worn';
+    if (it.slot && wornSlotChoices().some(([s]) => s === it.slot)) return 'worn';
     if (it.category === 'consumable') return 'consumable';
     return 'gear';
 }
@@ -170,8 +236,8 @@ export function itemKindOf(it) {
 // It weighs in proportion to its load (6% of the contents), and at least as much as the empty bag.
 export const BAG_OF_HOLDING_EMPTY_CN = 10;
 
-export function bagOfHoldingWeight(contentsWeight) {
-    return Math.max(BAG_OF_HOLDING_EMPTY_CN, Math.round((Number(contentsWeight) || 0) * 600 / 10000));
+export function bagOfHoldingWeight(contentsWeight, bag = null) {
+    return Math.max(bag?.emptyWeight ?? BAG_OF_HOLDING_EMPTY_CN, Math.round((Number(contentsWeight) || 0) * (bag?.fullWeight ?? 600) / (bag?.capacity || 10000)));
 }
 
 // The functions the page's controls may call (js/actions.js).
@@ -180,3 +246,17 @@ registerActions({
     calculateCarriedWeight, getMountContentsWeight, isWeaponOrAmmo, isMagicItem, sameItemStack,
     itemArmourChoices, itemWeaponChoices, itemKindOf, bagOfHoldingWeight
 });
+
+// A single charged power normally uses the item counter. Pools and independent powers can coexist.
+export function itemChargeCounters(it) {
+    const counters = [];
+    const charged = (Array.isArray(it.powers) ? it.powers : []).filter(p => p?.kind === 'charges');
+    const add = (name,value,max,powerIndex = -1) => {
+        if (value == null || value === '' || !Number.isFinite(Number(value))) return;
+        counters.push({ name, powerIndex, left:Math.max(0,Number(value)), max:Number(max) || null });
+    };
+    add(it.name,it.charges,it.pool?.max || it.maxCharges || (charged.length === 1 ? charged[0].charges : null));
+    if (it.pool || charged.length !== 1 || it.charges == null)
+        for (const p of charged) add(it.name + ' · ' + p.name,p.remaining ?? p.charges,p.charges,it.powers.indexOf(p));
+    return counters;
+}

@@ -1,3 +1,4 @@
+import { effectBonus } from './effect-rules.js';
 import { registerActions } from './actions.js';
 import {
     clampInt, debouncedSave, escapeHtml, getClassOption, getCreatureStage, safeSetText, safeSetVal,
@@ -117,7 +118,7 @@ export function updateCombatVitals() {
     }
 
     const initBonus = Number(document.getElementById('init-bonus')?.value) || 0;
-    const totalInit = dexMod + initBonus;
+    const totalInit = dexMod + initBonus + effectBonus(char, 'initiative');
     safeSetText('init-total', totalInit >= 0 ? `+${totalInit}` : `${totalInit}`);
 
     // The load follows what is carried and the class's own table (centaurs move faster), so a
@@ -135,9 +136,10 @@ export function updateCombatVitals() {
     // Mystics move faster (DD Table 4-8); encumbrance slows them in the same proportion.
     const mysticTable = window.ClassesDatabase[char.characterClass]?.mysticTable;
     const lvl = clampInt(char.level, 1, 36, 1);
-    const encounterSpeed = mysticTable
+    const loadedSpeed = mysticTable
         ? Math.floor(mysticTable.movementPerRound[lvl] * baseTurnSpeed / 120)
         : Math.floor(baseTurnSpeed / 3);
+    const encounterSpeed = loadedSpeed ? Math.max(0, loadedSpeed + effectBonus(char, 'movement')) : 0;
     const turnSpeed = encounterSpeed * 3;
 
     // The load is set by what the Inventory says is carried: shown as text, not a choice.
@@ -185,9 +187,9 @@ export function statusStripBuild(strip) {
         <span class="ss-sep" aria-hidden="true"></span>
         <span class="ss-item" title="Armour class (lower is better)"><span class="ss-label">AC</span><span class="ss-value" id="ss-ac">9</span></span>
         <span class="ss-item" title="Roll needed to hit AC 0"><span class="ss-label">THAC0</span><span class="ss-value" id="ss-thac0">19</span></span>
-        <span class="ss-item" id="ss-spells-wrap" style="display: none;" title="Spell slots not yet cast today">
+        <button type="button" data-on-click="openSheetSpellbook()" class="ss-item" id="ss-spells-wrap" style="display: none;" title="Spell slots not yet cast today">
             <span class="ss-sep" aria-hidden="true"></span><span class="ss-label">Spells left today</span><span class="ss-value" id="ss-spells">0</span>
-        </span>
+        </button>
         <span class="ss-end" id="ss-end"><button type="button" id="ss-table-btn" class="btn btn-sm ss-table-btn" data-on-click="toggleTableView()" aria-controls="table-view"
             aria-expanded="${document.documentElement.classList.contains('table-open') ? 'true' : 'false'}"
             title="Attacks, saves, movement, spells, daily uses, charges, ammunition and skill targets in one panel beside the sheet, for play">${getIcon('sword', 15)} At the table</button></span>`;
@@ -219,10 +221,10 @@ export function renderStatusStrip() {
         try { s = typeof spellsLeftToday === 'function' ? spellsLeftToday() : null; } catch (e) { console.error(e); s = null; }
         const ok = s && Number.isFinite(Number(s.left)) && Number(s.total) > 0;
         wrap.style.display = s ? '' : 'none';
-        if (s && !ok) { safeSetText('ss-spells', 'none prepared'); wrap.title = 'No spells prepared yet (Class Abilities tab)'; }
+        if (s && !ok) { safeSetText('ss-spells', 'none prepared'); wrap.title = 'Open spellbook · No spells prepared yet'; }
         if (ok) {
             safeSetText('ss-spells', `${Number(s.left)} of ${Number(s.total)}`);
-            wrap.title = `${Number(s.left)} spell slot${Number(s.left) === 1 ? '' : 's'} not yet cast today, of ${Number(s.total)}`;
+            wrap.title = `Open spellbook · ${Number(s.left)} spell slot${Number(s.left) === 1 ? '' : 's'} not yet cast today, of ${Number(s.total)}`;
         }
     }
     setTimeout(renderTabJumps, 0);
@@ -240,6 +242,7 @@ export function tabJumpTargets(tab) {
     const parts = [...tab.querySelectorAll('.card, .wealth-grid')].filter(el => !el.parentElement.closest('.card, .wealth-grid'));
     parts.forEach(el => {
         if (!el.offsetParent || el.offsetHeight < 40) return;
+        if (el.id==='gear-hub') { out.push(['Loadouts',el]); return; }
         if (el.classList.contains('wealth-grid')) { out.push(['Money', el]); return; }
         const h = el.querySelector('h2');
         if (!h) return;
@@ -259,11 +262,22 @@ export function renderTabJumps() {
     const tab = document.querySelector('.tab-content.active-tab');
     const targets = tab ? tabJumpTargets(tab) : [];
     const long = tab && tab.offsetHeight > window.innerHeight * 1.5;
+    const picker=document.getElementById('sheet-jump');
+    if (picker) {
+        picker.hidden=targets.length===0;
+        picker.innerHTML='<option value="">Jump to…</option>'+targets.map(([label],i)=>`<option value="${i}">${escapeHtml(label)}</option>`).join('');
+        picker.onchange=()=>{
+            const index=picker.selectedIndex-1;
+            picker.selectedIndex=0;
+            if (index>=0) jump(index,true);
+        };
+    }
     if (!long || targets.length < 3) { j.innerHTML = ''; j.style.display = 'none'; return; }
     j.style.display = '';
     j.innerHTML = `<span class="ss-label">Jump to</span>${targets.map(([label], i) => `<button type="button" class="link-btn ss-jump-btn" data-jump="${i}">${escapeHtml(label)}</button>`).join('')}`;
-    j.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => {
-        const el = targets[Number(b.dataset.jump)]?.[1]; if (!el) return;
+    j.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => jump(Number(b.dataset.jump))));
+    function jump(index,instant=false) {
+        const el = targets[index]?.[1]; if (!el) return;
         unfoldCard(el);
         // Other bars that stay on screen above the target (the item list toolbar) also cover it.
         let cover = document.getElementById('sheet-nav')?.offsetHeight || strip.offsetHeight;
@@ -272,8 +286,8 @@ export function renderTabJumps() {
             if (x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && !x.contains(el)) cover += x.offsetHeight;
         });
         const top = el.getBoundingClientRect().top + window.scrollY - cover - 10;
-        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-    }));
+        window.scrollTo({ top: Math.max(0, top), behavior: instant?'instant':'smooth' });
+    }
 }
 
 // Damage takes temporary hit points first, then current hit points; healing stops at the maximum.
@@ -362,24 +376,9 @@ export const DISARM_CLASSES = ['Fighter', 'Dwarf', 'Elf', 'Shadow Elf', 'Halflin
 
 export function fmtSignedBonus(n) { return n >= 0 ? `+${n}` : `${n}`; }
 
-export function renderCombatManoeuvres() {
-    const listContainer = drawingFor(document.getElementById('combat-manoeuvres-list'));
-    const rateBadge = document.getElementById('combat-attacks-rate-badge');
-    if (!listContainer || !window.currentCharacter) return;
-
-    const char = window.currentCharacter;
-    const className = document.getElementById('char-class')?.value || char.characterClass || 'Fighter';
-    const lvl = Number(document.getElementById('char-level')?.value) || Number(char.level) || 1;
-    const subClass = document.getElementById('char-subclass')?.value || char.subClass || '';
-    const classInfo = window.ClassesDatabase[className] || {};
-
-    const attackInfo = getAttacksPerRound(className, lvl, { ...char, characterClass: className, subClass });
-    if (rateBadge) {
-        patchHtml(rateBadge, `Attacks per round: <strong style="color: var(--accent-gold);">${attackInfo.count}</strong> · ${escapeHtml(attackInfo.note)}`);
-    }
-
+export function combatOptionsFor(char,className,lvl,subClass,attackInfo,encounterSpeed='') {
     const dexMod = Number(char.abilities?.dexterity?.modifier) || 0;
-    const encounterSpeed = document.getElementById('speed-encounter')?.innerText || '';
+    const classInfo = window.ClassesDatabase[className] || {};
 
     const manoeuvres = [];
     const isArcaneWarrior = (subClass === 'Arcane Warrior');   // Compendium: no Fighter Combat Options
@@ -533,6 +532,25 @@ export function renderCombatManoeuvres() {
             + "If you are out of melee when your next movement comes, you may run."
     });
 
+    return { manoeuvres, hasCombatOptions };
+}
+
+export function renderCombatManoeuvres() {
+    const listContainer = drawingFor(document.getElementById('combat-manoeuvres-list'));
+    const rateBadge = document.getElementById('combat-attacks-rate-badge');
+    if (!listContainer || !window.currentCharacter) return;
+
+    const char = window.currentCharacter;
+    const className = document.getElementById('char-class')?.value || char.characterClass || 'Fighter';
+    const lvl = Number(document.getElementById('char-level')?.value) || Number(char.level) || 1;
+    const subClass = document.getElementById('char-subclass')?.value || char.subClass || '';
+    const attackInfo = getAttacksPerRound(className, lvl, { ...char, characterClass: className, subClass });
+    if (rateBadge) {
+        patchHtml(rateBadge, `Attacks per round: <strong style="color: var(--accent-gold);">${attackInfo.count}</strong> · ${escapeHtml(attackInfo.note)}`);
+    }
+
+    const encounterSpeed = document.getElementById('speed-encounter')?.innerText || '';
+    const { manoeuvres, hasCombatOptions } = combatOptionsFor(char,className,lvl,subClass,attackInfo,encounterSpeed);
     listContainer.innerHTML = '';
     manoeuvres.forEach(m => {
         const col = document.createElement('div');
@@ -633,14 +651,16 @@ export function strikingStats(ch, mode = 'armed') {
     const str = Number(ch.abilities?.strength?.modifier) || 0;
     const rank = unarmedRank(ch, 'unarmed_strikes');
     const tier = db.unarmed_strikes?.[mode === 'unarmed' ? 'unarmed' : 'armed']?.[rank] || { toHit: 0, damage: '1' };
-    const plusStr = dmg => (str > 0 ? `${dmg} + ${str}` : str < 0 ? `${dmg} − ${Math.abs(str)}` : dmg);
+    const hit = (Number(tier.toHit) || 0) + str + effectBonus(ch, 'attack');
+    const damageMod = str + effectBonus(ch, 'damage');
+    const plusStr = dmg => (damageMod > 0 ? `${dmg} + ${damageMod}` : damageMod < 0 ? `${dmg} − ${Math.abs(damageMod)}` : dmg);
     const koMatch = /Knockout\s*([+−-]\s*\d+)/i.exec(tier.special || '');
     const koPenalty = koMatch ? Number(koMatch[1].replace('−', '-').replace(/\s/g, '')) || 0 : 0;
     return {
         rank, tier, str,
-        toHit: (Number(tier.toHit) || 0) + str,
-        thac0: (Number(ch.thac0) || 19) - ((Number(tier.toHit) || 0) + str),
-        damage: String(tier.damage) === '1' ? String(Math.max(1, 1 + str)) : `${plusStr(tier.damage)} (at least 1)`,
+        toHit: hit,
+        thac0: Number(ch.thac0 ?? 19) - hit,
+        damage: String(tier.damage) === '1' ? String(Math.max(1, 1 + damageMod)) : `${plusStr(tier.damage)} (at least 1)`,
         koSave: 4 + koPenalty,          // the victim's save vs Death Ray against a knockout
         canKnockOut: lvl >= 4,          // below 4 Hit Dice a strike only stuns
         offHand: /off-hand/i.test(tier.special || ''),
@@ -829,9 +849,9 @@ export function massCombatRatings(ch, turnFeet = 120) {
         if (!tier || !tier.damage || tier.damage === '-') return null;
         const missile = w.type === 'missile';
         const magic = held && held.weaponId === f.weaponId ? Number(held.magicBonus) || 0 : 0;
-        const toHit = (Number(tier.toHit) || 0) + (missile ? dex : str) + magic;
+        const toHit = (Number(tier.toHit) || 0) + (missile ? dex : str) + magic + effectBonus(ch, 'attack');
         const thac0 = baseThac0 - toHit;
-        const damage = bsAddToDamage(tier.damage, (missile ? 0 : str) + magic);
+        const damage = bsAddToDamage(tier.damage, (missile ? 0 : str) + magic + effectBonus(ch, 'damage'));
         return { id: f.weaponId, name: w.name, magic, thac0, ar: thac0 + 15, damage, column: bsCrtColumn(damage) };
     }).filter(Boolean);
     return {

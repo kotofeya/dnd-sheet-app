@@ -13,7 +13,7 @@ const clean = s => String(s || '').replace(/\s+/g, ' ').replace(/−/g, '-').tri
 export function spellFacts(spell) {
     const full = clean(`${spell?.description || ''}`);
     const out = { damage: [], heal: [], save: [], mods: [], reverse: '', rev: { damage: [], heal: [], save: [], mods: [] } };
-    if (!full) return out;
+    if (!full && !spell?.facts) return out;
     const rev = /Reversible\s*\(([^)]+)\)/i.exec(full);
     if (rev) out.reverse = rev[1].trim();
     // What the reversed spell does is told after "Reversed", "The reverse" ...: its facts are kept apart.
@@ -131,7 +131,7 @@ const PER_LEVEL_RE = new RegExp(
     String.raw`(?<![\w.])(?:(\d+d\d+|\d+(?:\.\d+)?)(\s*\([^)]{1,10}\))?(${UNIT_RE})?\s*\+\s*)?` +          // a base: "6 turns +", "1d6 (1-6) turns +"
     String.raw`(\+\s*)?${AMT_RE}(${UNIT_RE})?((?:\s+(?!per\b|for\b|each\b|every\b|and\b|or\b|to\b)[A-Za-z-]+){0,3}?)` + // the amount and its noun
     String.raw`\s+(?:per|for each|for every|each|every)\s+(?:(\d+|two|three|four|five|six)\s+)?(?:(?:caster|mage|cleric|druid|spellcaster|wizard|experience|shaman)\s+)?levels?` +
-    String.raw`(?:\s+of\s+(?:the\s+)?(?:caster|spellcaster|cleric|druid|mage|magic-user|wizard|shaman))?` +
+    String.raw`(?:\s+of\s+(?:the\s+)?(?:caster|spellcaster|cleric|druid|mage|magic-user|wizard|shaman|windsinger))?` +
     String.raw`(?![\w/]|\s+(?:above|beyond|over|below|under|of\b|difference|the\b|is\b|higher|lower))` +
     String.raw`(\s*\((?:max(?:imum)?\.?|up to)\s*(?:of\s+)?(\+?\s*\d+d\d+(?:\s*[+-]\s*\d+)?|\+?\s*\d+(?:\.\d+)?)[^)]*\))?`, 'gi');
 const num = w => WORD_N[String(w).toLowerCase()] ?? Number(w);

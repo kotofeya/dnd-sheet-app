@@ -46,6 +46,30 @@ export const debouncedSave = debounce(() => {
     if (typeof saveHandler === 'function') saveHandler();
 }, 500);
 
+// Only coalesce complete display values. Never change the source fields or their search index.
+export function displayKey(value) {
+    return String(value ?? '').trim().replace(/\s+/g,' ').toLowerCase();
+}
+export function groupedFacts(facts) {
+    const grouped = new Map();
+    for (const [label,raw] of facts) {
+        const key = displayKey(raw);
+        if (!key) continue;
+        if (!grouped.has(key)) grouped.set(key,{value:String(raw).trim(),labels:[]});
+        grouped.get(key).labels.push(label);
+    }
+    return [...grouped.values()];
+}
+export function distinctValues(values,exclude=[]) {
+    const seen = new Set(exclude.map(displayKey));
+    return values.filter(value=>{
+        const key=displayKey(value);
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+}
+
 export function safeSetVal(id, val) {
     const el = document.getElementById(id);
     if (el) el.value = (val !== undefined && val !== null) ? val : '';
@@ -616,7 +640,7 @@ export function filterSelectOptions(selectId, text) {
         try { measureAndLay(bar); } finally { if (observer) observer.observe(bar, { attributes: true, subtree: true, attributeFilter: ['style'] }); }
     }
     function measureAndLay(bar) {
-        const tabs = [...bar.querySelectorAll('.tab-btn')].filter(t => t.style.display !== 'none');
+        const tabs = [...bar.querySelectorAll('.tab-btn')].filter(t => t.style.display !== 'none' && !t.classList.contains('sub-page'));
         if (!tabs.length) return;
         bar.classList.remove('tabs-two-rows');
         // Natural width of every visible tab on a single line.

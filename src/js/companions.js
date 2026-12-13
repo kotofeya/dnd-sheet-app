@@ -16,7 +16,7 @@ import { getEffectiveScore } from './paperdoll.js';
 import { addChronicleEntry } from './chronicle.js';
 import { monthlyBillsBar, payMonthlyBills } from './holdings.js';
 import { updateClassStats } from './app.js';
-import { notesFormModal } from './notes.js';
+import { notesFormModal, requestRollResult } from './notes.js';
 import { patchHtml } from './morph.js';
 
 
@@ -223,7 +223,7 @@ export function companionsState() {
 }
 export function compSave() { if (typeof debouncedSave === 'function') debouncedSave(); renderCompanions(); }
 export function compLog(text, data = {}) { if (typeof addChronicleEntry === 'function') addChronicleEntry('companion', text, data); }
-export function compRoll(n, sides) { let t = 0; for (let i = 0; i < n; i++) t += 1 + Math.floor(Math.random() * sides); return t; }
+
 export const isActiveCompanion = c => !['dismissed', 'dead'].includes(c.status);
 export function employerCharisma() {
     const ch = currentCharacter;
@@ -319,6 +319,11 @@ const HELP_INTROS = ['mercenary', 'specialist', 'animal'];
 export function renderCompanionSection(kind, intro, extraHead = '', extraBody = '') {
     const list = companionsState().filter(c => c.kind === kind);
     const k = COMPANION_KINDS[kind];
+    if (!list.length && currentCharacter.sheetSections?.empty !== 'show') {
+        return `<details class="arc-rules"><summary>${escapeHtml(k.plural)}</summary>
+            <p class="sub-caption"${HELP_INTROS.includes(kind) ? ` data-help="companions-${kind}"` : ''}>${intro}</p>
+            ${extraHead}${extraBody}</details>`;
+    }
     list.sort((a, b) => (isActiveCompanion(a) ? 0 : 1) - (isActiveCompanion(b) ? 0 : 1) || (a.name || '').localeCompare(b.name || ''));
     return `
     <div class="card comp-card" id="comp-${kind}">
@@ -357,18 +362,30 @@ export function renderCompanions() {
         ${typeof monthlyBillsBar === 'function' ? monthlyBillsBar() : ''}
     </div>`;
 
+    const empty = currentCharacter.sheetSections?.empty === 'show' ? [] :
+        Object.keys(COMPANION_KINDS).filter(kind => !all.some(c => c.kind === kind));
+    const rules = [];
+    const section = (kind,...args) => {
+        const html = renderCompanionSection(kind,...args);
+        if (!empty.includes(kind)) return html;
+        rules.push(html);
+        return '';
+    };
+    const add = empty.map(kind => `<button type="button" class="btn btn-sm" data-on-click="openCompanionEditor(null, '${jsStr(kind)}')">+ ${escapeHtml(COMPANION_KINDS[kind].label)}</button>`);
     patchHtml(root, summary
-        + renderCompanionSection('retainer',
+        + (add.length ? `<div class="arc-actions">${add.join('')}</div>` : '')
+        + section('retainer',
             `Retainers adventure with you and are run by the DM. You may keep up to ${row.max} (Charisma ${cha}); their morale starts at ${row.morale}. They earn a full share of experience but no treasure unless promised. Hirelings for one mission cost a tenth of the XP for the level above theirs (commoners 50 gp), or that much per month of wilderness travel, half in advance.`)
-        + renderCompanionSection('mercenary',
+        + section('mercenary',
             'Trained soldiers for wars, garrisons and wilderness campaigns, not dungeons. Costs are peacetime pay per soldier; active war doubles them. They bring their own gear but need armourers to keep it.')
-        + renderCompanionSection('specialist',
+        + section('specialist',
             'Skilled employees who never go adventuring: engineers, sages, armourers, ship\'s crews, stronghold staff. Hire as many as you can pay.')
-        + renderCompanionSection('familiar',
+        + section('familiar',
             `A telepathic animal (or, from 12th level, a homunculus) bound by ritual. At your level a familiar gains ${fbText || 'no bonuses yet (the first come at 5th level)'}.`,
             '', `<details class="arc-rules"><summary>How familiars are bound</summary><ul>${FAMILIAR_RULES.map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul><p class="sub-caption">Progression by your level (cumulative): ${FAMILIAR_PROGRESSION.map(p => `${p.from}th: ${p.text}`).join('; ')}.</p></details>`)
-        + renderCompanionSection('animal',
+        + section('animal',
             `War dogs, trained hawks, charmed or summoned creatures and other followers.${mounts ? ` Your ${mounts} mount${mounts > 1 ? 's and pack animals are' : ' is'} kept with the saddlebags on the <button type="button" class="link-btn" data-on-click="switchTab('tab-inventory')">Inventory</button> tab.` : ' Mounts and pack animals are kept on the Inventory tab.'}`)
+        + (rules.length ? `<details class="arc-rules"><summary>Other companion rules</summary>${rules.join('')}</details>` : '')
         + `<div class="arc-source">Rules Cyclopedia pp. 10, 132-133 · Dark Dungeons Chapter 8 (Tables 8-8 to 8-10) · Tome of the Magic of Mystara vol. 1, pp. 5-6</div>`);
 }
 
@@ -558,7 +575,8 @@ export async function bindFamiliarCost(f) {
         await sheetAlert(`Binding costs ${xpCost.toLocaleString('en-US')} XP, which would drop you below ${stage ? stage.name : 'level ' + ch.level}. The ritual needs enough experience to spare.`);
         return false;
     }
-    const hpLoss = f.homunculus ? 0 : compRoll(1, 4);
+    const hpLoss = f.homunculus ? 0 : await requestRollResult('Bind familiar',4,'Hit points permanently transferred to your familiar.');
+    if (hpLoss === null) return false;
     if (!(await sheetConfirm(`Bind ${f.name}: lose ${xpCost.toLocaleString('en-US')} XP permanently${hpLoss ? ` and ${hpLoss} hit point${hpLoss > 1 ? 's' : ''} (1d4), which pass to the familiar` : ''}?`, 'Bind'))) return false;
     ch.experiencePoints = xp - xpCost;
     if (typeof writeXp === 'function') writeXp('char-xp', ch.experiencePoints);
@@ -632,7 +650,7 @@ export async function grantFamiliarSkill(id) {
 registerActions({
     companionHomes, companionWhereValue, companionWhereOptions, companionWhereApply,
     companionWhereLabel, charismaRetainerRow, familiarHdValue, familiarHdText, familiarBonuses, compId,
-    companionsState, compSave, compLog, compRoll, employerCharisma, hirelingFee, levelFromXp,
+    companionsState, compSave, compLog, employerCharisma, hirelingFee, levelFromXp,
     monthlyCost, hpCell, companionRow, renderCompanionSection, renderCompanions, companionFields,
     companionDefaults, openCompanionEditor, familiarFormSync, familiarShiftHp, bindFamiliarCost,
     adjustCompanionHp, awardCompanionXp, payCompanionWages, grantFamiliarSkill

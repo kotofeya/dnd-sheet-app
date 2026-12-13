@@ -312,6 +312,10 @@ export function updateSubClassDisplay() {
         subCard.style.display = 'none';
         subLvlGroup.style.display = 'none';
         arcaneStartGroup.style.display = 'flex';
+        const start=document.getElementById('char-arcane-start');
+        start.min='9';
+        start.max=String(Math.min(36,Number(currentCharacter.level)));
+        start.setAttribute('aria-label','Fighter level at start of Arcane Warrior pact');
     } else {
         subCard.style.display = 'none';
         subLvlGroup.style.display = 'none';

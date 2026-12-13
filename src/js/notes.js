@@ -1,3 +1,8 @@
+import { unfoldCard } from './folds.js';
+import { renderOverview } from './overview.js';
+import { refreshJournalNames, journalChoices, journalDetails, journalReferences, journalFilter, prepareJournalDetails, readJournalDetails,
+    changeContact, contactConnections, contactExtras, readConnections } from './journal-links.js';
+import { backgroundEntries, renderBackground } from './background.js';
 // js/notes.js — the Notes tab: biography, journal, contacts, factions and one search across all of it.
 
 import { registerActions } from './actions.js';
@@ -86,7 +91,14 @@ export function newContact(values = {}) {
     return { id: notesId('npc'), name: '', role: '', location: '', faction: '', attitude: 'neutral', status: 'alive', lastSeen: '', notes: '', ...values };
 }
 
+let journalFilterOwner=null;
 export function syncNotesUI() {
+    if (journalFilterOwner!==currentCharacter) {
+        journalFilterOwner=currentCharacter;
+        safeSetVal('jr-query','');
+        safeSetVal('jr-mode','');
+        contactFilter='all';
+    }
     if (!currentCharacter) return;
     notesState();
     BIO_FIELDS.forEach(id => {
@@ -256,6 +268,7 @@ export function extraLanguageCount(intScore) {
 
 export function renderBioExtras() {
     if (!currentCharacter) return;
+    renderBackground();
     // Noble title from the Dominion tab
     const line = document.getElementById('bio-title-line');
     if (line) {
@@ -411,8 +424,7 @@ export function notesInline(s) {
             const raw = label.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
             const t = findNoteTarget(raw);
             if (!t) return `<span class="note-link missing" title="No contact or faction with this name yet">${label}</span>`;
-            const fn = t.kind === 'contact' ? 'openContactEditor' : 'openFactionEditor';
-            return `<a href="#" class="note-link" data-on-click="event.preventDefault(); closeJournalModal(); ${fn}('${jsStr(t.id)}')">${label}</a>`;
+            return `<a href="#" class="note-link" data-on-click="event.preventDefault(); followRecordLink('${jsStr(t.kind)}','${jsStr(t.id)}')">${label}</a>`;
         })
         .replace(/\*\*(?=\S)(.+?)\*\*/g, '<strong>$1</strong>')
         .replace(/(^|[^*\w])\*(?=\S)([^*]+?)\*(?!\*)/g, '$1<em>$2</em>');
@@ -507,17 +519,38 @@ export function nextSessionNumber() {
     return nums.length ? Math.max(0, ...nums) + 1 : 1;
 }
 
+export function clearJournalFilters() {
+    safeSetVal('jr-query','');
+    safeSetVal('jr-mode','');
+    renderJournalEntriesList();
+    document.getElementById('jr-query')?.focus();
+}
+
 export function renderJournalEntriesList() {
     const container = document.getElementById('journal-entries-container');
     if (!container || !currentCharacter) return;
     const entries = journalEntriesSorted();
+    const mode = document.getElementById('jr-mode')?.value || '';
+    const query = document.getElementById('jr-query')?.value.trim() || '';
+    const choices = journalChoices(currentCharacter);
+    const shown = journalFilter(entries,choices,mode,query);
+    const summary = document.getElementById('jr-filter-summary');
+    if (summary) {
+        summary.hidden = !mode && !query;
+        summary.querySelector('#jr-result-count').textContent = shown.length + ' of ' + entries.length + ' shown';
+    }
     if (!entries.length) {
-        container.innerHTML = '<div class="ledger-note" style="padding: 8px 0;">No journal entries yet. Click "+ New Entry" after a session: it shows the XP, treasure and level-ups recorded since your last entry.</div>';
+        container.innerHTML = '<div class="ledger-note" style="padding: 8px 0;">No journal entries yet. Click "+ New Entry" after a session to review XP, treasure and level-ups.</div>';
         return;
     }
-    const ordered = [...entries].reverse().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+    if (!shown.length) {
+        container.innerHTML = '<div class="ledger-note">No matching entries. Try another term or clear the journal filters.</div>';
+        return;
+    }
+    const ordered = [...shown].reverse().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
     patchHtml(container, ordered.map(entry => {
         const sum = summarizeLog(logEntriesBetween(journalLogRange(entry)));
+        const details=journalDetails(entry,choices);
         const preview = plainNoteText(entry.content).slice(0, 140);
         const written = entry.timestamp ? new Date(Number(entry.timestamp)).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
         return `
@@ -529,6 +562,7 @@ export function renderJournalEntriesList() {
                         <span>${escapeHtml(entry.title || 'Untitled Entry')}</span>
                         ${entry.date ? `<span class="nj-date">${escapeHtml(entry.date)}</span>` : ''}
                     </div>
+                    ${details ? `<div class="jr-caption">${escapeHtml(details)}</div>` : ''}
                     ${preview ? `<div class="nj-preview">${escapeHtml(preview)}</div>` : ''}
                     ${sum.count ? `<div class="nj-chips">${summaryChips(sum)}</div>` : ''}
                 </div>
@@ -582,6 +616,7 @@ export function openJournalModal(entryId = null) {
     const entry = entryId ? n.journalEntries.find(e => e.id === entryId) : null;
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
     document.getElementById('journal-modal-heading').innerText = entry ? 'Journal Entry' : 'New Journal Entry';
+    prepareJournalDetails(entry,currentCharacter);
     set('journal-entry-title', entry?.title || '');
     set('journal-entry-date', entry ? (entry.date || '') : (typeof gameDateText === 'function' ? gameDateText() : ''));
     set('journal-entry-content', entry?.content || '');
@@ -674,10 +709,12 @@ export function saveCurrentJournalEntry() {
     const session = clampInt(get('journal-entry-session'), 0, 9999, 0) || '';
     const pinned = !!document.getElementById('journal-entry-pinned')?.checked;
     const entry = activeJournalEntryId ? n.journalEntries.find(e => e.id === activeJournalEntryId) : null;
-    if (entry) Object.assign(entry, { title, date, content, session, pinned });
-    else n.journalEntries.push({ id: notesId('journal'), title, date, content, session, pinned, timestamp: Date.now() });
+    const details=readJournalDetails();
+    if (entry) Object.assign(entry, { title, date, content, session, pinned,...details });
+    else n.journalEntries.push({ id: notesId('journal'), title, date, content, session, pinned,...details, timestamp: Date.now() });
     closeJournalModal();
     renderJournalEntriesList();
+    renderOverview();
     refreshNotesSearch();
     notesSave();
 }
@@ -690,6 +727,7 @@ export async function deleteCurrentJournalEntry() {
     n.journalEntries = n.journalEntries.filter(e => e.id !== activeJournalEntryId);
     closeJournalModal();
     renderJournalEntriesList();
+    renderOverview();
     refreshNotesSearch();
     notesSave();
 }
@@ -701,9 +739,12 @@ export function exportJournalDiary() {
     if (!entries.length) { sheetAlert('The journal is empty: there is nothing to export yet.'); return; }
     const name = currentCharacter.name || 'Unnamed hero';
     const cls = [currentCharacter.characterClass, currentCharacter.level ? `level ${currentCharacter.level}` : ''].filter(Boolean).join(', ');
+    const choices=journalChoices(currentCharacter);
     const body = entries.map(e => {
         const sum = summarizeLog(logEntriesBetween(journalLogRange(e)));
         const facts = [];
+        const details=journalDetails(e,choices);
+        if (details) facts.push(details);
         if (sum.xp) facts.push(`+${fmtNum(sum.xp)} XP`);
         if (sum.gp) facts.push(`${fmtNum(sum.gp)} gp in treasure`);
         facts.push(...sum.levels);
@@ -746,7 +787,17 @@ export function notesCloseForm() { if (notesFormDone) notesFormDone(null); }
 // Esc on a form: the same as Cancel (asks before throwing away what was typed).
 registerModalCloser('notes-form-modal', () => { const w = document.getElementById('notes-form-modal'); if (w && w.__notesCancel) w.__notesCancel(); });
 
-export function notesFormModal({ title, fields, values = {}, okText = 'Save', canDelete = false, extraHtml = '' }) {
+// A cancelled external result must never be treated as a zero or a failed check.
+export async function requestRollResult(title,sides,hint = '') {
+    const owner = currentCharacter;
+    const result = await notesFormModal({ title, okText:'Continue', fields:[
+        { key:'result', type:'rollResult', sides, wide:true, label:`Roll20 result · 1d${sides} (1–${sides})`, hint }
+    ] });
+    const value = Number(result?.result);
+    return owner === currentCharacter && Number.isInteger(value) && value >= 1 && value <= sides ? value : null;
+}
+
+export function notesFormModal({ title, fields, values = {}, okText = 'Save', canDelete = false, extraHtml = '', collectExtra = null }) {
     notesCloseForm();
     return new Promise(resolve => {
         const wrap = document.createElement('div');
@@ -759,6 +810,16 @@ export function notesFormModal({ title, fields, values = {}, okText = 'Save', ca
             const id = `nf-${f.key}`;
             let input;
             if (f.type === 'textarea') input = `<textarea id="${id}" class="stat-input arc-input" rows="${f.rows || 4}" placeholder="${escapeHtml(f.placeholder || '')}">${escapeHtml(String(v))}</textarea>`;
+            else if (f.type === 'rollResult') input = `<input type="number" id="${id}" class="stat-input arc-input" min="1" max="${Number(f.sides)}" step="1" required>`;
+            else if (f.type === 'grouped') {
+                const other = v && !f.groups.some(group => group.choices.some(o => o.value === v));
+                input = `<select id="${id}" class="stat-input arc-input">
+                    <option value="">Unspecified</option>
+                    ${f.groups.map(group => `<optgroup label="${escapeHtml(group.label)}">${group.choices.map(o =>
+                        `<option value="${escapeHtml(o.value)}" ${o.value === v ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}</optgroup>`).join('')}
+                    <option value="__custom__" ${other ? 'selected' : ''}>Custom…</option></select>
+                    <input type="text" id="${id}-custom" class="stat-input arc-input" aria-label="Custom ${escapeHtml(f.label)}" maxlength="200" value="${other ? escapeHtml(String(v)) : ''}" ${other ? '' : 'hidden'}>`;
+            }
             else if (f.type === 'select') input = `<select id="${id}" class="stat-input arc-input">${f.options.map(o => `<option value="${escapeHtml(String(o.value))}" ${String(o.value) === String(v) ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}</select>`;
             else input = `<input type="text" id="${id}" class="stat-input arc-input" value="${escapeHtml(String(v))}" placeholder="${escapeHtml(f.placeholder || '')}" ${f.list ? `list="${id}-list"` : ''} maxlength="${f.max || 200}">`
                 + (f.list ? `<datalist id="${id}-list">${f.list.map(o => `<option value="${escapeHtml(o)}"></option>`).join('')}</datalist>` : '');
@@ -779,9 +840,27 @@ export function notesFormModal({ title, fields, values = {}, okText = 'Save', ca
                     <button type="button" class="btn btn-sm btn-primary" data-act="ok">${escapeHtml(okText)}</button>
                 </div>
             </div>`;
-        const collect = () => Object.fromEntries(fields.map(f => [f.key, (document.getElementById(`nf-${f.key}`)?.value ?? '').trim()]));
+        for (const f of fields.filter(f => f.type === 'grouped')) {
+            const select = wrap.querySelector(`#nf-${f.key}`);
+            const custom = /** @type {HTMLInputElement} */ (wrap.querySelector(`#nf-${f.key}-custom`));
+            select.addEventListener('change', () => {
+                custom.hidden = select.value !== '__custom__';
+                if (!custom.hidden) custom.focus();
+            });
+        }
+        const collect = () => Object.fromEntries(fields.map(f => {
+            const id = `nf-${f.key}`;
+            const value = document.getElementById(id)?.value ?? '';
+            return [f.key,(f.type === 'grouped' && value === '__custom__' ? document.getElementById(id+'-custom').value : value).trim()];
+        }));
         const done = value => {
+            const invalid = wrap.querySelector('input[required]:invalid');
+            if (value && typeof value === 'object' && invalid instanceof HTMLInputElement) {
+                invalid.reportValidity();
+                return;
+            }
             if (notesFormDone === done) notesFormDone = null;
+            if (value && typeof value==='object' && collectExtra) Object.assign(value,collectExtra(wrap));
             wrap.remove();
             document.removeEventListener('keydown', onKey, true);
             resolve(value);
@@ -809,13 +888,24 @@ export function notesFormModal({ title, fields, values = {}, okText = 'Save', ca
 }
 
 // Journal entries that mention a name, as links for the contact and faction dialogs.
-export function journalMentions(name) {
-    const key = String(name || '').trim().toLowerCase();
-    if (key.length < 2) return '';
-    const hits = journalEntriesSorted().filter(e => `${e.title}\n${e.content}`.toLowerCase().includes(key));
+async function followJournalLink(id) {
+    const form=document.getElementById('notes-form-modal');
+    if (form && !await okToDiscard(form)) return;
+    notesCloseForm();
+    openJournalModal(id);
+}
+async function followRecordLink(kind,id) {
+    const modal=document.getElementById('journal-entry-modal');
+    if (modal && !await okToDiscard(modal)) return;
+    closeJournalModal();
+    if (kind==='contact') openContactEditor(id);
+    else openFactionEditor(id);
+}
+export function journalMentions(name,kind='',id='') {
+    const hits = journalEntriesSorted().reverse().filter(e=>journalReferences(e,name,kind,id));
     if (!hits.length) return '';
-    return `<div class="nf-mentions"><span class="eyebrow">Mentioned in the journal</span>
-        ${hits.map(e => `<a href="#" class="note-link" data-on-click="event.preventDefault(); notesCloseForm(); openJournalModal('${jsStr(e.id)}')">${e.session ? `Session ${escapeHtml(String(e.session))}: ` : ''}${escapeHtml(e.title || 'Untitled')}</a>`).join('')}</div>`;
+    return `<div class="nf-mentions"><span class="eyebrow">Linked or mentioned in the journal</span>
+        ${hits.map(e => `<a href="#" class="note-link" data-on-click="event.preventDefault(); followJournalLink('${jsStr(e.id)}')">${e.session ? `Session ${escapeHtml(String(e.session))}: ` : ''}${escapeHtml(e.title || 'Untitled')}</a>`).join('')}</div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -827,6 +917,7 @@ export const CONTACT_FILTERS = {
     friends: c => (c.attitude === 'ally' || c.attitude === 'friendly') && c.status === 'alive',
     neutral: c => c.attitude === 'neutral' && c.status === 'alive',
     enemies: c => (c.attitude === 'unfriendly' || c.attitude === 'hostile') && c.status === 'alive',
+    favours: c => !!(c.owe || c.owed),
     gone: c => c.status !== 'alive',
 };
 
@@ -835,13 +926,15 @@ export function setContactFilter(f) { contactFilter = CONTACT_FILTERS[f] ? f : '
 export function contactRowHtml(c) {
     const att = attitudeOf(c.attitude);
     const status = c.status && c.status !== 'alive' ? (CONTACT_STATUS.find(s => s.id === c.status)?.label || '') : '';
-    const meta = [c.location, c.faction, c.lastSeen ? `last seen ${c.lastSeen}` : ''].filter(Boolean).map(escapeHtml).join(' · ');
+    const ties=contactConnections(c,notesState().npcs);
+    const meta = [c.bond,c.location, c.faction, c.lastSeen ? `last seen ${c.lastSeen}` : ''].filter(Boolean).map(escapeHtml).join(' · ');
     return `
         <div class="nc-row${status ? ' gone' : ''}" data-contact-id="${c.id}" data-on-click="openContactEditor('${jsStr(c.id)}')" role="button" tabindex="0" data-on-keydown="if (event.key === 'Enter') openContactEditor('${jsStr(c.id)}')">
             <span class="nc-att" style="--att: ${att.color};">${escapeHtml(att.label)}</span>
             <div class="nc-body">
                 <div class="nc-name">${escapeHtml(c.name || 'Unnamed')}${typeof gazFindPerson === 'function' && gazFindPerson(c.name) ? ` <span class="nc-gaz" title="In the gazetteer (Map tab)">${getIcon('book', 12)}</span>` : ''}${c.role ? ` <span class="nc-role">${escapeHtml(c.role)}</span>` : ''}${status ? ` <span class="nc-status">${escapeHtml(status)}</span>` : ''}</div>
                 ${meta ? `<div class="nc-meta">${meta}</div>` : ''}
+                ${[c.owe && 'You owe · '+c.owe,c.owed && 'They owe · '+c.owed,...ties].filter(Boolean).map(text=>`<div class="nc-meta">${escapeHtml(text)}</div>`).join('')}
             </div>
         </div>`;
 }
@@ -904,24 +997,36 @@ export async function openContactEditor(id = null) {
         fields: [
             { key: 'name', label: 'Name', placeholder: 'e.g. Lord Dmitrios', max: 80 },
             { key: 'role', label: 'Role', placeholder: 'Patron, innkeeper, rival wizard...' },
+            { key: 'bond', label: 'Relationship to you', list:['Mentor','Apprentice','Relative','Friend','Patron','Rival','Ally','Employer','Informant'] },
             { key: 'attitude', label: 'Attitude toward you', type: 'select', options: ATTITUDES.map(a => ({ value: a.id, label: a.label })) },
             { key: 'status', label: 'Status', type: 'select', options: CONTACT_STATUS.map(s => ({ value: s.id, label: s.label })) },
             { key: 'location', label: 'Where to find them', placeholder: 'e.g. Specularum, the Lucky Lance inn' },
             { key: 'faction', label: 'Faction', placeholder: 'e.g. Veiled Society', list: n.factions.map(f => f.name).filter(Boolean) },
+            { key: 'owe', label: 'You owe them', placeholder:'A favour, payment or promise' },
+            { key: 'owed', label: 'They owe you', placeholder:'A favour, payment or promise' },
+            { key: 'changeReason', label: 'Reason for this update', placeholder:'Optional history note' },
             { key: 'lastSeen', label: 'Last seen', placeholder: 'In-game date or session' },
             { key: 'notes', label: 'Notes', type: 'textarea', wide: true, placeholder: 'What they want, what they owe you, what you owe them...' },
         ],
-        extraHtml: c ? journalMentions(c.name) + (typeof gazContactHtml === 'function' ? gazContactHtml(c) : '') : '',
+        collectExtra:wrap=>({connections:readConnections(wrap)}),
+        extraHtml: contactExtras(c,n.npcs)+(c ? journalMentions(c.name,'Contact',c.id) + (typeof gazContactHtml === 'function' ? gazContactHtml(c) : '') : ''),
     });
     if (values === null) return;
     if (values === '__delete__') {
         if (!(await sheetConfirm(`Delete ${c.name || 'this contact'}?`, 'Delete'))) return;
         n.npcs = n.npcs.filter(x => x.id !== c.id);
+        for (const person of n.npcs) if (Array.isArray(person.connections))
+            person.connections=person.connections.filter(tie=>tie.id!==c.id);
     } else {
         values.name = values.name || 'Unnamed';
-        if (c) Object.assign(c, values); else n.npcs.push(newContact(values));
+        const person=c||newContact();
+        changeContact(person,values,gameDateText());
+        if (!c) n.npcs.push(person);
+        else refreshJournalNames(n,'Contact',person);
     }
     renderContacts();
+    renderJournalEntriesList();
+    renderOverview();
     refreshNotesSearch();
     notesSave();
 }
@@ -1053,7 +1158,7 @@ export async function openFactionEditor(id = null) {
             { key: 'rank', label: 'Your rank or role', placeholder: 'e.g. Initiate, sworn knight, informant' },
             { key: 'notes', label: 'Notes', type: 'textarea', wide: true, placeholder: 'Leaders, goals, favours owed, secrets learned...' },
         ],
-        extraHtml: historyHtml + (f ? journalMentions(f.name) : ''),
+        extraHtml: historyHtml + (f ? journalMentions(f.name,'Faction',f.id) : ''),
     });
     if (values === null) return;
     if (values === '__delete__') {
@@ -1069,10 +1174,13 @@ export async function openFactionEditor(id = null) {
                 f.history.push({ at: new Date().toISOString(), from: before, to: values.standing, reason: 'Set by hand' });
             }
             Object.assign(f, values);
+            refreshJournalNames(n,'Faction',f);
         } else n.factions.push({ id: notesId('fac'), history: [], ...values });
     }
     renderFactions();
     renderContacts();
+    renderJournalEntriesList();
+    renderOverview();
     refreshNotesSearch();
     notesSave();
 }
@@ -1096,13 +1204,15 @@ export function notesSearchResults(query) {
     const push = (label, items) => { if (items.length) groups.push({ label, items }); };
     const firstHit = (pairs) => pairs.find(([, t]) => String(t || '').toLowerCase().includes(q));
 
+    const choices=journalChoices(currentCharacter);
     push('Journal', journalEntriesSorted().reverse().map(e => {
-        const hit = firstHit([['title', e.title], ['date', e.date], ['content', plainNoteText(e.content)]]);
+        const hit = firstHit([['title', e.title], ['date', e.date], ['details',journalDetails(e,choices)], ['session',e.session && 'Session '+e.session], ['content', plainNoteText(e.content)]]);
         return hit && { title: `${e.session ? `Session ${e.session}: ` : ''}${e.title || 'Untitled'}`, snippet: searchSnippet(hit[1], q), open: `openJournalModal('${jsStr(e.id)}')` };
     }).filter(Boolean));
 
     push('Contacts', n.npcs.map(c => {
-        const hit = firstHit([['name', c.name], ['role', c.role], ['location', c.location], ['faction', c.faction], ['lastSeen', c.lastSeen], ['notes', c.notes]]);
+        const hit = firstHit([['name', c.name], ['role', c.role], ['bond',c.bond], ['you owe',c.owe], ['they owe',c.owed],
+            ['connections',contactConnections(c,n.npcs).join(' · ')],['history',(c.relationshipHistory||[]).map(h=>[h.reason,...h.changes].join(' ')).join(' ') ], ['location', c.location], ['faction', c.faction], ['lastSeen', c.lastSeen], ['notes', c.notes]]);
         return hit && { title: c.name || 'Unnamed', snippet: searchSnippet(hit[1], q), open: `openContactEditor('${jsStr(c.id)}')` };
     }).filter(Boolean));
 
@@ -1116,6 +1226,8 @@ export function notesSearchResults(query) {
         return hit && { title: c.name || 'Companion', snippet: searchSnippet(hit[1], q), open: `showCompanion('${String(c.id).replace(/[^\w-]/g, '')}')` };
     }).filter(Boolean));
 
+    push('Mystaran background',backgroundEntries(currentCharacter).filter(([label,v])=>
+        (label+' '+v).toLowerCase().includes(q)).map(([label,v])=>({title:label,snippet:searchSnippet(v,q),open:'editBackground()'})));
     push('Biography', Object.keys(BIO_LABELS).map(k => {
         const v = currentCharacter.bio?.[k];
         return v && String(v).toLowerCase().includes(q) && { title: BIO_LABELS[k], snippet: searchSnippet(v, q), open: `focusBioField('bio-${k}')` };
@@ -1178,7 +1290,8 @@ export function showCompanion(id) {
 }
 
 export function showLogEntry(id) {
-    if (typeof switchTab === 'function') switchTab('tab-core');
+    if (typeof switchTab === 'function') switchTab('tab-notes');
+    unfoldCard(document.getElementById('chronicle-card'));
     if (typeof setChronicleFilter === 'function') setChronicleFilter('all');
     setTimeout(() => flashElement(document.querySelector(`[data-log-id="${id}"]`)), 50);
 }
@@ -1242,11 +1355,11 @@ registerActions({
     renderBioExtras, birthdayOf, ageOnDate, syncBirthdayAge, renderBirthday, readBirthdayForm,
     clearBirthday, addMissingLanguages, findNoteTarget, notesInline, renderNoteMarkup, plainNoteText,
     journalEntriesSorted, journalLogRange, logEntriesBetween, summarizeLog, summaryChips,
-    nextSessionNumber, renderJournalEntriesList, toggleJournalPin, renderJournalLogSummary,
+    nextSessionNumber, clearJournalFilters, renderJournalEntriesList, toggleJournalPin, renderJournalLogSummary,
     insertLogIntoJournal, openJournalModal, closeJournalModal, requestCloseJournal,
     handleJournalModalBackdrop, journalMarkEdited, renderJournalPreview, setJournalPreview,
     journalFormat, saveCurrentJournalEntry, deleteCurrentJournalEntry, exportJournalDiary,
-    notesCloseForm, notesFormModal, journalMentions, setContactFilter, contactRowHtml, linkedContacts,
+    followJournalLink, followRecordLink, notesCloseForm, notesFormModal, journalMentions, setContactFilter, contactRowHtml, linkedContacts,
     renderContacts, adoptLinkedContact, openContactEditor, standingLabel, factionPresets,
     renderFactionPresetSelect, addFactionPreset, renderFactions, changeFactionStanding,
     openFactionEditor, searchSnippet, notesSearchResults, renderNotesSearch, refreshNotesSearch,

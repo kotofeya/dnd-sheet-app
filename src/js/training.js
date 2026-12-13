@@ -1,3 +1,4 @@
+import { requestRollResult } from './notes.js';
 // js/training.js — weapon mastery training (Dark Dungeons, Chapter 11, "Learning Weapon Feats", Table 11-1).
 // New weapon feats are only empty slots: each must be spent by training with a trainer.
 
@@ -103,7 +104,7 @@ export async function trainWeek() {
     const total = TRAINING_WEEKS[a.target];
     if (a.weeks >= total) return;
     const halfway = Math.max(1, Math.floor(total / 2));
-    if (a.weeks >= halfway && !a.check) { await sheetAlert('Roll the halfway check before training further.'); return; }
+    if (a.weeks >= halfway && !a.check) { await sheetAlert('Record the halfway check before training further.'); return; }
     if (a.npc) {
         const fee = TRAINER_FEE[a.trainer];
         if (a.payFromPurse) {
@@ -122,12 +123,17 @@ export async function trainWeek() {
     syncWeaponFeatsUI();
 }
 // The halfway check: d% against the table chance plus any bonus from earlier completed attempts.
-export function rollTrainingCheck(forced = null) {
+export async function rollTrainingCheck(forced = null) {
     const t = trainingState(); if (!t || !t.active) return;
     const a = t.active;
     const chance = Math.min(100, (trainingChance(a.target, a.trainer) || 0) + trainingBonus(a.weaponId, a.target));
     let passed;
-    if (forced === null) { a.roll = 1 + Math.floor(Math.random() * 100); passed = a.roll <= chance; }
+    if (forced === null) {
+        const result = await requestRollResult('Halfway check',100,`Success on ${chance} or less.`);
+        if (result === null || t.active !== a || a.check) return;
+        a.roll = result;
+        passed = result <= chance;
+    }
     else { a.roll = null; passed = Boolean(forced); }
     a.check = passed ? 'pass' : 'fail';
     a.chance = chance;
@@ -181,7 +187,10 @@ export function renderTrainingPanel() {
         const note = level === 1
             ? 'Starting weapon feats are spent at once on Basic proficiency. Feats gained at later levels must be trained.'
             : (free > 0 ? `You have ${free} free weapon feat${free > 1 ? 's' : ''} to train: use “Train” on a weapon to raise it, or “+ Train Weapon” for a new one.` : 'No free weapon feats to train. More come with new levels.');
-        patchHtml(el, `<div class="arc-row-head"><span class="eyebrow eyebrow-strong">Training</span>${directBox}</div><p class="sub-caption" style="margin: 6px 0;">${escapeHtml(note)}</p>${rules}`);
+        const content = `${directBox}<p class="sub-caption" style="margin:6px 0">${escapeHtml(note)}</p>${rules}`;
+        patchHtml(el, currentCharacter.sheetSections?.empty === 'show'
+            ? `<div class="eyebrow eyebrow-strong">Training</div>${content}`
+            : `<details class="arc-rules"><summary>Weapon training${level > 1 && free > 0 ? ` · ${free} free` : ''}</summary>${content}</details>`);
         return;
     }
     const a = t.active;
@@ -197,7 +206,7 @@ export function renderTrainingPanel() {
     }).join('');
     const needCheck = a.weeks >= halfway && !a.check;
     let status = '';
-    if (needCheck) status = `<div class="arc-actions"><strong>Halfway: roll for success (${chance}%)</strong><button type="button" class="btn btn-sm btn-accent" data-on-click="rollTrainingCheck()">Roll d%</button><button type="button" class="btn btn-sm" data-on-click="rollTrainingCheck(true)">Passed</button><button type="button" class="btn btn-sm" data-on-click="rollTrainingCheck(false)">Failed</button></div>`;
+    if (needCheck) status = `<div class="arc-actions"><strong>Halfway check (${chance}%)</strong><button type="button" class="btn btn-sm btn-accent" data-on-click="rollTrainingCheck()">Enter d100</button><button type="button" class="btn btn-sm" data-on-click="rollTrainingCheck(true)">Passed</button><button type="button" class="btn btn-sm" data-on-click="rollTrainingCheck(false)">Failed</button></div>`;
     else if (a.check === 'pass') status = `<p class="sub-caption" style="margin: 6px 0; color: var(--good);">The halfway check succeeded${a.roll ? ` (rolled ${a.roll} against ${a.chance}%)` : ''}: finish the training to gain the rank.</p>`;
     else if (a.check === 'fail') status = `<p class="sub-caption" style="margin: 6px 0; color: var(--danger);">The trainer warns it isn't working out${a.roll ? ` (rolled ${a.roll} against ${a.chance}%)` : ''}. Abandon now to save the rest of the fee, or finish anyway for +10% next time.</p>`;
     patchHtml(el, `

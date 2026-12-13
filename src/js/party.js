@@ -1,7 +1,9 @@
+import { setRuleCampaigns } from './campaign-rules.js';
 // js/party.js — the Party view: every member at a glance, a shared party treasury,
 // and splitting treasure and XP awards between the members' sheets.
 // Parties are kept in parties.json beside the characters folder (main process).
 
+import { renderOverview } from './overview.js';
 import { registerActions } from './actions.js';
 import { getIcon } from './icons.js';
 import {
@@ -24,10 +26,22 @@ export let partyRenaming = false;     // the party name is being edited in place
 export const COIN_KEYS = ['pp', 'gp', 'ep', 'sp', 'cp'];
 export const COIN_GP = { pp: 5, gp: 1, ep: 0.5, sp: 0.1, cp: 0.01 };
 export const coinsGp = c => COIN_KEYS.reduce((s, k) => s + (Number(c?.[k]) || 0) * COIN_GP[k], 0);
+// Personal coin wealth includes every location in the Money window except the shared treasury.
+export function rosterGold(c) {
+    const purses = [c.coins, c.vaultCoins];
+    for (const group of [c.mounts, c.bagsOfHolding]) if (Array.isArray(group))
+        for (const holder of group) purses.push(holder?.coins);
+    return Math.round(purses.reduce((sum, purse) => sum + coinsGp(purse), 0) * 100) / 100;
+}
+export function partyWealth(members, party) {
+    const personal = members.reduce((sum, m) => sum + rosterGold(m.data), 0);
+    const shared = coinsGp(party.treasury) + party.items.reduce((sum, it) => sum + (Number(it.value) || 0), 0);
+    return { personal, shared, total: Math.round((personal + shared) * 100) / 100 };
+}
 export const fmtCoins = c => COIN_KEYS.filter(k => Number(c?.[k])).map(k => `${Number(c[k]).toLocaleString('en-US')} ${k}`).join(', ') || 'none';
 
 // The parties as read from parties.json (other parts of the sheet re-read them through this).
-export function setPartyData(d) { partyData = d; }
+export function setPartyData(d) { partyData = d; setRuleCampaigns(d); }
 export function activeParty() {
     return partyData.parties.find(p => p.id === partyData.activeId) || partyData.parties[0] || null;
 }
@@ -53,12 +67,13 @@ export async function openPartyView() {
     document.getElementById('party-body').innerHTML = '<div class="ledger-note" style="padding: 12px;">Loading the party…</div>';
     try {
         const data = window.api.getParties ? await window.api.getParties() : null;
-        partyData = data && Array.isArray(data.parties) ? data : { parties: [] };
-    } catch (e) { partyData = { parties: [], activeId: null }; }
+        if (data?.readError) throw new Error('Could not read parties.json. The original file has been kept.');
+        setPartyData(data && Array.isArray(data.parties) ? data : { parties: [] });
+    } catch (e) { document.getElementById('party-body').textContent = String(e.message || e); return; }
     if (!partyData.parties.length) {
         const p = newParty();
         // Start with the character on screen, if any.
-        if (currentFileName) p.members.push(currentFileName);
+        if (currentFileName && !currentCharacter?.roster?.archived) p.members.push(currentFileName);
         await saveParties();
     }
     if (!activeParty()) partyData.activeId = partyData.parties[0].id;
@@ -69,6 +84,7 @@ export async function openPartyView() {
 export function closePartyView() {
     const m = document.getElementById('party-modal'); if (m) m.style.display = 'none';
     partyRenaming = false;
+    renderOverview(true);
 }
 registerModalCloser('party-modal', closePartyView);
 export async function loadPartyMembers() {
@@ -110,7 +126,7 @@ export async function renderPartyView() {
     const p = activeParty();
     if (!p) { body.innerHTML = ''; return; }
     let roster = [];
-    try { roster = await window.api.getCharactersList(); } catch (e) { roster = []; }
+    try { roster = (await window.api.getCharactersList()).filter(r => !r.template && (!r.archived || p.members.includes(r.id))); } catch (e) { roster = []; }
     const memberRows = partyMembers.map(({ file, data: c, missing, current }) => {
         if (missing || !c) return safeHtml`<tr><td colspan="7" class="sub-caption">Missing character (${file}) <button type="button" class="btn btn-sm" data-on-click="togglePartyMember('${file}', false)">Remove</button></td></tr>`;
         const hp = c.hitPoints || {}; const cur = Number(hp.current) || 0, max = Math.max(1, Number(hp.maximum) || 1);
@@ -130,6 +146,7 @@ export async function renderPartyView() {
     });
     const live = partyMembers.filter(m => m.data && !m.missing);
     const t = p.treasury;
+    const { personal, shared, total } = partyWealth(live, p);
     const shareInputs = live.map(m => safeHtml`<label class="arc-field arc-narrow"><span class="eyebrow">${m.data.name || '?'}</span><input type="number" min="0" step="0.5" class="stat-input arc-input party-share" data-file="${m.file}" value="${Number(p.shares?.[m.file] ?? 1)}" data-on-change="setPartyShare('${m.file}', this.value)"></label>`);
     patchHtml(body, String(safeHtml`
         <div class="arc-fields party-picker">
@@ -141,6 +158,7 @@ export async function renderPartyView() {
             <span class="arc-actions" style="margin: 0;"><button type="button" class="btn btn-sm" data-on-click="addParty()">+ New party</button></span>`}
         </div>
 
+        <div class="ledger-note">Combined wealth <strong>${total.toLocaleString('en-US')} gp</strong> · Members’ coins in all locations ${personal.toLocaleString('en-US')} gp · Treasury and valued shared items ${shared.toLocaleString('en-US')} gp</div>
         <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">Members</span><span class="eyebrow">${live.length} character${live.length === 1 ? '' : 's'}</span></div>
         ${live.length ? safeHtml`<div class="party-table-wrap"><table class="party-table"><thead><tr><th>Name</th><th>Class</th><th>Hit points</th><th>AC</th><th>XP</th><th>Spells left</th><th>Purse</th></tr></thead><tbody>${memberRows}</tbody></table></div>` : safeHtml`<p class="sub-caption">No members yet: tick characters below.</p>`}
         <details class="arc-rules" ${live.length ? '' : 'open'}><summary>Choose members</summary>
@@ -219,6 +237,10 @@ export function openPartyMember(file) {
     closePartyView();
     if (file === currentFileName) return;
     const sel = document.getElementById('character-roster'); if (!sel) return;
+    if (![...sel.options].some(o => o.value === file)) {
+        sheetAlert('Restore this character from the roster archive before opening it.');
+        return;
+    }
     sel.value = file;
     sel.dispatchEvent(new Event('change', { bubbles: true }));
 }

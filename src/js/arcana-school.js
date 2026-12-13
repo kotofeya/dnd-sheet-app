@@ -361,20 +361,23 @@ export function renderCraftCard() {
         const bookHtml = `
             <div class="arc-sub-head"><span class="eyebrow eyebrow-strong">${escapeHtml(craft.bookName)}</span><span class="eyebrow">formulas, runes, ceremonies, dragons met...</span></div>
             <div class="arc-book">${c.book.map(e => `<div class="arc-book-row"><span>${escapeHtml(e.text)}</span><button type="button" class="icon-btn danger" data-on-click="deleteCraftBookEntry('${jsStr(e.id)}')" aria-label="Delete">${getIcon('close', 13)}</button></div>`).join('') || '<div class="ledger-note">Nothing recorded yet.</div>'}</div>
-            <div class="arc-actions"><input type="text" id="craft-book-input" class="stat-input arc-input" placeholder="Add an entry" style="flex: 1;" data-on-keydown="if (event.key === 'Enter') addCraftBookEntry()"><button type="button" class="btn btn-sm" data-on-click="addCraftBookEntry()">Add</button></div>`;
+            <div class="arc-actions"><input type="text" id="craft-book-input" aria-label="Add an entry to ${escapeHtml(craft.bookName)}" class="stat-input arc-input" placeholder="Add an entry" style="flex: 1;" data-on-keydown="if (event.key === 'Enter') addCraftBookEntry()"><button type="button" class="btn btn-sm" data-on-click="addCraftBookEntry()">Add</button></div>`;
 
         body = `
-            <p class="sub-caption">${escapeHtml(craft.summary)}</p>
-            ${typeof gazHighMasterHtml === 'function' ? gazHighMasterHtml(c.order, c.detail) : ''}
-            ${craft.notes.map(n => `<p class="sub-caption arc-note">${escapeHtml(n)}</p>`).join('')}
-            <div class="arc-fields">
-                <label class="arc-field"><span class="eyebrow">Sponsor</span><input type="text" class="stat-input arc-input" value="${escapeHtml(c.sponsor || '')}" placeholder="Who vouched for you" data-on-change="setCraftField('sponsor', this.value)"></label>
-                ${detailHtml}
-            </div>
             <div class="tally" style="margin: 10px 0;">
                 <span>Circle <strong>${reached ? ordinal(reached) : '—'}</strong></span>
                 <span>Abilities <strong>${Object.keys(learned).filter(id => craft.abilities.some(x => x.id === id)).length} / ${craft.abilities.length}</strong></span>
                 <span>Disciple level <strong>${toRoman(level)}</strong></span>
+            </div>
+            <details class="arc-rules">
+                <summary>Order background &amp; study requirements</summary>
+                <p class="sub-caption">${escapeHtml(craft.summary)}</p>
+                ${craft.notes.map(n => `<p class="sub-caption arc-note">${escapeHtml(n)}</p>`).join('')}
+            </details>
+            ${typeof gazHighMasterHtml === 'function' ? gazHighMasterHtml(c.order, c.detail) : ''}
+            <div class="arc-fields">
+                <label class="arc-field"><span class="eyebrow">Sponsor</span><input type="text" class="stat-input arc-input" value="${escapeHtml(c.sponsor || '')}" placeholder="Who vouched for you" data-on-change="setCraftField('sponsor', this.value)"></label>
+                ${detailHtml}
             </div>
             <div class="arc-actions">
                 <span class="eyebrow">Refill uses (no time passes)</span>
@@ -394,7 +397,7 @@ export function renderCraftCard() {
     <div class="card" id="arcana-craft-card">
         <div class="panel-head">
             <h2>Secret Craft</h2>
-            <select class="stat-input arc-input" style="max-width: 320px;" data-on-change="setCraftOrder(this.value)" aria-label="Secret order">${options}</select>
+            <select class="stat-input arc-input" style="max-width: min(100%, 25rem);" data-on-change="setCraftOrder(this.value)" aria-label="Secret order">${options}</select>
         </div>
         ${body}
         <div class="arc-source">${escapeHtml(GAZ3)}, pp. 69-76${craft ? ` (${escapeHtml(craft.name)} p. ${craft.page})` : ''}</div>
@@ -431,6 +434,7 @@ export function startCourse() {
     const a = arcanaState(); if (!a) return;
     const id = document.getElementById('school-course-select')?.value;
     const course = SCHOOL_COURSES.find(x => x.id === id); if (!course || a.school.current) return;
+    if (a.school.nextCourse===id) delete a.school.nextCourse;
     a.school.current = { id, startLevel: Number(currentCharacter.level) || 1, at: new Date().toISOString() };
     arcanaLog(`Great School: began the course ${course.name}.`, { course: id });
     arcanaSave();
@@ -492,7 +496,7 @@ export function renderSchoolCard() {
         </div>`;
     })() : (status === 'student' ? `
         <div class="arc-actions">
-            <select id="school-course-select" class="stat-input arc-input" style="max-width: 260px;">${available.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}</select>
+            <select id="school-course-select" class="stat-input arc-input" style="max-width: 260px;">${available.map(c => `<option value="${c.id}" ${a.school.nextCourse===c.id?'selected':''}>${escapeHtml(c.name)}</option>`).join('')}</select>
             <button type="button" class="btn btn-sm btn-accent" data-on-click="startCourse()">Begin course</button>
             <span class="sub-caption" style="margin: 0;">One course at a time, learned by your next level.</span>
         </div>` : `<p class="sub-caption">Courses are taught to students of the School alongside their training.</p>`);

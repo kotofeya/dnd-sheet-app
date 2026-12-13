@@ -20,10 +20,11 @@
         <!-- CHARACTER ROSTER -->
         <div class="card" style="display: flex; align-items: center; padding: 12px 20px;">
             <div style="display: flex; gap: 10px; align-items: center; width: 100%; flex-wrap: wrap;">
-                <label for="character-roster" class="roster-label">Roster</label>
-                <select id="character-roster" class="stat-input" style="border: 1px solid var(--border-color); padding: 8px; min-height: 40px; border-radius: 2px; text-align: left; max-width: 280px; font-size: 1rem;">
+                <button type="button" class="btn" id="roster-btn" data-on-click="openRoster()" title="Browse and manage characters"><span data-icon="party" data-size="17"></span> Roster</button>
+                <select aria-label="Quick switch character" id="character-roster" class="stat-input" style="border: 1px solid var(--border-color); padding: 8px; min-height: 40px; border-radius: 2px; text-align: left; max-width: 280px; font-size: 1rem;">
                     <option value="">-- Select Character --</option>
                 </select>
+                <button type="button" class="btn" id="rules-btn" data-on-click="openRulesLibrary()" aria-haspopup="dialog" title="Unified rules compendium"><span data-icon="search" data-size="16"></span> Rules</button>
                 <!-- File menu: export, import, history, backups, delete (js/app.js) -->
                 <div class="file-menu-wrap" id="file-menu-wrap">
                     <button type="button" id="file-menu-btn" class="btn" aria-haspopup="menu" aria-expanded="false" aria-controls="file-menu" data-on-click="toggleFileMenu()">
@@ -46,21 +47,31 @@
                     Summary
                 </button>
 
-                <button type="button" data-on-click="openPartyView()" id="party-btn" class="btn" title="All party members, the party treasury, dividing treasure and XP">
-                    <span data-icon="party" data-size="18"></span>
-                    Party
-                </button>
+                <button type="button" class="btn" id="campaign-btn" popovertarget="campaign-menu">Campaign ▾</button>
+                <div id="campaign-menu" popover>
+                    <button type="button" class="file-menu-item" id="party-btn" data-on-click="campaignTool('party')">Party &amp; treasury</button>
+                    <button type="button" class="file-menu-item" data-on-click="campaignTool('rules')">Campaign rules</button>
+                    <button type="button" class="file-menu-item" data-on-click="campaignTool('campaign')">Campaign notes</button>
+                    <button type="button" class="file-menu-item" data-on-click="campaignTool('map')">Map</button>
+                </div>
                 <input type="file" id="import-json-file" accept=".json" style="display: none;" data-on-change="handleImportFile(event)">
 
-                <button id="new-char-btn" type="button" class="btn btn-primary" style="margin-left: auto;">+ New character</button>
-                <span class="text-size" role="group" aria-label="Text size" title="Text size: makes all the writing on the sheet larger">
-                    <button type="button" class="text-size-btn" data-size="normal" data-on-click="setTextSize('normal')" aria-pressed="true" aria-label="Normal text">A</button>
-                    <button type="button" class="text-size-btn" data-size="large" data-on-click="setTextSize('large')" aria-pressed="false" aria-label="Large text">A</button>
-                    <button type="button" class="text-size-btn" data-size="larger" data-on-click="setTextSize('larger')" aria-pressed="false" aria-label="Larger text">A</button>
+                <span class="sheet-actions">
+                    <button id="new-char-btn" type="button" class="btn btn-primary">+ New character</button>
+                    <button type="button" class="btn" id="appearance-btn" popovertarget="appearance-panel">Appearance</button>
                 </span>
-                <button id="theme-toggle-btn" type="button" class="btn btn-icon" data-on-click="toggleTheme()" aria-label="Switch between light and dark mode" title="Switch between light and dark mode">
-                    <span data-icon="candle" data-size="20"></span>
-                </button>
+                <div id="appearance-panel" popover>
+                    <button type="button" class="btn btn-sm" data-on-click="editSheetSections()">Sheet sections</button>
+                    <span class="eyebrow">Text size</span>
+                    <span class="text-size" role="group" aria-label="Text size" title="Text size: makes all the writing on the sheet larger">
+                        <button type="button" class="text-size-btn" data-size="normal" data-on-click="setTextSize('normal')" aria-pressed="true" aria-label="Normal text">A</button>
+                        <button type="button" class="text-size-btn" data-size="large" data-on-click="setTextSize('large')" aria-pressed="false" aria-label="Large text">A</button>
+                        <button type="button" class="text-size-btn" data-size="larger" data-on-click="setTextSize('larger')" aria-pressed="false" aria-label="Larger text">A</button>
+                    </span>
+                    <button id="theme-toggle-btn" type="button" class="btn btn-sm" data-on-click="toggleTheme()" aria-label="Switch between light and dark mode" title="Switch between light and dark mode">
+                        <span data-icon="candle" data-size="20"></span>
+                        Theme</button>
+                </div>
             </div>
         </div>
 
@@ -192,12 +203,18 @@
 
         <!-- TAB BAR and STATUS STRIP: they stay at the top of the window while the page scrolls -->
         <div class="sheet-nav" id="sheet-nav">
+        <div class="compact-sections">
+            <select id="sheet-section" class="stat-input" aria-label="Sheet section" data-on-change="switchTab(this.value)"></select>
+            <select id="sheet-jump" class="stat-input" aria-label="Jump to section on this tab" hidden></select>
+        </div>
         <div class="tabs">
-            <button type="button" class="tab-btn active" data-on-click="switchTab('tab-core')">Core & XP</button>
+            <button type="button" class="tab-btn active" data-on-click="switchTab('tab-overview')">Overview</button>
+            <button type="button" class="tab-btn" data-on-click="switchTab('tab-core')">Core & XP</button>
             <button type="button" class="tab-btn" data-on-click="switchTab('tab-combat')">Combat Stats</button>
             <button type="button" class="tab-btn" data-on-click="switchTab('tab-features')">Class Abilities</button>
-            <button type="button" class="tab-btn" data-on-click="switchTab('tab-arcana')" id="btn-tab-arcana" style="display: none;">Arcana</button>
             <button type="button" class="tab-btn" data-on-click="switchTab('tab-skills')">General Skills</button>
+            <button type="button" class="tab-btn" data-on-click="switchTab('tab-spellbook')" id="btn-tab-spellbook" style="display:none">Spellbook</button>
+            <button type="button" class="tab-btn" data-on-click="switchTab('tab-arcana')" id="btn-tab-arcana" style="display: none;">Arcana</button>
             <button type="button" class="tab-btn" data-on-click="switchTab('tab-inventory')">Inventory</button>
             <button type="button" class="tab-btn" data-on-click="switchTab('tab-companions')" id="btn-tab-companions">Companions</button>
             <button type="button" class="tab-btn" data-on-click="switchTab('tab-holdings')" id="btn-tab-holdings">Holdings</button>
@@ -207,12 +224,17 @@
             <button type="button" class="tab-btn" data-on-click="switchTab('tab-notes')" id="btn-tab-notes">Notes</button>
         </div>
 
+        <nav id="sheet-subnav" aria-label="Section pages" hidden></nav>
         <!-- Status strip: hit points, damage/heal, AC, THAC0, spells left (js/combat.js) -->
         <div id="status-strip" class="status-strip" role="region" aria-label="Character status" style="display: none;"></div>
         </div>
 
+        <div id="tab-overview" class="tab-content active-tab">
+            <div id="overview-root"></div>
+        </div>
+
         <!-- TAB 1: CORE & XP -->
-        <div id="tab-core" class="tab-content active-tab">
+        <div id="tab-core" class="tab-content">
             <div class="two-columns">
                 <!-- ABILITY SCORES -->
                 <div class="card abilities-card">
@@ -283,6 +305,8 @@
                 </div>
             </div>
 
+            <section class="card" id="sheet-effects" aria-label="Effects and modifiers"></section>
+
             <!-- EXPERIENCE -->
             <div class="card xp-card">
                 <h2>Experience</h2>
@@ -305,9 +329,9 @@
                     <div style="display: flex; flex-direction: column; gap: 12px; border-left: 1px solid var(--border-color); padding-left: 24px; justify-content: flex-end;">
                         <input type="text" id="calc-xp-source" class="stat-input" placeholder="Source or session (optional, for the log)" aria-label="Source or session" style="border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left;">
                         <div style="display: flex; gap: 10px;">
-                            <input type="number" id="calc-xp-monster" class="stat-input" style="border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left; flex: 1;" placeholder="Monster XP">
+                            <input type="number" id="calc-xp-monster" aria-label="Monster XP" class="stat-input" style="border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left; flex: 1;" placeholder="Monster XP">
                             <div style="display: flex; gap: 6px; align-items: center; flex: 1;">
-                                <input type="number" id="calc-xp-treasure" class="stat-input" style="border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left; width: 100%;" placeholder="Treasure XP (GP)">
+                                <input type="number" id="calc-xp-treasure" aria-label="Treasure XP (GP)" class="stat-input" style="border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left; width: 100%;" placeholder="Treasure XP (GP)">
                                 <button type="button" class="icon-btn loot-open-btn" data-on-click="openLootModal()" title="Open the coin and treasure calculator" aria-label="Open the coin and treasure calculator">
                                 <span data-icon="coin" data-size="16"></span>
                             </button>
@@ -371,26 +395,6 @@
                         <div style="font-size: var(--fs-sm); color: var(--text-muted); min-height: 1.2em;" id="sub-xp-message"></div>
                     </div>
                 </div>
-            </div>
-
-            <!-- Adventure Log: XP, treasure, level-ups and edits -->
-            <div class="card" id="chronicle-card">
-                <div class="panel-head">
-                    <h2>Adventure Log <span class="tally" style="margin-left: 6px;"><span>Entries <strong id="chronicle-count">0</strong></span></span></h2>
-                    <div class="segmented" role="group" aria-label="Show entries">
-                        <button type="button" data-chronicle-filter="all" class="on" data-on-click="setChronicleFilter('all')">All</button>
-                        <button type="button" data-chronicle-filter="xp" data-on-click="setChronicleFilter('xp')">XP</button>
-                        <button type="button" data-chronicle-filter="treasure" data-on-click="setChronicleFilter('treasure')">Treasure</button>
-                        <button type="button" data-chronicle-filter="level" data-on-click="setChronicleFilter('level')">Levels</button>
-                        <button type="button" data-chronicle-filter="realm" data-on-click="setChronicleFilter('realm')">Arcana &amp; realm</button>
-                        <button type="button" data-chronicle-filter="other" data-on-click="setChronicleFilter('other')">Notes &amp; edits</button>
-                    </div>
-                </div>
-                <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-                    <input type="text" id="chronicle-note-input" class="stat-input" placeholder="Add a note to the log (e.g. Session 12: the Black Tower)" style="flex: 1; border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left;" data-on-keydown="if (event.key === 'Enter') addChronicleNote()">
-                    <button type="button" class="btn btn-sm" data-on-click="addChronicleNote()">Add note</button>
-                </div>
-                <div id="chronicle-list" class="chronicle-list"></div>
             </div>
 
         </div>
@@ -568,10 +572,11 @@
                 <div id="thief-skills-grid" class="stat-tiles"></div>
             </div>
 
-            <!-- SPELLBOOK -->
+        </div> <!-- end of #tab-features -->
+        <div id="tab-spellbook" class="tab-content">
             <div class="card" id="spellbook-section" style="display: none;"></div>
             <div class="card" id="spellbook-section-option" style="display: none;"></div>
-        </div> <!-- end of #tab-features -->
+        </div>
 
         <!-- ARCANA: secret crafts, Great School, research, Radiance (GAZ3) -->
         <div id="tab-arcana" class="tab-content">
@@ -618,6 +623,7 @@
 
         <!-- TAB 5: INVENTORY & ENCUMBRANCE -->
         <div id="tab-inventory" class="tab-content">
+            <section class="card" id="gear-hub"></section>
             <!-- EQUIPMENT PAPERDOLL (TWO COLUMNS: SLOTS + MAGIC EFFECTS) -->
             <div class="card" style="display: flex; flex-direction: column; gap: 14px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
@@ -837,7 +843,7 @@
 
             <div class="inv-toolbar" role="group" aria-label="Sort and filter items">
                 <label class="inv-tool inv-search-tool"><span data-icon="search" data-size="14"></span>
-                    <input type="search" id="inv-search" class="stat-input" placeholder="Search items…" autocomplete="off" data-on-input="setInventorySearch(this.value)" data-on-keydown="if (event.key === 'Escape') { this.value = ''; setInventorySearch(''); }" aria-label="Search items">
+                    <input type="search" id="inv-search" class="stat-input" placeholder="Items, tags, powers…" autocomplete="off" data-on-input="setInventorySearch(this.value)" data-on-keydown="if (event.key === 'Escape') { this.value = ''; setInventorySearch(''); }" aria-label="Search items">
                 </label>
                 <label class="inv-tool">Sort
                     <select id="inv-sort" class="stat-input" data-on-change="setInventorySort(this.value)">
@@ -910,7 +916,7 @@
                     </div>
                     <div style="display: flex; gap: 6px;">
                         <button type="button" data-on-click="openCatalogue('magic')" class="btn btn-sm btn-accent">Catalogue</button>
-                        <button type="button" data-on-click="openCatalogue('forge')" class="btn btn-sm btn-accent" title="Making or commissioning an item: the Rules Cyclopedia's cost, time and chance of success">Make one (Magic forge)</button>
+                        <button type="button" data-on-click="openForgeProject()" class="btn btn-sm btn-accent" title="Design an item, add it directly or track its creation in Arcana">Magic forge</button>
                         <button type="button" data-on-click="openAddItemModal('worn', { magic: true })" class="btn btn-sm btn-accent" title="Write down a magic item you found, bought or were given">+ Record a magic item</button>
                     </div>
                 </div>
@@ -958,18 +964,20 @@
             <!-- Search across the journal, contacts, factions, biography and adventure log -->
             <div class="card notes-search-card">
                 <div class="notes-search-bar">
-                    <span class="notes-search-icon" data-icon="eye" data-size="16"></span>
-                    <input type="search" id="notes-search" class="stat-input arc-input" placeholder="Search journal, contacts, factions, biography and the adventure log..." autocomplete="off" data-on-input="renderNotesSearch()" data-on-keydown="if (event.key === 'Escape') { this.value = ''; renderNotesSearch(); }">
+                    <label for="notes-search" class="eyebrow eyebrow-strong">Search all notes</label>
+                    <span aria-hidden="true" class="notes-search-icon" data-icon="eye" data-size="16"></span>
+                    <input type="search" id="notes-search" class="stat-input arc-input" placeholder="Journal, contacts, factions, biography and adventure log" autocomplete="off" data-on-input="renderNotesSearch()" data-on-keydown="if (event.key === 'Escape') { this.value = ''; renderNotesSearch(); }">
                 </div>
-                <div id="notes-search-results" class="notes-search-results" style="display: none;"></div>
+                <div id="notes-search-results" aria-live="polite" class="notes-search-results" style="display: none;"></div>
             </div>
 
             <div class="notes-grid">
                 <div class="notes-col">
                     <!-- CHARACTER INFO -->
-                    <div class="card" style="display: flex; flex-direction: column; gap: 12px;">
+                    <div id="character-profile" class="card" style="display: flex; flex-direction: column; gap: 12px;">
                         <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
-                            <h2 style="border: none; padding: 0; margin: 0; font-size: 1.1rem;">CHARACTER INFO</h2>
+                            <h2 style="border: none; padding: 0; margin: 0; font-size: 1.1rem;">Character profile</h2>
+                            <button type="button" class="btn btn-sm" data-on-click="editBackground('Biography')">Edit profile</button>
                             <span class="sub-caption">Appearance, portrait, heraldry, traits &amp; background</span>
                         </div>
                         <div id="bio-title-line" class="bio-title-line" style="display: none;"></div>
@@ -1000,19 +1008,19 @@
                             <div style="flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0;">
                                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 8px;">
                                     <div>
-                                        <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Age:</label>
+                                        <label for="bio-age" style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Age:</label>
                                         <input type="text" id="bio-age" class="stat-input" placeholder="25" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; width: 100%;">
                                     </div>
                                     <div>
-                                        <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Gender:</label>
+                                        <label for="bio-gender" style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Gender:</label>
                                         <input type="text" id="bio-gender" class="stat-input" placeholder="M / F" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; width: 100%;">
                                     </div>
                                     <div>
-                                        <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Height:</label>
+                                        <label for="bio-height" style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Height:</label>
                                         <input type="text" id="bio-height" class="stat-input" placeholder="5'10&quot;" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; width: 100%;">
                                     </div>
                                     <div>
-                                        <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Weight:</label>
+                                        <label for="bio-weight" style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Weight:</label>
                                         <input type="text" id="bio-weight" class="stat-input" placeholder="170 lbs" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; width: 100%;">
                                     </div>
                                 </div>
@@ -1031,11 +1039,11 @@
 
                                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                                     <div>
-                                        <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Homeland / Origin:</label>
+                                        <label for="bio-homeland" style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Homeland / Origin:</label>
                                         <input type="text" id="bio-homeland" class="stat-input" placeholder="e.g. Karameikos, Glantri" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; text-align: left; width: 100%;">
                                     </div>
                                     <div>
-                                        <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Deity / Philosophy:</label>
+                                        <label for="bio-deity" style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Deity / Philosophy:</label>
                                         <input type="text" id="bio-deity" class="stat-input" placeholder="e.g. Asterius" style="border: 1px solid var(--border-color); padding: 5px; border-radius: 2px; text-align: left; width: 100%;">
                                     </div>
                                 </div>
@@ -1047,28 +1055,29 @@
                                 </div>
 
                                 <div style="flex: 1; display: flex; flex-direction: column;">
-                                    <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Family &amp; Relations:</label>
+                                    <label for="bio-family" style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Family &amp; Relations:</label>
                                     <textarea id="bio-family" class="stat-input" placeholder="Parents, siblings, spouse, children, heirs, sworn kin..." style="flex: 1; border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; min-height: 60px; resize: vertical; font-size: var(--fs-sm); line-height: 1.4;"></textarea>
                                 </div>
                             </div>
                         </div>
 
                         <div>
-                            <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Visual Appearance &amp; Distinctive Marks:</label>
+                            <label for="bio-appearance" style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Visual Appearance &amp; Distinctive Marks:</label>
                             <textarea id="bio-appearance" class="stat-input" placeholder="Hair, eyes, scars, attire, crest..." style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; min-height: 65px; resize: vertical; font-size: var(--fs-sm); line-height: 1.4;"></textarea>
                         </div>
 
                         <div>
-                            <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Personality Traits, Beliefs &amp; Quirks:</label>
+                            <label for="bio-personality" style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Personality Traits, Beliefs &amp; Quirks:</label>
                             <textarea id="bio-personality" class="stat-input" placeholder="Ideals, flaws, habits..." style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; min-height: 65px; resize: vertical; font-size: var(--fs-sm); line-height: 1.4;"></textarea>
                         </div>
 
                         <div>
-                            <label style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Background &amp; Backstory:</label>
+                            <label for="bio-backstory" style="font-size: var(--fs-xs); color: var(--text-muted); font-family: var(--font-headings); letter-spacing: 0.1em; text-transform: uppercase;">Background &amp; Backstory:</label>
                             <textarea id="bio-backstory" class="stat-input" placeholder="Lineage, former profession, adventurer's call..." style="border: 1px solid var(--border-color); padding: 6px; border-radius: 2px; text-align: left; width: 100%; min-height: 85px; resize: vertical; font-size: var(--fs-sm); line-height: 1.4;"></textarea>
                         </div>
                     </div>
 
+                    <section class="card" id="mystara-background"></section>
                     <!-- FACTIONS & STANDING -->
                     <div class="card" id="notes-factions-card">
                         <div class="arc-row-head" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
@@ -1098,7 +1107,42 @@
                                 <button type="button" class="btn btn-sm btn-accent" data-on-click="openJournalModal()">+ New Entry</button>
                             </div>
                         </div>
+                        <div class="jr-filters">
+                            <label class="arc-field"><span class="eyebrow">Filter journal</span>
+                                <input class="stat-input" type="search" id="jr-query" placeholder="Session, people, place or tag" data-on-input="renderJournalEntriesList()">
+                            </label>
+                            <label class="arc-field"><span class="eyebrow">Show</span>
+                                <select class="stat-input" id="jr-mode" data-on-change="renderJournalEntriesList()">
+                                <option value="">All entries</option><option value="open">Open follow-ups</option>
+                                <option value="resolved">Resolved</option><option value="pinned">Pinned</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div id="jr-filter-summary" hidden>
+                            <span role="status" id="jr-result-count"></span>
+                            <button type="button" class="link-btn" data-on-click="clearJournalFilters()">Clear journal filters</button>
+                        </div>
                         <div id="journal-entries-container" class="nj-list"></div>
+                    </div>
+
+                    <!-- Adventure Log: XP, treasure, level-ups and edits -->
+                    <div class="card" id="chronicle-card">
+                        <div class="panel-head">
+                            <h2>Adventure Log <span class="tally" style="margin-left: 6px;"><span>Entries <strong id="chronicle-count">0</strong></span></span></h2>
+                            <div class="segmented" role="group" aria-label="Show entries">
+                                <button type="button" data-chronicle-filter="all" class="on" data-on-click="setChronicleFilter('all')">All</button>
+                                <button type="button" data-chronicle-filter="xp" data-on-click="setChronicleFilter('xp')">XP</button>
+                                <button type="button" data-chronicle-filter="treasure" data-on-click="setChronicleFilter('treasure')">Treasure</button>
+                                <button type="button" data-chronicle-filter="level" data-on-click="setChronicleFilter('level')">Levels</button>
+                                <button type="button" data-chronicle-filter="realm" data-on-click="setChronicleFilter('realm')">Arcana &amp; realm</button>
+                                <button type="button" data-chronicle-filter="other" data-on-click="setChronicleFilter('other')">Notes &amp; edits</button>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                            <input type="text" id="chronicle-note-input" aria-label="Adventure log note" class="stat-input" placeholder="Add a note to the log (e.g. Session 12: the Black Tower)" style="flex: 1; border: 1px solid var(--border-color); padding: 8px; border-radius: 2px; text-align: left;" data-on-keydown="if (event.key === 'Enter') addChronicleNote()">
+                            <button type="button" class="btn btn-sm" data-on-click="addChronicleNote()">Add note</button>
+                        </div>
+                        <div id="chronicle-list" class="chronicle-list"></div>
                     </div>
 
                     <!-- CONTACTS -->
@@ -1114,6 +1158,7 @@
                             <button type="button" data-contact-filter="all" class="on" data-on-click="setContactFilter('all')">All</button>
                             <button type="button" data-contact-filter="friends" data-on-click="setContactFilter('friends')">Allies</button>
                             <button type="button" data-contact-filter="neutral" data-on-click="setContactFilter('neutral')">Neutral</button>
+                            <button type="button" data-contact-filter="favours" data-on-click="setContactFilter('favours')">Favours</button>
                             <button type="button" data-contact-filter="enemies" data-on-click="setContactFilter('enemies')">Enemies</button>
                             <button type="button" data-contact-filter="gone" data-on-click="setContactFilter('gone')">Dead &amp; missing</button>
                         </div>
@@ -1624,6 +1669,7 @@
                 <label class="nj-pin-check" title="Pinned entries stay at the top of the list"><input type="checkbox" id="journal-entry-pinned"> Pinned</label>
             </div>
 
+            <div id="journal-extra"></div>
             <div id="journal-log-summary" class="nj-log-summary"></div>
 
             <div class="nj-toolbar">
@@ -1660,6 +1706,14 @@
 
     <!-- Version history: restore points kept by the app -->
     <!-- Party view: members, party treasury, dividing treasure and XP -->
+    <div id="roster-modal" role="dialog" aria-modal="true" aria-label="Character roster" style="display:none" data-on-click="if (event.target === this) closeRoster()">
+        <div class="card cat-card roster-panel">
+            <div class="panel-head"><h2>Character roster</h2>
+                <button class="icon-btn" data-on-click="closeRoster()" aria-label="Close"><span data-icon="close" data-size="16"></span></button>
+            </div>
+            <div id="roster-body" class="cat-body"></div>
+        </div>
+    </div>
     <div id="party-modal" data-on-click="if (event.target === this) closePartyView()" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--overlay); z-index: 1000; justify-content: center; align-items: center;">
         <div class="card cat-card party-card" data-on-click="event.stopPropagation();">
             <div class="panel-head">

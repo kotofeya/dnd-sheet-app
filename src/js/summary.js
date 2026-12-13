@@ -1,6 +1,7 @@
 // js/summary.js — a clean, read-only summary of the character, to show the DM or keep:
 // opened in a window with Print and "Save as page" (an .html file anyone can open).
 
+import { effectBonus } from './effect-rules.js';
 import { registerActions } from './actions.js';
 import { getIcon } from './icons.js';
 import {
@@ -73,7 +74,7 @@ export function buildCharacterSummary() {
     const skills = (ch.skills || []).map(s => {
         const ab = s.ability || 'intelligence';
         const score = typeof getEffectiveScore === 'function' ? getEffectiveScore(ch, ab) : Number(ch.abilities?.[ab]?.score) || 10;
-        const target = Math.min(19, score + (Number(s.slots) || 1) - 1);
+        const target = Math.min(19, score + (Number(s.slots) || 1) - 1 + effectBonus(ch, 'skill', s.name));
         return `<li>${E(s.subType ? `${s.name} (${s.subType})` : s.name)} <span class="k">${ab.slice(0, 3).toUpperCase()} ≤ ${target}</span></li>`;
     }).join('');
 

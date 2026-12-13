@@ -572,7 +572,8 @@ export const ClassesDatabase: Record<string, ClassData> = {
         restrictions: ["At least 9th-level Fighter", "Needs a mage mentor (pact)"],
         source: "Mystara Extra Rules Compendium",
         features: [
-            { minLevel: 1, name: "Arcane Spells", description: "Can cast Magic-User spells. Effective level is based on Pact Level, max spell tier is limited by Intelligence." },
+            { minLevel: 1, name: "Compulsory Skills", description: "Fighting Instinct (bonus), Arcane Magic and a Strength skill. Record training and the pact under Arcana." },
+            { minLevel: 1, name: "Arcane Spells", description: "Can cast Magic-User spells after the apprenticeship. Effective level is based on Pact Level, max spell tier is limited by Intelligence." },
             { minLevel: 1, name: "Magic Items", description: "Can use MU scrolls and magic items, but with a fixed 10% chance of failure or malfunction." },
             { minLevel: 9, name: "Create Magic Items", description: "Upon reaching 9th effective MU level, can create magic items and free themselves from the mentor's pact." },
             { minLevel: 1, name: "Fighter Training", description: "Multiple attacks as a Fighter, but not the Fighter's combat options (Smash, Parry). Hit points after 9th level: +1 per level." }

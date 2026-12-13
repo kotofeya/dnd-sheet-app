@@ -18,7 +18,7 @@ import {
 } from './everyday.js';
 import { backupBeforeLevelUp } from './backups.js';
 import { gameDateText } from './calendar.js';
-import { loadCharacterToUI, saveChanges, saveQueue, showSaveError, switchTab } from './app.js';
+import { loadCharacterToUI, loadRoster, saveChanges, saveQueue, showSaveError, switchTab } from './app.js';
 import { patchHtml } from './morph.js';
 
 
@@ -87,6 +87,7 @@ export function renderChronicle() {
                 <span class="chronicle-icon" title="${escapeHtml(meta.label)}">${getIcon(meta.icon, 16)}</span>
                 <div class="chronicle-body">
                     <div class="chronicle-text">${escapeHtml(e.text)}</div>
+                    ${e.kind==='time' && e.data?.downtime ? `<div class="chronicle-meta dt-note">${escapeHtml([e.data.downtime.activity,e.data.downtime.estimatedGp ? 'Estimated extras '+e.data.downtime.estimatedGp+' gp' : '',e.data.downtime.notes].filter(Boolean).join(' · '))}</div>` : ''}
                     <div class="chronicle-meta">${escapeHtml(meta.label)}${e.gameDate ? ` · <span class="chronicle-gamedate" title="In-game date">${escapeHtml(e.gameDate)}</span>` : ''} · ${escapeHtml(date)} ${escapeHtml(time)}</div>
                 </div>
                 <button type="button" class="icon-btn danger" data-on-click="deleteChronicleEntry('${jsStr(String(e.id).replace(/[^\w-]/g, ''))}')" title="Delete entry (does not change your totals)" aria-label="Delete entry">${getIcon('close', 14)}</button>
@@ -266,7 +267,7 @@ export function describeLevelGains(character, fromLvl, toLvl, opts = {}) {
             notes.push(`${p.title || (p.type === 'arcane' ? 'Spells' : 'Prayers')}: ${changes.join(', ')}`);
             const newTier = (p.slots || []).length > (q.slots || []).length;
             if (p.key === 'main' && p.type === 'arcane' && !p.spellList && typeof openCompendiumModal === 'function') {
-                steps.push({ key: 'spells', label: newTier ? `Add level ${p.slots.length} spells to your spellbook` : 'Add new spells to your spellbook', run: () => { if (typeof switchTab === 'function') switchTab('tab-features'); openCompendiumModal(); } });
+                steps.push({ key: 'spells', label: newTier ? `Add level ${p.slots.length} spells to your spellbook` : 'Add new spells to your spellbook', run: () => { if (typeof switchTab === 'function') switchTab('tab-spellbook'); openCompendiumModal(); } });
             }
         });
     }
@@ -475,6 +476,7 @@ export async function restoreVersion(file) {
         if (typeof debouncedSave?.cancel === 'function') debouncedSave.cancel();
         window.__forceRestorePoint = true;                          // keep what was there before
         await saveChanges();
+        await loadRoster();
         closeHistoryModal();
     } catch (err) {
         showSaveError(`Could not restore that version: ${err?.message || err}`);

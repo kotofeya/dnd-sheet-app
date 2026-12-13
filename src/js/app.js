@@ -1,7 +1,11 @@
+import { warriorClass, warriorProgress, warriorRequirements } from './warrior-rules.js';
+import { setRuleCampaigns } from './campaign-rules.js';
 // js/app.js — the sheet itself: the tabs, the File menu, loading, saving and creating characters,
 // the class, level and Immortal fields, and starting up (initApp, called by js/main.js).
 // The character file's rules (upgrading old files, requirements) are in character-rules.js.
 
+import { renderSheetEffects } from './effects.js';
+import { renderOverview } from './overview.js';
 import { registerActions } from './actions.js';
 import { getIcon } from './icons.js';
 import {
@@ -20,7 +24,7 @@ import {
 } from './combat.js';
 import { renderWeaponFeatsGrid, syncWeaponFeatsUI, updateWeaponCostPreview } from './weapons.js';
 import {
-    renderClassProficiencies, renderSpellbooks, renderTurnUndead, updateClassFeaturesDisplay
+    getCasterProfiles, renderClassProficiencies, renderSpellbooks, renderTurnUndead, updateClassFeaturesDisplay
 } from './magic.js';
 import { syncSkillsUI } from './skills.js';
 import {
@@ -38,12 +42,105 @@ import { renderBattleMagic } from './battlemagic.js';
 import { renderHoldings } from './holdings.js';
 import { renderAtlas } from './atlas.js';
 import { renderGameClock } from './calendar.js';
-import { syncNotesUI } from './notes.js';
+import { isArcaneCharacter } from './arcana-rules.js';
+import { renderTrainingPanel } from './training.js';
+import { notesFormModal, syncNotesUI } from './notes.js';
 import { patchHtml } from './morph.js';
 
+// Depth is relative to the start of the tab so changes above it do not shift the bookmark.
+const tabDepths=new Map();
+function tabStart(panel) {
+    return Math.max(0,window.scrollY+panel.getBoundingClientRect().top-sheetNavHeight()-12);
+}
+function rememberTabDepth() {
+    const panel=document.querySelector('.tab-content.active-tab');
+    if (!panel || !currentCharacter || !currentFileName || panel.id==='tab-map') return;
+    if (!tabDepths.has(currentFileName)) tabDepths.set(currentFileName,new Map());
+    tabDepths.get(currentFileName).set(panel.id,Math.max(0,window.scrollY-tabStart(panel)));
+}
+function restoreTabDepth(panel,leavingHeader) {
+    if (!panel || panel.id==='tab-map') return;
+    const depth=tabDepths.get(currentFileName)?.get(panel.id)||0;
+    const top=leavingHeader || depth ? tabStart(panel)+depth : 0;
+    window.scrollTo({top,behavior:'instant'});
+}
+function sectionAvailable(ch,id) {
+    if (id === 'tab-arcana') return !!ch && isArcaneCharacter(ch);
+    if (id === 'tab-spellbook') return !!ch && getCasterProfiles(ch).some(p =>
+        p.notReadyNote || (p.type && p.slots?.length && Number(p.effectiveLevel)>0));
+    return true;
+}
+
+// Decisions use saved records only. Rendering a tab can create empty default objects.
+export function sheetTabVisible(ch,id) {
+    if (id === 'tab-overview') return true;
+    if (!sectionAvailable(ch,id)) return false;
+    if (!ch) return true;
+    const mode = ch.sheetSections?.[id];
+    if (mode === 'show' || mode === 'hide') return mode === 'show';
+    const any = list => Array.isArray(list) && list.some(Boolean);
+    switch (id) {
+        case 'tab-companions': return any(ch.companions) || any(ch.mounts);
+        case 'tab-holdings': return any(ch.holdings) || any(ch.vessels);
+        case 'tab-mass': return any(ch.armyUnits) || (Array.isArray(ch.companions) &&
+            ch.companions.some(c => c?.kind === 'mercenary' && !['dead','dismissed'].includes(c.status)));
+        case 'tab-map': return ['pins','areas','tokens'].some(key => any(ch.atlas?.[key]));
+        case 'tab-dominion': {
+            const defaults = {taxRate:1,payLiege:true,tithe:true,addXp:true};
+            const populated = v => Array.isArray(v) ? any(v) : v && typeof v === 'object'
+                ? Object.values(v).some(populated) : Boolean(v);
+            return Object.entries(ch.dominion || {}).some(([k,v]) =>
+                Object.hasOwn(defaults,k) ? v !== defaults[k] : populated(v));
+        }
+        default: return true;
+    }
+}
+
+export async function editSheetSections() {
+    const ch = currentCharacter;
+    if (!ch) return sheetToast('Choose a character first.');
+    document.getElementById('appearance-panel')?.hidePopover?.();
+    const tabs = [...document.querySelectorAll('.tabs .tab-btn')].map(btn =>
+        ({value:tabButtonTarget(btn),label:btn.dataset.pageLabel || btn.textContent.trim()}))
+        .filter(t => sectionAvailable(ch,t.value));
+    const prefs = ch.sheetSections || {};
+    const fields = tabs.filter(t => t.value !== 'tab-overview').map(({value:key,label}) => ({
+        key,label,type:'select',options:[
+            {value:'auto',label:sheetTabVisible({...ch,sheetSections:null},key) ? 'Auto · visible' : 'Auto · hidden'},
+            {value:'show',label:'Always show'}, {value:'hide',label:'Hide'}
+        ]
+    }));
+    fields.push({ key:'empty',label:'Empty sections',type:'select', options:[
+        {value:'auto',label:'Hide when empty'}, {value:'show',label:'Show all'}
+    ] }, {key:'visit',label:'Open after saving',type:'select',options:[{value:'',label:'Stay here'},...tabs]});
+    const result = await notesFormModal({title:'Sheet sections · '+ch.name,fields,values:prefs,okText:'Save sections',
+        extraHtml:'<p class="sub-caption">Auto shows optional tabs when this character has records. Open a hidden tab once to add the first record. Hiding keeps all data. Empty sections include Overview panels, training and research.</p>'});
+    if (!result || ch !== currentCharacter) return;
+    const saved = Object.fromEntries(fields.filter(f => f.key !== 'visit' && ['show','hide'].includes(result[f.key]))
+        .map(f => [f.key,result[f.key]]));
+    for (const id of ['tab-spellbook','tab-arcana']) {
+        if (!sectionAvailable(ch,id) && ['show','hide'].includes(prefs[id])) saved[id]=prefs[id];
+    }
+    if (Object.keys(saved).length) ch.sheetSections = saved;
+    else delete ch.sheetSections;
+    const active = document.querySelector('.tab-content.active-tab')?.id;
+    renderOverview();
+    renderTrainingPanel();
+    if (result.visit) switchTab(result.visit);
+    else if (!sheetTabVisible(ch,active)) switchTab('tab-overview');
+    else if (['tab-arcana','tab-companions','tab-holdings','tab-inventory'].includes(active)) switchTab(active);
+    syncTabAria();
+    debouncedSave();
+}
+
 export function switchTab(tabId) {
+    if (!sectionAvailable(currentCharacter,tabId)) tabId='tab-overview';
     try { if (document.getElementById(tabId)) localStorage.setItem('sheet-last-tab', tabId); } catch (e) { /* storage unavailable */ }
     try {
+        const previous=document.querySelector('.tab-content.active-tab');
+        const changing=previous && previous.id!==tabId;
+        const leavingHeader=window.scrollY>0 || !!document.getElementById('sheet-section')?.offsetWidth;
+        if (changing) rememberTabDepth();
         // 1. Hide every tab and clear the active marks
         document.querySelectorAll('.tab-content').forEach(tab => {
             tab.classList.remove('active-tab');
@@ -68,8 +165,10 @@ export function switchTab(tabId) {
         });
         syncTabAria();
 
+        if (tabId === 'tab-overview') renderOverview(true);
+
         // 4. Let the tab's parts draw themselves (each guarded, so one failure does not stop the rest)
-        if (tabId === 'tab-features' && typeof updateClassFeaturesDisplay === 'function') {
+        if ((tabId === 'tab-features' || tabId === 'tab-spellbook') && typeof updateClassFeaturesDisplay === 'function') {
             try { updateClassFeaturesDisplay(); } catch (e) { console.error(e); }
         }
         if (tabId === 'tab-combat') {
@@ -107,7 +206,9 @@ export function switchTab(tabId) {
             // The map is the whole tab: bring it into view below the tab bar and status strip.
             try { Promise.resolve(renderAtlas()).then(() => { const card = document.querySelector('#atlas-root .atlas-card'); if (card && document.getElementById('atlas-view')) window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - sheetNavHeight() - 8) }); }); } catch (e) { console.error(e); }
         }
-        if (typeof renderTabJumps === 'function') setTimeout(renderTabJumps, 30);
+        // Restore synchronously so a caller can still target a particular card afterwards.
+        renderTabJumps();
+        if (changing) restoreTabDepth(targetTab,leavingHeader);
     } catch (err) {
         console.error('Critical error in switchTab:', err);
     }
@@ -119,9 +220,62 @@ export function tabButtonTarget(btn) {
     const m = (btn.getAttribute('data-on-click') || '').match(/switchTab\(\s*['"]([^'"]+)['"]/);
     return m ? m[1] : '';
 }
+// Desktop uses a single tab per group. The compact picker links to each page directly.
+function groupSheetPages(buttons) {
+    const sub = document.getElementById('sheet-subnav');
+    if (!sub) return;
+    const groups = [
+        ['Abilities & Skills',['tab-features','tab-skills']],
+        ['Estates & Command',['tab-holdings','tab-dominion','tab-mass']]
+    ];
+    let pages = [];
+    for (const [title,ids] of groups) {
+        const members = buttons.filter(b=>ids.includes(tabButtonTarget(b)));
+        const visible = members.filter(b=>b.style.display!=='none');
+        const selected = visible.find(b=>b.classList.contains('active'));
+        const primary = selected || visible[0];
+        for (const b of members) {
+            b.dataset.pageLabel ||= b.textContent.trim();
+            b.classList.toggle('sub-page',visible.length>1 && b!==primary);
+            const name = visible.length>1 && b===primary ? title : b.dataset.pageLabel;
+            if (b.textContent!==name) b.textContent=name;
+        }
+        if (selected && visible.length>1) pages=visible;
+    }
+    sub.hidden = !pages.length;
+    const key=pages.map(b=>tabButtonTarget(b)).join(' ');
+    if (key !== sub.dataset.pages) {
+        sub.dataset.pages=key;
+        sub.replaceChildren(...pages.map(b=>{
+            const btn=document.createElement('button');
+            btn.type='button';
+            btn.className='btn btn-sm';
+            btn.textContent=b.dataset.pageLabel;
+            btn.onclick=()=>switchTab(tabButtonTarget(b));
+            return btn;
+        }));
+    }
+    pages.forEach((b,i)=>sub.children[i].setAttribute('aria-pressed',String(b.classList.contains('active'))));
+}
+
 export function syncTabAria() {
     const bar = document.querySelector('.tabs');
     if (!bar) return;
+    // Direct links may open a hidden section temporarily, without changing its preference.
+    for (const btn of bar.querySelectorAll('.tab-btn')) {
+        const id = tabButtonTarget(btn);
+        const visible = sheetTabVisible(currentCharacter,id) || btn.classList.contains('active');
+        if (btn.style.display !== (visible ? '' : 'none')) btn.style.display = visible ? '' : 'none';
+    }
+    groupSheetPages([...bar.querySelectorAll('.tab-btn')]);
+    const picker=document.getElementById('sheet-section');
+    if (picker) {
+        const visible=[...bar.querySelectorAll('.tab-btn')].filter(btn=>btn.style.display!=='none');
+        if (picker.options.length!==visible.length || visible.some((btn,i)=>picker.options[i].value!==tabButtonTarget(btn))) {
+            picker.replaceChildren(...visible.map(btn=>new Option(btn.dataset.pageLabel || btn.textContent.trim(),tabButtonTarget(btn))));
+        }
+        picker.value=tabButtonTarget(bar.querySelector('.tab-btn.active')||visible[0]);
+    }
     bar.setAttribute('role', 'tablist');
     if (!bar.hasAttribute('aria-label')) bar.setAttribute('aria-label', 'Sheet sections');
     bar.querySelectorAll('.tab-btn').forEach(btn => {
@@ -250,13 +404,26 @@ export function toggleLevelsLock() {
 }
 
 export async function loadRoster() {
+    if (window.api.getParties) {
+        try {
+            const groups = await window.api.getParties();
+            if (groups.readError) throw new Error('Unreadable parties.json');
+            setRuleCampaigns(groups);
+        } catch (error) {
+            console.error(error);
+            setRuleCampaigns(null);
+            sheetToast('Campaign rules unavailable. Using character settings.');
+        }
+    }
     const roster = await window.api.getCharactersList();
     const select = document.getElementById('character-roster');
     select.innerHTML = '<option value="">-- Select Character --</option>';
+    roster.sort((a,b) => Number(!!b.favourite) - Number(!!a.favourite) || String(a.name).localeCompare(String(b.name)));
     roster.forEach(char => {
+        if (char.template || (char.archived && currentFileName !== char.id)) return;
         const option = document.createElement('option');
         option.value = char.id;
-        option.textContent = `${char.name} (${char.class} ${char.level})`;
+        option.textContent = `${char.favourite ? '★ ' : ''}${char.archived ? '[Archived] ' : ''}${char.name} (${char.class} ${char.level})`;
         if (currentFileName === char.id) {
             option.selected = true;
             document.getElementById('delete-char-btn').style.display = 'inline-flex';
@@ -428,6 +595,11 @@ export function renderClassRequirements() {
     const subUnmet = getUnmetMinScores(subInfo, currentCharacter);
     if (subUnmet.length) notes.push(`${currentCharacter.subClass} requires ${subUnmet.join(', ')}`);
     [...(classInfo?.restrictions || []), ...(subInfo?.restrictions || [])].forEach(r => notes.push(r));
+    if (warriorClass(currentCharacter)) {
+        const req=warriorRequirements(currentCharacter);
+        const missing=[!req.instinct?.freeSlots && 'Fighting Instinct (bonus)',!req.arcane && 'Arcane Magic',!req.strength && 'Strength skill'].filter(Boolean);
+        if (missing.length) notes.push('Missing · '+missing.join(', '));
+    }
     el.textContent = notes.join(' · ');
     el.style.display = notes.length ? 'block' : 'none';
     el.style.color = (unmet.length || subUnmet.length || over.length) ? 'var(--warn)' : 'var(--text-muted)';
@@ -466,9 +638,9 @@ export function updateClassStats() {
             const labels = { death: 'death ray/poison', wands: 'wands', paralysis: 'paralysis/turn to stone', breath: 'breath', spells: 'spells' };
             const vals = Object.values(itemSave);
             const same = vals.every(v => v === vals[0]);
-            const src = 'magic items worn';
+            const src = 'items and effects';
             const text = !vals.some(Boolean) ? '' : same ? `Includes ${vals[0] > 0 ? '+' : ''}${vals[0]} from ${src}.`
-                : `Includes from ${src}: ${Object.entries(itemSave).filter(([, v]) => v).map(([k, v]) => `+${v} ${labels[k]}`).join(', ')}.`;
+                : `Includes from ${src}: ${Object.entries(itemSave).filter(([, v]) => v).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${labels[k]}`).join(', ')}.`;
             note.textContent = text; note.style.display = text ? 'block' : 'none';
         }
 
@@ -503,6 +675,7 @@ export function updateClassStats() {
         }
     }
 
+    renderSheetEffects();
     updateClassFeaturesDisplay();
     renderClassRequirements();
     refreshOrnaments();
@@ -571,12 +744,19 @@ export function saveChanges() {
     currentCharacter.subClass = document.getElementById('char-subclass').value;
     currentCharacter.subClassLevel = Number(document.getElementById('char-sublevel').value) || 1;
     currentCharacter.subClassXP = readXp('char-subxp');
-    currentCharacter.arcaneWarriorStartLevel = Number(document.getElementById('char-arcane-start').value) || 9;
+    if (warriorClass(currentCharacter) && currentCharacter.level>=9) {
+        const input=document.getElementById('char-arcane-start');
+        currentCharacter.arcaneWarriorStartLevel=clampInt(input.value,9,Math.min(36,currentCharacter.level),9);
+        input.value=String(currentCharacter.arcaneWarriorStartLevel);
+    }
     currentCharacter.deity = document.getElementById('char-deity').value;
 
     if (typeof currentCharacter.id !== 'string' || !UUID_RE.test(currentCharacter.id)) {
         currentCharacter.id = newCharacterId();
     }
+    if (!sectionAvailable(currentCharacter,document.querySelector('.tab-content.active-tab')?.id)) switchTab('tab-overview');
+    syncTabAria();
+    renderOverview();
     // Snapshot now, so a later edit or character switch cannot change what this save writes.
     const snapshot = JSON.parse(JSON.stringify(currentCharacter));
     const oldFilename = currentFileName;
@@ -589,6 +769,7 @@ export function saveChanges() {
     saveQueue = saveQueue
         .then(() => window.api.saveCharacter({ data: snapshot, oldFilename, snapshot: keepRestorePoint }))
         .then(result => {
+            if (charRef === currentCharacter) lastSheetSaveFailed = false;
             if (result && result.overwroteNewer && typeof sheetToast === 'function') {
                 sheetToast(`${snapshot.name || 'This character'} had been changed elsewhere (another computer?). That version is kept in File > History.`, { ms: 10000 });
             }
@@ -598,6 +779,7 @@ export function saveChanges() {
             }
         })
         .catch(err => {
+            if (charRef === currentCharacter) lastSheetSaveFailed = true;
             console.error('Save failed:', err);
             showSaveError(`Could not save ${snapshot.name || 'character'}: ${err?.message || err}`);
         });
@@ -605,6 +787,14 @@ export function saveChanges() {
 }
 
 export let saveQueue = Promise.resolve();
+let lastSheetSaveFailed = false;
+
+export async function flushRosterEdits() {
+    debouncedSave.flush();
+    await saveQueue;
+    if (lastSheetSaveFailed && currentCharacter) await saveChanges();
+    return !lastSheetSaveFailed || !currentCharacter;
+}
 
 
 export function showSaveError(message) {
@@ -659,6 +849,15 @@ export function loadCharacterToUI(char) {
     safeSetVal('char-level', char.level || 1);
     safeSetVal('char-subclass', char.subClass || "");
     safeSetVal('char-sublevel', char.subClassLevel || 1);
+    if (warriorClass(char) && char.level>=9) {
+        char.arcaneWarriorStartLevel=clampInt(char.arcaneWarriorStartLevel,9,Math.min(36,char.level),9);
+        const m=(char.arcana ||= {}).mentor ||= {};
+        m.pactRecorded=true;
+        if (m && (m.dead || m.broken) && !m.freed && !m.stoppedAt && !warriorProgress(char).independent) {
+            m.stoppedAt=Number(char.level);
+            m.estimatedStop=true;
+        }
+    }
     safeSetVal('char-arcane-start', char.arcaneWarriorStartLevel || 9);
     if (char.deity && GlobalDeitiesDatabase[char.deity]?.noClerics) populateDeitiesDropdown(char.deity);
     safeSetVal('char-deity', char.deity || "");
@@ -737,6 +936,9 @@ export function loadCharacterToUI(char) {
     setLevelsLocked(Boolean(char.characterClass));
     if (typeof renderStatusStrip === 'function') renderStatusStrip();
     renderHeaderSummary();
+    if (!sheetTabVisible(currentCharacter,document.querySelector('.tab-content.active-tab')?.id)) switchTab('tab-overview');
+    syncTabAria();
+    renderOverview(true);
 }
 
 // The roster
@@ -747,21 +949,41 @@ document.getElementById('character-roster').addEventListener('change', async (e)
         document.getElementById('delete-char-btn').style.display = 'none';
         return;
     }
-    debouncedSave.flush();                 // write pending edits of the CURRENT character first
-    const nextFile = e.target.value;
+    await switchRosterCharacter(e.target.value);
+});
+
+export async function switchRosterCharacter(nextFile) {
+    if (!await flushRosterEdits()) {
+        document.getElementById('character-roster').value = currentFileName || '';
+        return false;
+    }
     let charData;
     try {
         charData = await window.api.loadCharacterData(nextFile);
     } catch (err) {
         console.error('Load failed:', err);
         showSaveError(`Could not open that character: ${err?.message || err}`);
-        e.target.value = currentFileName || '';
-        return;
+        document.getElementById('character-roster').value = currentFileName || '';
+        return false;
     }
+    const leavingArchive = currentCharacter?.roster?.archived;
+    rememberTabDepth();
     currentFileName = nextFile;            // switch identity only once the new data is in hand
-    loadCharacterToUI(charData);
+    // Card folds settle after loading. Prevent Chromium's scroll anchoring from
+    // applying their height change a second time to the saved position.
+    const root=document.documentElement;
+    root.style.overflowAnchor='none';
+    try {
+        loadCharacterToUI(charData);
+        renderTabJumps();
+        restoreTabDepth(document.querySelector('.tab-content.active-tab'),false);
+    } finally {
+        requestAnimationFrame(()=>requestAnimationFrame(()=>root.style.removeProperty('overflow-anchor')));
+    }
+    if (leavingArchive) await loadRoster();
     document.getElementById('delete-char-btn').style.display = 'inline-flex';
-});
+    return true;
+}
 
 // "+ New Character" opens the creation guide; it can also make a blank sheet.
 document.getElementById('new-char-btn').addEventListener('click', () => {
@@ -799,6 +1021,7 @@ document.getElementById('delete-char-btn').addEventListener('click', async () =>
         await window.api.deleteCharacter(currentFileName);
         currentCharacter = null;
         currentFileName = null;
+        renderOverview(true);
         document.getElementById('delete-char-btn').style.display = 'none';
         document.getElementById('char-name').value = "";
         document.querySelectorAll('input.stat-input').forEach(input => input.value = '');
@@ -977,6 +1200,7 @@ document.getElementById('sub-add-xp-btn').addEventListener('click', () => {
 
 // Edits anywhere on the sheet
 document.addEventListener('input', (e) => {
+    if (e.composedPath().some(el => el.id === 'roster-modal' || el.id === 'notes-form-modal')) return;
     if (!currentCharacter || e.target.id === 'character-roster') return;
 
     if (e.target.id.endsWith('-score')) {
@@ -1048,7 +1272,16 @@ document.addEventListener('input', (e) => {
     }
 
     if (e.target.id === 'char-arcane-start') {
-        currentCharacter.arcaneWarriorStartLevel = Number(e.target.value) || 9;
+        const previous=currentCharacter.arcaneWarriorStartLevel || 9;
+        const start=Number(e.target.value);
+        if (!Number.isInteger(start) || start<9 || start>Math.min(36,Number(currentCharacter.level))) {
+            e.target.value=String(previous);
+            sheetToast('Enter a pact level from 9 to your current Fighter level.');
+            return;
+        }
+        currentCharacter.arcaneWarriorStartLevel=start;
+        updateCombatVitals();
+        renderArcana();
         updateClassFeaturesDisplay();
     }
 
@@ -1097,6 +1330,7 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('change', (e) => {
+    if (e.composedPath().some(el => el.id === 'roster-modal' || el.id === 'notes-form-modal')) return;
     if (e.target.id === 'character-roster') return;
     if (!currentCharacter) return;
 
@@ -1136,6 +1370,17 @@ document.addEventListener('change', (e) => {
     if (e.target.id === 'char-subclass') {
         const leavingFixed = getClassOption(currentCharacter)?.fixedDeity;
         currentCharacter.subClass = e.target.value;
+        if (warriorClass(currentCharacter) && !currentCharacter.arcana?.mentor?.pactRecorded) {
+            const a=currentCharacter.arcana ||= {};
+            const m=a.mentor ||= {};
+            if (!m.name && !m.pact && !m.spells?.length && !currentCharacter.spellbook?.knownSpellIds?.length && !currentCharacter.spellbook?.customSpells?.length) {
+                currentCharacter.arcaneWarriorStartLevel=Number(currentCharacter.level);
+                safeSetVal('char-arcane-start',currentCharacter.level);
+                m.apprentice=true;
+                m.days=0;
+            }
+            m.pactRecorded=true;
+        }
         if (leavingFixed && !getClassOption(currentCharacter)?.fixedDeity && currentCharacter.deity === leavingFixed) {
             currentCharacter.deity = "";
             safeSetVal('char-deity', "");
@@ -1205,6 +1450,7 @@ export async function initApp() {
     syncWeaponFeatsUI();
     populateDeitiesDropdown();
     await loadRoster();
+    renderOverview();
     showAppVersion();
     showGraphicsSetting();
     // Reopen the character (and tab) used last time.
@@ -1215,9 +1461,11 @@ export async function initApp() {
             sel.value = last;
             sel.dispatchEvent(new Event('change'));
             const tab = localStorage.getItem('sheet-last-tab');
-            if (tab && document.getElementById(tab)) setTimeout(() => switchTab(tab), 50);
+            if (tab && document.getElementById(tab)) setTimeout(() => switchTab(sheetTabVisible(currentCharacter,tab) ? tab : 'tab-overview'), 50);
+            return;
         }
-    } catch (e) { /* storage unavailable: start empty */ }
+    } catch (e) { /* storage unavailable */ }
+    if (!currentCharacter) document.getElementById('roster-btn')?.click();
 }
 // "Mystara Character Sheet 1.1" in the title bar, and the version at the foot of the File menu.
 export async function showAppVersion() {
@@ -1268,12 +1516,12 @@ export function exportCharacterJSON() {
     // Save what is in the fields first, so the file is up to date
     if (typeof saveChanges === 'function') saveChanges();
 
-    const rawName = currentCharacter.name || 'Hero';
-    const safeName = rawName.replace(/[^a-z0-9а-яё_-]/gi, '_').toLowerCase();
-    const level = currentCharacter.level || 1;
-    const fileName = `${safeName}_lvl${level}_becmi.json`;
-
-    const jsonString = JSON.stringify(currentCharacter, null, 2);
+    downloadRosterCharacter(currentCharacter);
+}
+export function downloadRosterCharacter(character) {
+    const safeName = String(character.name || 'Hero').replace(/[^a-z0-9а-яё_-]/gi, '_').toLowerCase();
+    const fileName = `${safeName}_lvl${character.level || 1}_becmi.json`;
+    const jsonString = JSON.stringify(character, null, 2);
     const blob = new Blob([jsonString], { type: 'application/json' });
     const downloadUrl = URL.createObjectURL(blob);
 
@@ -1316,6 +1564,7 @@ export function handleImportFile(event) {
             // so importing can never overwrite an existing sheet.
             debouncedSave.flush();
             delete importedData.id;
+            if (importedData.roster) { delete importedData.roster.template; delete importedData.roster.archived; }
             currentFileName = null;
             loadCharacterToUI(importedData);
             await saveChanges();
@@ -1409,7 +1658,7 @@ setSaveHandler(saveChanges);
 // The functions the page's controls may call (js/actions.js).
 registerActions({
     toggleHeaderDetails, setHeaderFolded, renderHeaderSummary, sheetNavHeight, setTextSize, showGraphicsSetting, toggleGraphicsAcceleration,
-    switchTab, tabButtonTarget, syncTabAria, fileMenuEl, fileMenuItems, openFileMenu, closeFileMenu,
+    editSheetSections, switchTab, tabButtonTarget, syncTabAria, fileMenuEl, fileMenuItems, openFileMenu, closeFileMenu,
     toggleFileMenu, applyLevelsLock, setLevelsLocked, toggleLevelsLock, loadRoster,
     populateDeitiesDropdown, openDeityInfo, closeDeityInfo, updateDeityDisplay, updateSubclassOptions,
     renderClassRequirements, updateClassStats, saveChanges, showSaveError, applyConDrain,

@@ -65,6 +65,7 @@ function loadFixture({ dataFolder = defaultDataFolder() } = {}) {
 function fixtureApi(data) {
     const clone = v => JSON.parse(JSON.stringify(v));
     const nothing = async () => null;
+    const designs = [];
     return {
         getCharactersList: async () => Object.entries(data.characters).map(([id, d]) => ({ id, name: d.name, class: d.characterClass, level: d.level })),
         loadCharacterData: async id => clone(data.characters[id]),
@@ -72,6 +73,11 @@ function fixtureApi(data) {
         saveCharacter: async payload => ({ filename: (payload && payload.data && payload.data.id ? `${payload.data.id}.json` : 'test.json'), id: payload && payload.data && payload.data.id }),
         deleteCharacter: nothing, listCharacterVersions: async () => [], loadCharacterVersion: nothing,
         showConfirm: async () => false,
+        getDesigns: async () => clone(designs),
+        changeDesign: async ({ action, design }) => {
+            if (action === 'create') designs.push({ ...clone(design), id: 'test-' + designs.length });
+            return clone(designs);
+        },
         getParties: async () => clone(data.parties), saveParties: nothing,
         listBackups: async () => [], backupAll: nothing, backupCharacter: nothing, loadBackupFile: nothing, openBackupsFolder: nothing,
         dataFolderInfo: async () => ({ folder: data.dataFolder, isDefault: true, missing: null, count: Object.keys(data.characters).length }),

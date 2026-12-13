@@ -1,6 +1,7 @@
 // js/item-editor.js — the Add / Edit item dialog of the Inventory tab: the form, its kinds of
 // item (weapon, armour, worn, potion…), magic effects, and saving the item back to the inventory.
 
+import { itemEffectsHtml } from './effects.js';
 import { registerActions } from './actions.js';
 import { getIcon } from './icons.js';
 import {
@@ -9,7 +10,7 @@ import {
 import { afterEquipChange, equipInventoryItem, itemAbilityMods } from './paperdoll.js';
 import { forgeItemSet, forgeSet, openCatalogue, parseCostGp, weaponWeight } from './catalogue.js';
 import {
-    invQty, ITEM_WORN_SLOTS, itemArmourChoices, itemKindOf, itemWeaponChoices, MAGIC_ITEM_GROUPS
+    gearEditWarning, sameItemStack, invQty, wornSlotChoices, itemArmourChoices, itemKindOf, itemWeaponChoices, MAGIC_ITEM_GROUPS
 } from './inventory-rules.js';
 import { inventoryLocationName, inventoryPlaces, syncInventoryUI } from './inventory.js';
 import { patchHtml } from './morph.js';
@@ -67,6 +68,7 @@ export function itemFormFromItem(it) {
         location: it.location || 'Backpack', desc: it.desc || '', weaponId: it.weaponId || '',
         slot: kind === 'worn' ? it.slot : 'neck', wandType: ['wand', 'staff', 'rod'].includes(it.group) ? it.group : 'wand',
         magic: it.magic === true || MAGIC_ITEM_GROUPS.includes(it.group) || Boolean(Number(it.magicBonus) || Number(it.saveBonus) || (Number(it.acBonus) && !it.isShield)) || ITEM_ALWAYS_MAGIC.includes(kind),
+        sheetEffects: JSON.parse(JSON.stringify(it.sheetEffects || [])),
         charges: it.charges ?? '', abilityMods: typeof itemAbilityMods === 'function' ? itemAbilityMods(it) : (it.abilityMods || []),
         carried: Boolean(it.activeWhileCarried), concentration: Boolean(it.concentration), cursed: Boolean(it.isCursed),
         usesCount: it.usesPer && Number(it.usesPer.count) > 0 ? Number(it.usesPer.count) : '', usesPer: (it.usesPer && it.usesPer.per) || 'day',
@@ -191,7 +193,7 @@ export function itemFormSummary(f) {
         const ench = f.magic ? Number(f.enchant) || 0 : 0;
         parts.push(`Shield: AC ${1 + ench} better when held${ench ? ` (1 + ${ench} enchantment)` : ''}`);
     } else if (f.kind === 'worn') {
-        parts.push(`Worn on the ${(ITEM_WORN_SLOTS.find(([s]) => s === f.slot) || ['', 'body'])[1].split(' ')[0].toLowerCase()}`);
+        parts.push(`Worn on the ${(wornSlotChoices().find(([s]) => s === f.slot) || ['', 'body'])[1].split(' ')[0].toLowerCase()}`);
     } else if (f.kind === 'wand') {
         parts.push(`${f.wandType[0].toUpperCase() + f.wandType.slice(1)}, held in the main hand`);
     } else parts.push(kind ? kind.label : 'Item');
@@ -209,7 +211,7 @@ export function itemFormSummary(f) {
     if (hasEffect && ITEM_PROTECT_KINDS.includes(f.kind)) {
         if (f.kind === 'gear' || f.carried) parts.push('works while carried (not in the Vault, at home or on a mount)');
         else if (f.kind === 'wand') parts.push('works while held');
-        else parts.push(`works once equipped on the paperdoll (${f.kind === 'ring' ? 'a hand' : (ITEM_WORN_SLOTS.find(([s]) => s === f.slot) || ['', ''])[1].split(' ')[0]})`);
+        else parts.push(`works once equipped on the paperdoll (${f.kind === 'ring' ? 'a hand' : (wornSlotChoices().find(([s]) => s === f.slot) || ['', ''])[1].split(' ')[0]})`);
     }
     if (f.magic && f.cursed) parts.push('cursed: cannot be taken off without remove curse');
     return parts.join(' · ');
@@ -240,7 +242,7 @@ export function renderItemForm() {
             ${f.armourId === 'custom' ? `<label class="arc-field"><span class="eyebrow">Armour Class</span><input type="number" class="stat-input arc-input" min="-5" max="9" value="${esc(String(f.customAC))}" data-on-input="itemFormSet('customAC', this.value)"></label>` : ''}`;
     } else if (f.kind === 'worn') {
         kindFields = `<label class="arc-field item-span-2"><span class="eyebrow">Worn on</span>
-            <select class="stat-input arc-input" data-on-change="itemFormSet('slot', this.value)">${ITEM_WORN_SLOTS.map(([s, l]) => opt(s, l, f.slot)).join('')}</select></label>`;
+            <select class="stat-input arc-input" data-on-change="itemFormSet('slot', this.value)">${wornSlotChoices().map(([s, l]) => opt(s, l, f.slot)).join('')}</select></label>`;
     } else if (f.kind === 'wand') {
         kindFields = `<label class="arc-field"><span class="eyebrow">Which</span>
             <select class="stat-input arc-input" data-on-change="itemFormSet('wandType', this.value)">${opt('wand', 'Wand', f.wandType)}${opt('staff', 'Staff', f.wandType)}${opt('rod', 'Rod', f.wandType)}</select></label>
@@ -288,7 +290,7 @@ export function renderItemForm() {
             </div>`;
         const forgeLink = editingItemIndex === null && !itemFormEquipSlot
             ? `<p class="sub-caption item-forge-link">Is your character making or commissioning it? <button type="button" class="link-btn" data-on-click="itemFormToForge()">The Magic forge</button> works out its cost, time and chance of success.</p>` : '';
-        magicHtml = `${bits.length ? `<div class="item-form-grid">${bits.join('')}</div>` : ''}${split}${effects}${flags}${forgeLink}`;
+        magicHtml = `${bits.length ? `<div class="item-form-grid">${bits.join('')}</div>` : ''}${split}${effects}${flags}${itemEffectsHtml('item', f)}${forgeLink}`;
     }
 
     patchHtml(box, `
@@ -363,7 +365,7 @@ export function editInventoryItem(index) {
 
 // The form as item fields. Only the fields the form manages are set or removed; anything else an item
 // carries (catalogue id, talents, special save bonuses...) is kept.
-export const ITEM_FORM_KEYS = ['usesPer', 'category', 'slot', 'isArmor', 'isShield', 'baseAC', 'armourId', 'magicBonus', 'acBonus', 'saveBonus', 'magic', 'charges', 'abilityMods',
+export const ITEM_FORM_KEYS = ['sheetEffects', 'usesPer', 'category', 'slot', 'isArmor', 'isShield', 'baseAC', 'armourId', 'magicBonus', 'acBonus', 'saveBonus', 'magic', 'charges', 'abilityMods',
     'activeWhileCarried', 'concentration', 'isCursed', 'centaurOnly', 'pegataurOnly'];
 
 export function itemFormFields(f) {
@@ -405,7 +407,8 @@ export function itemFormFields(f) {
             if (mods.length) out.abilityMods = mods;
         }
         // Gear is never worn, so its effects work while it is carried.
-        const hasEffect = out.acBonus && !out.isShield || out.saveBonus || out.abilityMods;
+        if (f.sheetEffects?.length) out.sheetEffects = f.sheetEffects;
+        const hasEffect = out.sheetEffects || out.acBonus && !out.isShield || out.saveBonus || out.abilityMods;
         if ((f.kind === 'gear' && hasEffect) || (['ring', 'worn', 'wand'].includes(f.kind) && f.carried)) out.activeWhileCarried = true;
         if (f.concentration) out.concentration = true;
         const uc = Math.round(Number(f.usesCount) || 0);
@@ -427,6 +430,11 @@ export async function saveInventoryItem() {
     if (!f.name.trim()) return fail('Please enter a name.');
     if (f.kind === 'armour' && !f.armourId) return fail('Choose the armour type (or "Other" to set its AC).');
     const { out, group } = itemFormFields(f);
+    const old = editingItemIndex===null ? null : currentCharacter.inventory?.[editingItemIndex];
+    const warning = gearEditWarning(currentCharacter,old,out);
+    if (warning) return fail(warning);
+    if (out.qty>1 && (!sameItemStack(out,out) || (old && !sameItemStack(old,old))) && (!old || invQty(old)!==out.qty))
+        return fail('Record unique items individually.');
     if (!Array.isArray(currentCharacter.inventory)) currentCharacter.inventory = [];
     let index;
     if (editingItemIndex !== null && currentCharacter.inventory[editingItemIndex]) {
@@ -436,6 +444,7 @@ export async function saveInventoryItem() {
         if (!out.cost) delete it.cost;
         if (MAGIC_ITEM_GROUPS.includes(it.group) || it.group === 'armour' || !it.group) delete it.group;
         Object.assign(it, out);
+        if (it.pool) it.charges = Math.min(it.pool.max, Math.max(0, Number(it.charges) || 0));
         if (group && !(it.group && !MAGIC_ITEM_GROUPS.includes(it.group) && it.group !== 'armour')) it.group = group;
         index = editingItemIndex;
     } else {

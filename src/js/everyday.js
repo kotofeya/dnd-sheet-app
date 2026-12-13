@@ -1,3 +1,4 @@
+import { campaignRule } from './campaign-rules.js';
 // js/everyday.js — everyday conveniences: daily uses of abilities, and supplies & light.
 // Both follow the game calendar: uses refill as days (weeks, months) pass, rations are eaten
 // and lights burn out (calendar.js calls everydayTimePassed).
@@ -297,6 +298,10 @@ export const isLantern = it => /lantern/i.test(it.name || '') || it.catalogId ==
 export const isSupply = it => it && !it.isArmor && !it.isShield && (it.category === 'ammo' || it.category === 'consumable'
     || isRation(it) || isTorch(it) || isOilFlask(it) || /waterskin|candle|arrow|bolt|quarrel|pellet|bullet|dart/i.test(it.name || ''));
 
+export function campaignRations(s) {
+    const mode = campaignRule('food');
+    return mode ? mode==='on' : s.eatRations;
+}
 export function suppliesState() {
     const ch = currentCharacter;
     if (!ch.supplies || typeof ch.supplies !== 'object') ch.supplies = {};
@@ -388,7 +393,7 @@ export function renderSupplies() {
                 ${rowsHtml || '<div class="ledger-note">Ammunition, rations, torches, oil and other consumables you carry appear here, with quick -/+ buttons.</div>'}
                 ${awayCount ? `<div class="ledger-note sup-away">${awayCount} more kept in the Vault, at home or on a mount (not usable from here).</div>` : ''}
                 <div class="sup-food">
-                    <label class="arc-check"><input type="checkbox" ${s.eatRations ? 'checked' : ''} data-on-change="setSupplyOption('eatRations', this.checked)"> Eat rations as days pass</label>
+                    <label class="arc-check"><input type="checkbox" ${campaignRations(s) ? 'checked' : ''} ${campaignRule('food')?'disabled':''} data-on-change="setSupplyOption('eatRations', this.checked)"> Eat rations as days pass${campaignRule('food')?' (campaign rule)':''}</label>
                     <label class="sup-eaters">People eating <input type="number" min="1" max="99" class="stat-input small-field" value="${Number(s.eaters) || 1}" data-on-change="setSupplyOption('eaters', this.value)"></label>
                     <span class="eyebrow">${food.portions > 0 ? `Food for <strong>${food.days}</strong> day${food.days === 1 ? '' : 's'}${s.openPortions ? ` · ${s.openPortions} portion${s.openPortions === 1 ? '' : 's'} left in the open pack` : ''}` : 'No rations carried'}</span>
                 </div>
@@ -508,7 +513,7 @@ export function everydayTimePassed(before, after, secs) {
         const gone = burnLights(Math.ceil(secs / 600), true);
         if (gone.length) notes.push(`${gone.join(', ')} burnt out`);
     }
-    if (days > 0 && s.eatRations) {
+    if (days > 0 && campaignRations(s)) {
         const want = days * Math.max(1, Number(s.eaters) || 1);
         const { eaten, short } = eatPortions(want);
         const left = foodDaysLeft();

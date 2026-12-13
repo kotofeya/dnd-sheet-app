@@ -337,10 +337,10 @@ export function renderVessels() {
                 <button type="button" class="btn btn-sm btn-accent" data-on-click="openSkyshipDesigner()">Design a skyship</button>
             </div>
         </div>
-        <p class="sub-caption" data-help="vessels-intro">Flying ships and other craft the character owns, captured or found. Design a new skyship to work out her size, lift, speed, cost and building time, or record one you already have from its record sheet.</p>
-        <div class="tally"><span>Vessels <strong>${active.length}</strong></span>${vesselsMonthlyBills().length ? `<span>Upkeep <strong>${fmtVGp(vesselsMonthlyBills().reduce((s, b) => s + b.amount, 0))}</strong> / month (paid with household costs)</span>` : ''}</div>
+        ${list.length || currentCharacter.sheetSections?.empty === 'show' ? `<p class="sub-caption" data-help="vessels-intro">Flying ships and other craft the character owns, captured or found. Design a new skyship to work out her size, lift, speed, cost and building time, or record one you already have from its record sheet.</p>
+        <div class="tally"><span>Vessels <strong>${active.length}</strong></span>${vesselsMonthlyBills().length ? `<span>Upkeep <strong>${fmtVGp(vesselsMonthlyBills().reduce((s, b) => s + b.amount, 0))}</strong> / month (paid with household costs)</span>` : ''}</div>` : ''}
     </div>
-    ${list.length ? list.map(vesselCard).join('') : '<div class="card"><div class="ledger-note">No vessels yet.</div></div>'}
+    ${list.length ? list.map(vesselCard).join('') : currentCharacter.sheetSections?.empty !== 'show' ? '' : '<div class="card"><div class="ledger-note">No vessels yet.</div></div>'}
     <div class="arc-source">${escapeHtml(COM)}: designing pp. 4-11, building pp. 12-16, flying mounts p. 60, worksheet p. 62, damage p. 63, record sheet p. 64</div>`);
 }
 

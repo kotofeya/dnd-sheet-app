@@ -308,15 +308,23 @@ export function atlasApplyView() {
 }
 // Markers live on their own layer at screen size (never scaled with the map), placed where
 // their spot on the picture is shown now.
-export function atlasPlaceMarker(el, v = atlasView(), img = atlasImages[atlasCurrentMap()?.id]) {
+export function atlasPlaceMarker(el, v = atlasView(), img = atlasImages[atlasCurrentMap()?.id], width=el?.parentElement?.clientWidth) {
     if (!el || !v || !img) return;
-    el.style.left = `${Math.round(v.x + Number(el.dataset.x) * img.w * v.z + (Number(el.dataset.off) || 0))}px`;
+    const x=Math.round(v.x + Number(el.dataset.x) * img.w * v.z + (Number(el.dataset.off) || 0));
+    el.style.left = x+'px';
+    // Keep the label inside the viewport without moving the pin or changing its map coordinates.
+    if (el.dataset.kind==='pin' || el.dataset.kind==='token') {
+        const label=el.querySelector('.atlas-pin-name');
+        if (label) label.style.translate=x>=0 && x<=width
+            ? `clamp(calc(50% - ${x}px), 0px, calc(${width-x}px - 50%))` : '';
+    }
     el.style.top = `${Math.round(v.y + Number(el.dataset.y) * img.h * v.z)}px`;
 }
 export function atlasPlaceMarkers() {
     const box = document.getElementById('atlas-markers'); if (!box) return;
     const v = atlasView(); const img = atlasImages[atlasCurrentMap()?.id];
-    for (const el of box.children) atlasPlaceMarker(el, v, img);
+    const width=box.clientWidth;
+    for (const el of box.children) atlasPlaceMarker(el, v, img,width);
 }
 // ---- Tiled maps: the sharp pieces for what is on screen --------------------------------
 // The base picture (a quarter of the full size) is always shown; zoomed in, tiles of level 1

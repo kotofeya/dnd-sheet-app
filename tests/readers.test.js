@@ -12,6 +12,18 @@ const { loadSheet } = require('./helpers/sheet');
 
 const sheet = loadSheet();
 const fn = name => sheet.get(name);
+test('spellbook links follow available books, including secondary and replacement casters', () => {
+    const anchors = (characterClass, subClass, subClassXP = 1000000) =>
+        Array.from(fn('availableSpellbooks')({ characterClass, level:10, subClass, subClassLevel:8, subClassXP }), p => p.anchor);
+    const main = 'spellbook-section', option = 'spellbook-section-option';
+    assert.deepEqual(anchors('Fighter'), []);
+    assert.deepEqual(anchors('Magic-User'), [main]);
+    assert.deepEqual(anchors('Shadow Elf', 'Shadow Shaman', 0), [main]);
+    assert.deepEqual(anchors('Shadow Elf', 'Shadow Shaman'), [main,option]);
+    assert.deepEqual(anchors('Gnome', 'Gnome Shaman'), [option]);
+    assert.deepEqual(anchors('Pegataur', 'Pegataur Wicca'), [option]);
+});
+
 const spells = Object.values(sheet.get('GlobalSpellsDatabase'));
 const spell = id => { const s = spells.find(x => x.id === id); assert.ok(s, `spell ${id} is in the database`); return s; };
 // Values made inside the loaded sheet (another context) compared as plain data.
@@ -34,6 +46,31 @@ test('Fireball and Lightning Bolt: 1d6 per level of the caster (RC p. 49, p. 50)
     assert.deepEqual(plain(scan('arcane_fireball', 20)), ['20d6 fire damage']);
     assert.deepEqual(plain(scan('arcane_lightning_bolt', 9)), ['9d6 damage']);
     assert.deepEqual(plain(scan('arcane_delayed_blast_fireball', 18)), ['18d6 damage']);
+});
+
+test('spell damage caps hold above level 20 in the book, sidebar, one-line view and expanded text', () => {
+    const ids = ['arcane_fireball','arcane_lightning_bolt','arcane_delayed_blast_fireball',
+        'arcane_ice_storm_wall_of_ice','windsong_song_of_the_snowstorm_high','imm_acid_rain',
+        'imm_boneshatter','imm_ice_spear','imm_freezing_sphere','shaman_fireball'];
+    for (const id of ids) for (const level of [19,20,21,36]) {
+        const s = spell(id), expected = Math.min(level,20)+'d6';
+        for (const opts of [{},{compact:true},{oneLine:true}]) {
+            const labels = tagsText(fn('spellGlanceHtml')(s,{level,...opts})).join(' ');
+            assert.ok(labels.includes(expected),id+' at '+level+' · '+labels);
+        }
+        assert.ok(fn('spellTextHtml')(s.description,level).includes('= '+expected),id);
+    }
+});
+
+test('effect summaries retain individual damage limits without limiting duration or protection', () => {
+    for (const [id,limit] of Object.entries({imm_arcane_breath:'20d4',imm_entropic_sphere:'10d6',
+        imm_searing_light:'20d6+20',imm_lightning_strike:'20d6',imm_shocking_grasp:'5d6',
+        shaman_cone_of_cold:'20d6',shaman_delayed_action_fireball:'20d6',imm_purifying_flame:'20d6'})) {
+        assert.ok(at(spell(id).effect,36).includes(limit),id);
+    }
+    assert.match(at(spell('imm_freezing_sphere').description,36),/20d8 hp/);
+    assert.match(at(spell('imm_acid_rain').description,36),/36 rounds/);
+    assert.match(at(spell('druid_protection_from_lightning').description,36),/36d6/);
 });
 
 test('Magic Missile: 1 missile, two more for every five levels: 3 at 6th, 5 at 11th (RC p. 46)', () => {

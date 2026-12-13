@@ -1,3 +1,5 @@
+import { warriorClass, warriorProgress, warriorCanStudy, warriorStudyDays, warriorStudyActive, warriorResearchAllowed } from './warrior-rules.js';
+import { campaignRecovery, campaignHealing, campaignRecoveryHint } from './campaign-rules.js';
 // js/calendar.js — the game calendar and clock (Mystara's Thyatian calendar).
 // 12 months of 28 days (336 days a year), weeks of 7 days, so every month and year starts on Lunadain.
 // Months, holidays and seasons: Dawn of the Emperors, Players' Guide to Thyatis pp. 17-18.
@@ -5,6 +7,8 @@
 // The calendar counts whole days (no time of day). Internally the date is stored as seconds since
 // 1 Nuwmont, 0 AC, always on the start of a day.
 
+import { restoreForgePools } from './forge-options.js';
+import { afterEquipChange } from './paperdoll.js';
 import { registerActions } from './actions.js';
 import { getIcon } from './icons.js';
 import {
@@ -82,6 +86,7 @@ export function calendarState(ch = currentCharacter) {
     if (c.wagesMonth === undefined) c.wagesMonth = calParts(c.t).monthAbs;
     if (c.dominionMonth === undefined) c.dominionMonth = calParts(c.t).monthAbs;
     if (!Array.isArray(c.timers)) c.timers = [];
+    if (c.downtime!=null && !Array.isArray(c.downtime)) delete c.downtime;
     if (!Array.isArray(c.events)) c.events = [];
     if (!c.settings || typeof c.settings !== 'object') c.settings = { heal: true, age: true, shadowElf: false };
     return c;
@@ -103,6 +108,15 @@ export function calParts(t) {
         monthAbs: year * 12 + month, dayAbs: Math.floor(t / CAL.DAY),
     };
 }
+export function downtimeSchedule(queue,now) {
+    let cursor=now;
+    return queue.map(block=>{
+        const start=cursor;
+        if (!block.paused) cursor+=block.days*CAL.DAY;
+        return {block,start,end:cursor};
+    });
+}
+
 export function calMoon(day) {
     // Matera is full on the 15th (Dawn of the Emperors: the Day of Valerias, 15 Felmont, is a full moon).
     if (day >= 13 && day <= 17) return 'Full moon';
@@ -173,7 +187,7 @@ export function activeStudies() {
     /** @type {{ key: string, label: string, auto?: boolean, add: (n: number) => string | void }[]} */
     const out = [];
     // Research counted by the calendar is ticked by default (untick it if you were away); by hand, unticked.
-    (a.research || []).filter(r => r.status === 'active' && !(r.counting !== 'hand' && r.paused)).forEach(r => out.push({ key: `research:${r.id}`, label: `Research: ${r.name || r.kind}`, auto: r.counting !== 'hand',
+    (a.research || []).filter(r => warriorResearchAllowed(currentCharacter) && r.status === 'active' && !(r.counting !== 'hand' && r.paused)).forEach(r => out.push({ key: `research:${r.id}`, label: `Research: ${r.name || r.kind}`, auto: r.counting !== 'hand',
         add: n => {
             if (typeof researchWorkDays !== 'function') { r.days = (Number(r.days) || 0) + n; return; }
             const done = researchWorkDays(r, n);
@@ -185,13 +199,26 @@ export function activeStudies() {
         const r = craftStudyAddDays(n);
         return r.short ? `+${r.added} day${r.added === 1 ? '' : 's'} to secret craft study; not enough money for the fee after that` : `+${r.added} day${r.added === 1 ? '' : 's'} to secret craft study`;
     } });
-    (a.mentor?.spells || []).filter(s => s.status === 'studying').forEach(s => out.push({ key: `mentor:${s.id}`, label: `Learning ${s.name} from the mentor`, add: n => { s.days = (Number(s.days) || 0) + n; } }));
+    if (warriorClass(currentCharacter)) {
+        const p=warriorProgress(currentCharacter);
+        if (p.pending && p.days<p.required && a.mentor?.name && warriorCanStudy(currentCharacter)) {
+            out.push({key:'apprenticeship',label:'Arcane apprenticeship',add:n=>{
+                a.mentor.days=Math.min(p.required,(Number(a.mentor.days)||0)+n);
+            }});
+        }
+    }
+    for (const s of a.mentor?.spells || []) {
+        const limit=warriorStudyDays(s);
+        if (s.status!=='studying' || !warriorStudyActive(currentCharacter,s) || s.days>=limit) continue;
+        out.push({key:'mentor:'+s.id,label:(s.method==='research'?'Writing ':'Learning ')+s.name,
+            add:n=>{s.days=Math.min(limit,(Number(s.days)||0)+n);}});
+    }
     return out;
 }
 
 // ---------------------------------------------------------------------------
 // Passing time
-// opts: { rest: bool (full rest: 2 hp a day), studies: [keys], recoverSpells: bool, quiet: bool }
+// opts: { rest: bool (full rest), studies: [keys], recoverSpells: bool, quiet: bool }
 export async function advanceTime(secs, opts = {}) {
     const ch = currentCharacter;
     if (!ch || !(secs > 0)) return;
@@ -208,14 +235,16 @@ export async function advanceTime(secs, opts = {}) {
     const after = calParts(c.t);
     const notes = [];
 
-    // Natural healing for each day that passes: 1 hp a day, 2 if resting (Dark Dungeons p. 143).
+    // Dark Dungeons p. 143 supplies the default rates when there is no campaign override.
     const mornings = after.dayAbs - before.dayAbs;
+    restoreForgePools(ch, mornings);
     const noHeal = mornings > 0 ? artifactsBlocking('noNaturalHeal') : [];
-    if (noHeal.length && c.settings.heal && ch.hitPoints && (Number(ch.hitPoints.current) || 0) < (Number(ch.hitPoints.maximum) || 0)) notes.push(`no natural healing (${noHeal.join(', ')})`);
-    if (c.settings.heal && mornings > 0 && ch.hitPoints && !noHeal.length) {
+    const dailyHp = campaignHealing(ch,opts.rest);
+    if (dailyHp && noHeal.length && c.settings.heal && ch.hitPoints && (Number(ch.hitPoints.current) || 0) < (Number(ch.hitPoints.maximum) || 0)) notes.push(`no natural healing (${noHeal.join(', ')})`);
+    if (dailyHp && c.settings.heal && mornings > 0 && ch.hitPoints && !noHeal.length) {
         const max = Number(ch.hitPoints.maximum) || 0, cur = Number(ch.hitPoints.current) || 0;
         if (cur < max && cur > 0) {
-            const heal = Math.min(max - cur, mornings * (opts.rest ? 2 : 1));
+            const heal = Math.min(max - cur, mornings * dailyHp);
             ch.hitPoints.current = cur + heal;
             if (typeof safeSetVal === 'function') safeSetVal('hp-current', ch.hitPoints.current);
             notes.push(`healed ${heal} hp (${mornings} day${mornings > 1 ? 's' : ''}, ${opts.rest ? 'resting' : 'active'})`);
@@ -268,17 +297,22 @@ export async function advanceTime(secs, opts = {}) {
     // Monthly bills paid by themselves (option): one charge for each month that began.
     const autoPaid = c.settings.autoPay ? autoPayMonthly(after) : [];
     notes.push(...autoPaid);
-    // Spells: each new day brings a night's sleep and the morning's study or prayer, so the spells cast
-    // are ready again (owner's decision 2026-11-04: + Day, + Week, Pass time and Rest a day all recover them).
-    if (mornings > 0 && opts.recoverSpells !== false && typeof getCasterProfiles === 'function' && typeof restSpellbook === 'function') {
+    // Morning recovery is the default. Campaigns may require full rest or manual refill.
+    if (mornings > 0 && opts.recoverSpells !== false && campaignRecovery(ch,opts.rest) && typeof getCasterProfiles === 'function' && typeof restSpellbook === 'function') {
         const profiles = getCasterProfiles(ch) || [];
         const castBefore = Object.values((ch.spellbook && ch.spellbook.castSpells) || {}).reduce((s, n) => s + (Number(n) || 0), 0);
         profiles.forEach(pr => { try { restSpellbook(pr.key); } catch (e) { console.error(e); } });
         if (profiles.length && castBefore > 0) notes.push('spells recovered');
     }
 
+    if (ch.sheetEffects?.some(e => e.until != null)) {
+        for (const e of ch.sheetEffects) if (e.enabled !== false && e.until != null && e.until > c.t - Math.round(secs) && e.until <= c.t) notes.push(e.name + ' expired');
+        afterEquipChange();
+    }
+    const planNote = opts.onDaysApplied?.();
+    if (planNote) notes.push(planNote);
     const label = opts.label || `${formatDuration(secs)} passed`;
-    if (typeof addChronicleEntry === 'function') addChronicleEntry('time', `${label}: now ${calDateText(after)}.${notes.length ? ' ' + notes.join('; ') + '.' : ''}`, { from: before, secs });
+    if (typeof addChronicleEntry === 'function') addChronicleEntry('time', `${label}: now ${calDateText(after)}.${notes.length ? ' ' + notes.join('; ') + '.' : ''}`, { from: before, secs, ...(opts.downtimeRecord ? {downtime:opts.downtimeRecord} : {}) });
     if (typeof debouncedSave === 'function') debouncedSave();
     renderGameClock();
     if (document.getElementById('calendar-modal')) renderCalendarModal();
@@ -372,7 +406,7 @@ export function autoPayMonthly(now) {
 export async function quickAdvance(kind) {
     if (kind === 'day') return advanceTime(CAL.DAY, { label: 'A day passed' });
     if (kind === 'week') return advanceTime(CAL.WEEK, { label: 'A week passed' });
-    if (kind === 'rest') return advanceTime(CAL.DAY, { label: 'Rested a day', rest: true });   // heals 2 hp; spells come back as every day
+    if (kind === 'rest') return advanceTime(CAL.DAY, { label: 'Rested a day', rest: true });
 }
 
 // Pass time: for a length of time, or until a chosen date (both are lived through: healing, spells,
@@ -395,7 +429,7 @@ export async function openPassTime(preset = {}) {
             { key: 'umonth', label: 'Month', type: 'select', options: CAL_MONTHS.map((n, i) => ({ value: i, label: n })) },
             { key: 'uyear', label: 'Year (AC)', placeholder: String(until.year) },
             { key: 'rest', label: 'Activity', type: 'select', options: [{ value: '', label: 'Active' }, { value: '1', label: 'Complete rest' }],
-                hint: 'Active (travel, work, adventure) heals 1 hp a day; complete rest heals 2. Spells are ready again each new day either way.' },
+                hint: campaignRecoveryHint(currentCharacter) },
             { key: 'why', label: 'What happened (for the log)', placeholder: 'e.g. Travelled to Specularum', wide: true },
         ],
         values: { how: preset.until ? 'until' : 'for', amount: '1', unit: CAL.DAY, uday: until.day, umonth: until.month, uyear: String(until.year) },
@@ -482,6 +516,7 @@ export function openClockMenu(btn) {
     m.setAttribute('role', 'menu');
     m.setAttribute('aria-label', 'Time');
     m.innerHTML = `
+        <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeClockMenu(); openDowntime()">Downtime</button>
         <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeClockMenu(); openCalendar()">${getIcon('hourglass', 13)} Calendar…</button>
         <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeClockMenu(); quickAdvance('day')">+ Day</button>
         <button type="button" role="menuitem" class="btn btn-sm" data-on-click="closeClockMenu(); quickAdvance('week')">+ Week</button>
@@ -529,16 +564,15 @@ export function renderGameClock() {
             ${nextTimer ? `<span class="gc-timer" title="Next timer">${getIcon('hourglass', 12)} ${escapeHtml(nextTimer.name)}: ${formatDuration(nextTimer.ends - c.t)}</span>` : ''}
             ${due.length ? `<span class="gc-due" title="${escapeHtml(due.map(d => d.text).join('\n'))}">${due.length} due</span>` : ''}
         </button>
-        ${clockCompact() ? `<span class="game-clock-btns" role="group" aria-label="Pass time">
-            <button type="button" class="btn btn-sm" data-on-click="quickAdvance('rest')" title="A full day of rest: heals 2 hp; prepared spells are ready again (as with every day that passes)">Rest a day</button>
-            <button type="button" class="btn btn-sm clock-more-btn" data-on-click="openClockMenu(this)" aria-haspopup="menu" aria-expanded="false" title="Calendar, + Day, + Week, Pass time">${getIcon('hourglass', 13)} Time ▾</button>
-        </span>` : `<span class="game-clock-btns" role="group" aria-label="Pass time">
-            <button type="button" class="btn btn-sm" data-on-click="openCalendar()" title="Calendar, timers, events and options">${getIcon('hourglass', 13)} Calendar</button>
-            <button type="button" class="btn btn-sm" data-on-click="quickAdvance('day')">+ Day</button>
-            <button type="button" class="btn btn-sm" data-on-click="quickAdvance('week')">+ Week</button>
-            <button type="button" class="btn btn-sm" data-on-click="quickAdvance('rest')" title="A full day of rest: heals 2 hp; prepared spells are ready again (as with every day that passes)">Rest a day</button>
-            <button type="button" class="btn btn-sm btn-accent" data-on-click="openPassTime()">Pass time…</button>
-        </span>`}`);
+        <span class="game-clock-btns${clockCompact()?' clock-compact':''}" role="group" aria-label="Pass time">
+            <button type="button" class="clock-full btn btn-sm" data-on-click="openCalendar()" title="Calendar, timers, events and options">${getIcon('hourglass', 13)} Calendar</button>
+            <button type="button" class="clock-full btn btn-sm" data-on-click="openDowntime()">Downtime</button>
+            <button type="button" class="clock-full btn btn-sm" data-on-click="quickAdvance('day')">+ Day</button>
+            <button type="button" class="clock-full btn btn-sm" data-on-click="quickAdvance('week')">+ Week</button>
+            <button type="button" class="clock-full btn btn-sm btn-accent" data-on-click="openPassTime()">Pass time…</button>
+            <button type="button" class="btn btn-sm" data-on-click="quickAdvance('rest')" title="${campaignRecoveryHint(currentCharacter)}">Rest a day</button>
+            <button type="button" class="btn btn-sm clock-more-btn" data-on-click="openClockMenu(this)" aria-haspopup="menu" aria-expanded="false" title="Calendar, Downtime, + Day, + Week, Pass time">${getIcon('hourglass', 13)} Time ▾</button>
+        </span>`);
 }
 
 // ---------------------------------------------------------------------------
@@ -586,12 +620,15 @@ export function renderCalendarModal() {
     const now = calParts(c.t);
     if (!calView) calView = { year: now.year, month: now.month };      // not opened through openCalendar
     const { year, month } = calView;
+    const plan = downtimeSchedule(c.downtime || [],c.t);
     const cells = [];
     for (let d = 1; d <= 28; d++) {
         const hol = holidaysOn(month, d, year);
+        const date = year*CAL.YEAR + month*CAL.MONTH + (d-1)*CAL.DAY;
+        const reserved = plan.find(row=>date>=row.start && date<row.end);
         const isToday = year === now.year && month === now.month && d === now.day;
         const moon = calMoon(d);
-        cells.push(`<button type="button" class="cal-day${isToday ? ' today' : ''}${hol.length ? ' holiday' : ''}${hol.some(h => h.birthday) ? ' birthday' : ''}" data-on-click="calPickDay(${d})" title="${escapeHtml([`${CAL_WEEKDAYS[(d - 1) % 7]} ${d} ${CAL_MONTHS[month]}`, moon, ...hol.map(h => h.name)].join('\n'))}">
+        cells.push(`<button type="button" class="cal-day${reserved ? ' cal-planned' : ''}${isToday ? ' today' : ''}${hol.length ? ' holiday' : ''}${hol.some(h => h.birthday) ? ' birthday' : ''}" data-on-click="calPickDay(${d})" title="${escapeHtml([`${CAL_WEEKDAYS[(d - 1) % 7]} ${d} ${CAL_MONTHS[month]}`, moon, ...hol.map(h => h.name), ...(reserved ? ['Downtime · '+reserved.block.title] : [])].join('\n'))}">
             <span class="cal-num">${d}</span>${moon === 'Full moon' && d === 15 ? '<span class="cal-moon full" aria-label="Full moon"></span>' : moon === 'New moon' && d === 1 ? '<span class="cal-moon new" aria-label="New moon"></span>' : ''}
             ${hol.length ? `<span class="cal-hol">${escapeHtml(hol[0].name.split(':')[0].split('(')[0].trim())}</span>` : ''}</button>`);
     }
@@ -606,6 +643,7 @@ export function renderCalendarModal() {
         <div class="arc-row-head" style="border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
             <div><h2 style="border: none; padding: 0; margin: 0; font-size: 1.15rem;">${escapeHtml(calDateText(now))}</h2>
                 <span class="sub-caption">${CAL_SEASONS[now.month]}, ${calMoon(now.day).toLowerCase()} · Shadow elves: ${escapeHtml(shadowElfDateText(now))}</span></div>
+            <button type="button" class="btn btn-sm" data-on-click="closeCalendar(); openDowntime()">Downtime</button>
             <button type="button" class="icon-btn" data-on-click="closeCalendar()" aria-label="Close">${getIcon('close', 14)}</button>
         </div>
         <div class="cal-layout">
@@ -617,7 +655,7 @@ export function renderCalendarModal() {
                     <button type="button" class="icon-btn" data-on-click="calShiftMonth(1)" aria-label="Next month">${getIcon('arrowRight', 14)}</button>
                 </div>
                 <div class="cal-grid">${CAL_WEEKDAYS.map(w => `<span class="cal-wd" title="${w}">${w.slice(0, 3)}</span>`).join('')}${cells.join('')}</div>
-                <p class="sub-caption">Click a day to jump to it (or to add an event). Matera is full on the 15th.</p>
+                <p class="sub-caption">Click a day to jump to it (or to add an event). Matera is full on the 15th.${plan.some(row=>row.end>row.start)?' Underlined days have planned downtime. Hover for details.':''}</p>
                 ${monthHols.length ? `<div class="cal-list"><span class="eyebrow eyebrow-strong">This month</span>${monthHols.map(h => `<div>${h}</div>`).join('')}</div>` : ''}
             </div>
             <div class="cal-side">
@@ -637,7 +675,7 @@ export function renderCalendarModal() {
                     <p class="sub-caption"><strong>Pass time until then</strong> lives through the days, as + Day does (into the future only). <strong>Just set the date</strong> only moves the calendar, forwards or back.</p>
                 </div>
                 <div class="cal-list" id="cal-options"><span class="eyebrow eyebrow-strong">Options</span>
-                    <label class="arc-check"><input type="checkbox" ${c.settings.heal ? 'checked' : ''} data-on-change="setCalendarSetting('heal', this.checked)"> Heal naturally each day (1 hp, 2 if resting)</label>
+                    <label class="arc-check"><input type="checkbox" ${c.settings.heal ? 'checked' : ''} data-on-change="setCalendarSetting('heal', this.checked)"> Heal naturally each day · ${campaignRecoveryHint(currentCharacter)}</label>
                     <label class="arc-check"><input type="checkbox" ${c.settings.age ? 'checked' : ''} data-on-change="setCalendarSetting('age', this.checked)"> Add a year to the character's age on their birthday (1 Nuwmont if no birthday is set)</label>
                     <div class="cal-bills-opts"><span class="eyebrow">Monthly bills (wages and household costs)</span>
                     ${typeof paySourceSelect === 'function' ? paySourceSelect() : ''}
@@ -676,6 +714,7 @@ export async function calPickDay(d) {
         await openPassTime({ until: target });
     } else if (res.action === 'set') {
         c.t = target;
+        if (currentCharacter.sheetEffects?.length) afterEquipChange();
         rebaseCalendarBills(c);
         if (typeof debouncedSave === 'function') debouncedSave();
         renderGameClock(); renderCalendarModal();
@@ -709,6 +748,7 @@ export function setCalendarFromForm() {
     const mo = clampInt(document.getElementById('cal-set-month')?.value, 0, 11, 0);
     const y = clampInt(document.getElementById('cal-set-year')?.value, -5000, 20000, 1000);
     c.t = y * CAL.YEAR + (mo * 28 + d - 1) * CAL.DAY;
+    if (currentCharacter.sheetEffects?.length) afterEquipChange();
     rebaseCalendarBills(c);
     calView = { year: y, month: mo };
     if (typeof debouncedSave === 'function') debouncedSave();

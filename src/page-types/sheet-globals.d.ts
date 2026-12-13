@@ -34,7 +34,9 @@ interface SpellEntry { id: string; deity?: string; name: string; level: number; 
 
 // ---- window.api: the bridge to the main process (src/preload.ts) -------------------------------
 interface SheetApi {
-    getCharactersList(): Promise<{ id: string; name: string; class: string; level: number }[]>;
+    getCharactersList(details?: boolean): Promise<{ id: string; name: string; class: string; level: number;
+        favourite?: boolean; template?: boolean; archived?: boolean; modified?: number; links?: {file:string; role:string; name:string}[]; details?: any }[]>;
+    updateRosterProfile(file: string, patch: unknown): Promise<any>;
     loadCharacterData(filename: string): Promise<Character>;
     saveCharacter(payload: unknown): Promise<{ filename: string; id?: string; overwroteNewer?: boolean }>;
     [method: string]: (...args: any[]) => Promise<any>;
